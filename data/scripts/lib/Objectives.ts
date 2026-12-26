@@ -2,7 +2,8 @@ import { Array, Option, pipe } from "effect";
 
 import type { Catalog } from "#contracts";
 
-import { ACHIEVEMENTS } from "../../curated/achievements.ts";
+import { ACHIEVEMENTS, EXTRA_NEEDS } from "../../curated/achievements.ts";
+import { COLLECTION } from "../../curated/collection.ts";
 import { SECRET_UNLOCKS, SECRETS } from "../../curated/secrets.ts";
 import type { SteamAchievement, SteamFile, WikiFile } from "./Cache.ts";
 import { readCondition } from "./Conditions.ts";
@@ -105,7 +106,59 @@ export const collectionOf = (
     })
   );
 
+const NOT_IN_FIRST_SET: ReadonlySet<Catalog.EntityId> = new Set([
+  "weapon:ashes-of-muspell",
+  "weapon:flames-of-misspell",
+  "weapon:sole-solution",
+  "weapon:super-candybox-ii-turbo",
+  "weapon:victory-sword",
+]);
+
+/** Entries of version 1.0 that count towards Queen Sigma. */
+const firstVersion = (
+  wiki: WikiFile,
+  words: Vocabulary
+): readonly Catalog.EntityId[] => {
+  const page = wiki.Collection;
+  const [first = ""] = (page?.text ?? "").split("\n==EXTRA==");
+  return pipe(
+    page === undefined
+      ? []
+      : collectionOf({ Collection: { ...page, text: first } }, words),
+    Array.filter((id) => !NOT_IN_FIRST_SET.has(id))
+  );
+};
+
+const expanding = (wiki: WikiFile, words: Vocabulary) => {
+  const version = firstVersion(wiki, words);
+  const evolutions = pipe(
+    version,
+    Array.filter((id) =>
+      pipe(
+        words.recipes,
+        Array.some(
+          ({ result, type }) =>
+            result === id && (type === "evolution" || type === "union")
+        )
+      )
+    )
+  );
+  return (draft: Draft): Draft => {
+    if (draft.collectedSet === undefined) {
+      return draft;
+    }
+    return {
+      ...draft,
+      collected: draft.collectedSet === "first-version" ? version : evolutions,
+    };
+  };
+};
+
 const collecting = (id: Catalog.EntityId, { recipes }: Vocabulary): Draft => {
+  const curated = COLLECTION[id];
+  if (curated !== undefined) {
+    return curated;
+  }
   const [kind] = id.split(":");
   if (
     pipe(
@@ -212,12 +265,23 @@ export const objectivesOf = (
   words: Vocabulary
 ): readonly Catalog.Objective[] => {
   const { entities, recipes } = words;
+  const expand = expanding(wiki, words);
   const drafts = pipe(
     achievements,
     Array.map((achievement) => {
-      const draft =
+      const found =
         ACHIEVEMENTS[achievement.api_name] ??
         readCondition(achievement.description, words);
+      const extra = EXTRA_NEEDS[achievement.api_name];
+      const draft =
+        found === undefined
+          ? undefined
+          : expand({
+              ...found,
+              ...(extra !== undefined && {
+                needs: [...(found.needs ?? []), ...extra],
+              }),
+            });
       const reward = rewardOf(achievement);
       const relic = pipe(
         reward.grants,
@@ -263,7 +327,22 @@ export const objectivesOf = (
       Array.map((entity) => [entity.id, entity])
     )
   );
+  const collection = collectionOf(wiki, words);
+  const collectors = new Map<Catalog.EntityId, Catalog.ObjectiveId>(
+    pipe(
+      collection,
+      Array.map((id) => [id, `collection:${id.replace(":", "-")}` as const])
+    )
+  );
+  const claimed = new Set<Catalog.EntityId>();
+  for (const { collects, id } of drafts) {
+    if (collects !== undefined && !claimed.has(collects)) {
+      claimed.add(collects);
+      collectors.set(collects, id);
+    }
+  }
   const resolve = resolver({
+    collectors,
     entities: byId,
     granters,
     recipes: new Map(
@@ -275,7 +354,6 @@ export const objectivesOf = (
   });
   const pageOf = (id: Catalog.EntityId) => byId.get(id)?.sources ?? [];
 
-  const collection = collectionOf(wiki, words);
   const taken = new Set<Catalog.EntityId>();
 
   const fromSteam = pipe(
@@ -400,7 +478,8 @@ export const objectivesOf = (
           status: statusOf(
             route,
             draft.unverified === true ||
-              Array.isReadonlyArrayNonEmpty(route.gaps)
+              (COLLECTION[id] === undefined &&
+                Array.isReadonlyArrayNonEmpty(route.gaps))
           ),
         },
       };

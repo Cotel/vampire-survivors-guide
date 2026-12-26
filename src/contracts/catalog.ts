@@ -153,7 +153,8 @@ export type Mode = typeof Mode.Type;
  * True before the run starts. `all` and `any` nest.
  * - `entity`: the player can already use it.
  * - `count` of "collection": done objectives with the `collection` facet.
- * - `count` of "hyper-stages": usable entities named `feature:hyper-<stage>`.
+ * - `count` of "hyper-stages": usable entities named `feature:hyper-<stage>`,
+ *   the five normal stages. DLC ones are `feature:dlc-hyper-<stage>`.
  */
 export type Requirement =
   | { readonly _tag: "entity"; readonly id: EntityId }
@@ -356,6 +357,17 @@ export const Binding = Schema.Struct({
         "Secrets",
       ]),
       id: Schema.String,
+    })
+  ),
+  /**
+   * The lifetime totals in SaveData that add up to this entry's `cumulative`.
+   * Only when they count towards it wherever they were earned: then its
+   * `stages` say where to go, not a condition. Leave out doubtful ids.
+   */
+  counts: Schema.optionalKey(
+    Schema.Struct({
+      list: Schema.Literals(["KillCount", "PickupCount"]),
+      ids: Schema.NonEmptyArray(Schema.String),
     })
   ),
 });

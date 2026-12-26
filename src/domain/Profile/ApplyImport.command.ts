@@ -22,6 +22,8 @@ export class ApplyImport extends Domain.Command(
   {
     events: [ImportApplied],
     input: {
+      /** `observation.counters`, when the save has them. */
+      counters: Schema.optionalKey(Progress.Counters),
       expectedRevision: Schema.Int,
       present: Progress.EntryIds,
       profileId: Ids.ProfileId,

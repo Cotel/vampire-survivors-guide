@@ -34,3 +34,35 @@ export const steamAnswers = (achievements: Progress.SteamAchievementList) =>
   Layer.succeed(AchievementSource, {
     read: () => Effect.succeed(achievements),
   });
+
+export const entity = (id: string, gameId?: string): Catalog.Entity => ({
+  ...(gameId !== undefined && { gameId }),
+  id,
+  initial: false,
+  kind: "pickup",
+  name: id,
+  pack: "base",
+  sources: [],
+});
+
+export const objective = (
+  id: string,
+  cumulative: Catalog.Cumulative,
+  run: Catalog.RunSpec = {}
+): Catalog.Objective => ({
+  facets: ["achievement"],
+  grants: [],
+  id,
+  luck: "none",
+  name: id,
+  order: 0,
+  pack: "base",
+  requires: { _tag: "all", of: [] },
+  reveals: [],
+  run: { ...run, cumulative },
+  sources: ["test"],
+  spoiler: false,
+  steps: [],
+  trigger: "",
+  verification: { gaps: [], status: "verified" },
+});

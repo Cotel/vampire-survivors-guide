@@ -2,6 +2,7 @@ export * from "./CurrentActor.context.ts";
 export * from "./Guide.model.ts";
 export * from "./GuideApi.api.ts";
 export * from "./Import/Observation.ts";
+export * from "./Import/Remaining.ts";
 export * from "./Import/SaveFile.ts";
 export * from "./Profile/ApplyImport.command.ts";
 export * from "./Profile/NotOwner.rejection.ts";

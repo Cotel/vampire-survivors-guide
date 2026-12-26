@@ -1,4 +1,4 @@
-import { Array, Match } from "effect";
+import { Array, Match, Record, Struct } from "effect";
 
 import type { Catalog, Progress } from "#contracts";
 
@@ -9,7 +9,11 @@ export type RawImport =
       readonly achievements: Progress.SteamAchievementList;
       readonly source: "steam";
     }
-  | { readonly lists: SaveLists; readonly source: "save" };
+  | {
+      readonly counters?: Progress.Counters;
+      readonly lists: SaveLists;
+      readonly source: "save";
+    };
 
 interface Facts {
   readonly covers: (binding: Catalog.Binding) => boolean;
@@ -61,6 +65,26 @@ const factsOf = Match.type<RawImport>().pipe(
   })
 );
 
+/** A save counts hundreds of enemies: only the ones some goal asks for stay. */
+const relevantCounters = (
+  counters: Progress.Counters,
+  bindings: readonly Catalog.Binding[]
+): Progress.Counters => {
+  const wanted = new Set(
+    Array.flatMap(bindings, ({ counts }) =>
+      counts?.list === "KillCount" ? counts.ids : []
+    )
+  );
+  const defeatedBy = Record.filter(counters.defeatedBy ?? {}, (_, id) =>
+    wanted.has(id)
+  );
+
+  return {
+    ...Struct.omit(counters, ["defeatedBy"]),
+    ...(!Record.isEmptyRecord(defeatedBy) && { defeatedBy }),
+  };
+};
+
 /** Says in catalog entries what an import says in the game's own names. */
 export const observe = (
   raw: RawImport,
@@ -73,6 +97,10 @@ export const observe = (
     );
 
   return {
+    ...(raw.source === "save" &&
+      raw.counters && {
+        counters: relevantCounters(raw.counters, bindings),
+      }),
     covered: entriesWhere(facts.covers),
     present: entriesWhere(facts.has),
     source: raw.source,

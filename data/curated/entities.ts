@@ -47,12 +47,6 @@ export const INITIAL: ReadonlySet<Catalog.EntityId> = new Set([
   "passive:mini-scientist",
   "passive:mini-horse",
   "stage:mad-forest",
-  "stage:mt-moonspell",
-  "stage:lake-foscari",
-  "stage:polus-replica",
-  "stage:neo-galuga",
-  "stage:ode-to-castlevania",
-  "stage:red-moon-manor",
 ]);
 
 const RINGS: readonly Catalog.EntityId[] = [
@@ -179,6 +173,13 @@ export const EXTRA_ENTITIES: readonly Catalog.Entity[] = [
 /** Names used in achievements for entities called otherwise in the wiki. */
 export const ALIASES: Readonly<Record<string, Catalog.EntityId>> = {
   Clerici: "character:suor-clerici",
+  "Dmitri Blinov": "character:dmitrii-blinov",
+  "Grant Dynasty": "character:grant-danasty",
+  Joachim: "character:joachim-armster",
+  Nathan: "character:nathan-graves",
+  "Stanley Ironside": "character:stanley",
+  Walter: "character:walter-bernhard",
+  "Guardian Targe": "weapon:guardians-targe",
   Dolores: "character:dolores",
   Krochi: "character:krochi-freetto",
   Magnet: "passive:attractorb",

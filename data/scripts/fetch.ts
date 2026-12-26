@@ -277,7 +277,7 @@ const bioness = (archive: Buffer): BionessFile => {
         )
       );
       const cells = pipe(
-        [...xml.matchAll(/<c\s(?<tag>[^>]*?)>(?<inner>.*?)<\/c>/gsu)],
+        [...xml.matchAll(/<c\s(?<tag>[^>]*?)(?:\/>|>(?<inner>.*?)<\/c>)/gsu)],
         Array.map(([, cell = "", inner = ""]) => {
           const reference = attribute(cell, "r");
           const raw =

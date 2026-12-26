@@ -4,11 +4,13 @@ import type { Catalog } from "#contracts";
 
 import { ITEM_ROUTES } from "../../curated/items.ts";
 import type { Draft } from "./Draft.ts";
-import { all, any, usable } from "./Draft.ts";
+import { all, any, done, usable } from "./Draft.ts";
 
 /** Turns a draft into a route with everything it needs before the run. */
 
 export interface World {
+  /** Objective that records each Collection entry. */
+  readonly collectors: ReadonlyMap<Catalog.EntityId, Catalog.ObjectiveId>;
   readonly entities: ReadonlyMap<Catalog.EntityId, Catalog.Entity>;
   /** Objectives that hand out each entity. */
   readonly granters: ReadonlyMap<Catalog.EntityId, readonly string[]>;
@@ -39,6 +41,49 @@ const RELIC_OF_MODE: Readonly<
 /** Boss chests evolve weapons from this minute on in almost every stage. */
 const EVOLUTION_MINUTE = 10;
 const MORPH_LEVEL = 80;
+
+/**
+ * Defeats that a run of 30 minutes can hold. The game itself asks some
+ * characters for 100,000 in one run, so this is far below. Totals of one
+ * specific enemy are left out: how many of them a run spawns is unknown. So
+ * is damage: the tests in the sheet leave some base weapons short.
+ */
+const RUN_DEFEATS = 8000;
+const RUN_MINUTES = 30;
+
+/** Said in the objective itself: no source states that the total fits. */
+const DEDUCED =
+  "Que quepa en una partida de 30 minutos es una deducción. Las fuentes no lo dicen.";
+
+/** Marks the totals that fit in one run, with the time they take. */
+const withinRun = (run: Catalog.RunSpec): Catalog.RunSpec => {
+  const { cumulative } = run;
+  if (cumulative === undefined) {
+    return run;
+  }
+  const { metric, subject, target } = cumulative;
+  if (target === 1) {
+    return { ...run, cumulative: { ...cumulative, oneRun: true } };
+  }
+  return metric === "defeat" && subject === undefined && target <= RUN_DEFEATS
+    ? {
+        ...run,
+        cumulative: { ...cumulative, oneRun: true },
+        minMinute: run.minMinute ?? RUN_MINUTES,
+      }
+    : run;
+};
+
+/** The gap to declare when `withinRun` marked a total on its own. */
+const deducedGaps = (
+  before: Catalog.RunSpec,
+  { cumulative }: Catalog.RunSpec
+): readonly string[] =>
+  cumulative?.oneRun === true &&
+  cumulative.target > 1 &&
+  before.cumulative?.oneRun !== true
+    ? [DEDUCED]
+    : [];
 
 interface Need {
   readonly arcanas: readonly Catalog.EntityId[];
@@ -149,19 +194,22 @@ const flat = (
     ? pipe(requirement.of, Array.flatMap(flat))
     : [requirement];
 
-const withoutRun = ({
-  gaps = [],
-  menu,
-  needs = [],
-  steps = [],
-}: Draft): Route => ({
+const withoutRun = (
+  { gaps = [], menu, steps = [] }: Draft,
+  before: readonly Catalog.Requirement[]
+): Route => ({
   gaps,
   ...(menu !== undefined && { menu }),
-  requires: all(...pipe(needs, Array.flatMap(flat))),
+  requires: all(...pipe(before, Array.flatMap(flat))),
   steps,
 });
 
-export const resolver = ({ entities, granters, recipes }: World) => {
+export const resolver = ({
+  collectors,
+  entities,
+  granters,
+  recipes,
+}: World) => {
   const nameOf = (id: Catalog.EntityId): string => {
     const entity = entities.get(id);
     if (entity === undefined) {
@@ -387,11 +435,23 @@ export const resolver = ({ entities, granters, recipes }: World) => {
       : [`Aguanta hasta el minuto ${minMinute}.`]),
   ];
 
-  return (draft: Draft, self: string): Route => {
-    if (draft.run === undefined) {
-      return withoutRun(draft);
+  const recorded = (id: Catalog.EntityId): Catalog.Requirement => {
+    const objective = collectors.get(id);
+    if (objective === undefined) {
+      throw new Error(`Ningún objetivo registra ${id}`);
     }
-    const { run } = draft;
+    return done(objective);
+  };
+
+  return (draft: Draft, self: string): Route => {
+    const before = [
+      ...(draft.needs ?? []),
+      ...pipe(draft.collected ?? [], Array.map(recorded)),
+    ];
+    if (draft.run === undefined) {
+      return withoutRun(draft, before);
+    }
+    const run = withinRun(draft.run);
     const evolved = new Set(run.evolve);
     const need = merge([
       ...pipe(
@@ -426,7 +486,7 @@ export const resolver = ({ entities, granters, recipes }: World) => {
     };
     const requires = pipe(
       [
-        ...(draft.needs ?? []),
+        ...before,
         ...oneOf(characters ?? []),
         ...oneOf(stages ?? []),
         ...modeNeeds(spec),
@@ -448,6 +508,7 @@ export const resolver = ({ entities, granters, recipes }: World) => {
     return {
       gaps: [
         ...(draft.gaps ?? []),
+        ...deducedGaps(draft.run, run),
         ...need.gaps,
         ...clash(wanted, "Ningún personaje reúne a la vez las armas que pide."),
         ...clash(places, "Ninguna fase reúne a la vez los objetos que pide."),
