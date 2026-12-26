@@ -79,6 +79,21 @@ Cada jugador tiene un Durable Object, que guarda su progreso y es el único que 
 
 La primera escritura de un perfil con `consistency: "strong"` puede tardar varios segundos. Sin esa opción responde en cuanto se guarda, y `watch` trae el cambio después.
 
+### CPU del Worker de entrada
+
+Medido el 2026-12-26 con workerd en local: Worker y objeto en procesos separados y 1100 marcas (89 KB). Son milisegundos de CPU por llamada, media de 80 seguidas, en dos rondas. El plan gratis da al Worker [10 ms por petición](https://developers.cloudflare.com/workers/platform/limits/) y tolera pasarse de vez en cuando, sin decir cuánto.
+
+| Llamada             | Worker  | Objeto |
+| ------------------- | ------- | ------ |
+| Sesión              | 1,5-2,5 | 0      |
+| Marcar o cerrar run | 4,6-6,1 | 31-50  |
+| Abrir `watch`       | 4,4-6,7 | 12-18  |
+| `get`               | 12-16   | 7-9    |
+
+- `watch` sale barato porque el Worker entrega la conexión al objeto, y los cambios ya no pasan por él. Para leer a menudo, usa `watch`, no `get`.
+- Importar 1100 entradas cuesta al Worker unos 13 ms si no cambia nada y unos 24 ms si todas son nuevas (20 y 10 llamadas).
+- No son cifras de Cloudflare: otra máquina, con carga ajena, y la CPU es la de todo el proceso, con compilador y recolector de basura.
+
 ## En local
 
 `node src/server/local.ts` sirve todo en `http://127.0.0.1:8787`, en memoria, sin secretos y sin llamar a Steam. Las sesiones de prueba están explicadas al principio de ese archivo.
