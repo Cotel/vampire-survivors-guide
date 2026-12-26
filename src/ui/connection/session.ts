@@ -3,7 +3,7 @@ import { Atom } from "effect/reactivity";
 
 import { Ids } from "#contracts";
 import type { Planner, Progress } from "#contracts";
-import { GuideApi, observe } from "#domain";
+import { GuideApi, observe, remainingOf } from "#domain";
 import { makePlannerClient } from "#planner";
 
 import { Guide, Session } from "../state/index.ts";
@@ -172,20 +172,24 @@ const sessionCommandAtom: Atom.Writable<unknown, Session.Command> =
 
         yield* Session.Command.$match(command, {
           CalculatePlan: ({ request, requestId }) =>
-            get.result(plannerAtom).pipe(
-              Effect.matchEffect({
-                onFailure: () =>
-                  dispatch(
-                    Session.Message.FailedPlan({
-                      reason: Failure.planning,
-                      requestId,
-                    })
-                  ),
-                onSuccess: (planner) =>
-                  Effect.sync(() => {
-                    planner.plan(requestId, request);
-                  }),
-              })
+            Effect.gen(function* () {
+              const catalog = yield* get.result(catalogAtom);
+              const planner = yield* get.result(plannerAtom);
+              const { maybeProgress } = get(sessionAtom);
+              const counters = Option.getOrUndefined(maybeProgress)?.counters;
+              planner.plan(requestId, {
+                ...request,
+                remaining: remainingOf(counters, catalog),
+              });
+            }).pipe(
+              Effect.catch(() =>
+                dispatch(
+                  Session.Message.FailedPlan({
+                    reason: Failure.planning,
+                    requestId,
+                  })
+                )
+              )
             ),
           DetectAchievements: () =>
             Effect.gen(function* () {

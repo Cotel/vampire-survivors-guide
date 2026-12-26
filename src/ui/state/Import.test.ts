@@ -49,11 +49,34 @@ describe("importar", () => {
 
     expect(commands.at(-1)).toMatchObject({
       expectedRevision: 3,
-      present: observation.present,
+      observation,
       resolutions: [
         { entryId: "secret:x", keep: "mine" },
         { entryId: "character:arca", keep: "import" },
       ],
+    });
+  });
+
+  it("guarda los contadores aunque no haya nada más que añadir", () => {
+    const [, commands] = play([
+      Message.RequestedImport({ source: "save" }),
+      Message.ReceivedPreview({
+        expectedRevision: 3,
+        observation: {
+          counters: { defeated: 1000, found: {} },
+          covered: [],
+          present: [],
+          source: "save",
+          unmapped: [],
+        },
+        preview: { additions: [], discrepancies: [], unmapped: [] },
+      }),
+      Message.ConfirmedImport(),
+    ]);
+
+    expect(commands.at(-1)).toMatchObject({
+      _tag: "Apply",
+      observation: { counters: { defeated: 1000 } },
     });
   });
 

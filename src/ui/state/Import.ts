@@ -47,8 +47,7 @@ export const Message = Data.taggedEnum<Message>();
 export type Command = Data.TaggedEnum<{
   Read: { readonly source: Progress.ImportSource };
   Apply: {
-    readonly present: Progress.Observation["present"];
-    readonly source: Progress.ImportSource;
+    readonly observation: Progress.Observation;
     readonly expectedRevision: number;
     readonly resolutions: readonly Progress.Resolution[];
   };
@@ -71,8 +70,10 @@ const resolutions = ({
 
 export const hasChanges = ({
   accepted,
+  observation,
   preview,
 }: Data.TaggedEnum.Value<Import, "Reviewing">): boolean =>
+  observation.counters !== undefined ||
   Array.isReadonlyArrayNonEmpty(preview.additions) ||
   Array.isReadonlyArrayNonEmpty(accepted);
 
@@ -91,9 +92,8 @@ export const update = (state: Import, message: Message): Update =>
             [
               Command.Apply({
                 expectedRevision: state.expectedRevision,
-                present: state.observation.present,
+                observation: state.observation,
                 resolutions: resolutions(state),
-                source: state.observation.source,
               }),
             ],
           ]
