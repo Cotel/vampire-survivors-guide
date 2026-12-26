@@ -41,13 +41,15 @@ const Header = () => {
 
   return (
     <header>
-      {Option.isSome(maybePlan) && (
-        <p className="count">
-          <img alt="" height={30} src="/art/chest.png" width={32} />
-          {maybePlan.value.progress.unique.done}/
-          {maybePlan.value.progress.unique.total}
-        </p>
-      )}
+      {/* Always takes its room: if it came later, it would push what is being tapped. */}
+      <p className="count" data-ready={Option.isSome(maybePlan)}>
+        <img alt="" height={30} src="/art/chest.png" width={32} />
+        {Option.match(maybePlan, {
+          onNone: () => "0/0",
+          onSome: ({ progress: { unique } }) =>
+            `${unique.done}/${unique.total}`,
+        })}
+      </p>
       <nav aria-label="Sections">
         {Array.map(View.places, (place) => (
           <a

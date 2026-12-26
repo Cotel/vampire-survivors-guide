@@ -1,4 +1,4 @@
-import { Option } from "effect";
+import { Option, Record } from "effect";
 import { Atom } from "effect/reactivity";
 
 const texts: Readonly<Record<string, string>> = {
@@ -17,6 +17,7 @@ export const signInFailureAtom = Atom.keepAlive(
 
     window.history.replaceState(null, "", window.location.pathname);
 
-    return Option.fromUndefinedOr(texts[reason]);
+    // Whatever comes in the address: only our own keys count.
+    return Record.get(texts, reason);
   })
 );

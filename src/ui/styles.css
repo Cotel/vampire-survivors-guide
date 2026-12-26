@@ -283,12 +283,18 @@
 
   .count {
     display: flex;
+    min-width: 10.5rem;
+    justify-content: center;
     align-items: center;
     gap: 0.6rem;
     padding: 0.2rem 0.7rem;
     border: 2px solid var(--color-gold);
     background: black;
     font-size: 1.4rem;
+  }
+
+  .count[data-ready="false"] {
+    visibility: hidden;
   }
 
   header nav {

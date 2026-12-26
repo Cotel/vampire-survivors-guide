@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import type { Progress } from "#contracts";
 
-import { undoOperationAtom } from "../connection/index.ts";
+import { Failure, undoOperationAtom } from "../connection/index.ts";
 
 const kindNames: Readonly<Record<Progress.Operation["kind"], string>> = {
   import: "Import",
@@ -60,7 +60,14 @@ export const History = ({
     Array.isReadonlyArrayNonEmpty(operations) && (
       <section aria-label="Latest changes" className="panel grey">
         <h2>Latest changes</h2>
-        {hasFailed && <p role="alert">We couldn&apos;t undo it. Try again.</p>}
+        {hasFailed && (
+          <p role="alert">
+            {Option.match(AsyncResult.error(undoing), {
+              onNone: () => "We couldn't undo it. Try again.",
+              onSome: Failure.textOf,
+            })}
+          </p>
+        )}
         <ul className="history">
           {Array.map(
             Array.reverse(operations),

@@ -15,7 +15,7 @@ const texts: Readonly<Record<string, string>> = {
   SaveUnreadable:
     "We couldn't read the file. Check that it is a copy of your save.",
   SteamProfilePrivate:
-    "Your Steam profile hides your achievements. Set “Game details” to public and try again.",
+    "Your Steam profile hides your achievements. In Steam's privacy settings, set “My profile” and “Game details” to public and try again.",
   SteamUnavailable:
     "Steam isn't responding right now. Your saved progress hasn't changed.",
 };
