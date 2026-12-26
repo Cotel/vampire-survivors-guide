@@ -2,300 +2,165 @@ import { useAtomMount, useAtomSet, useAtomValue } from "@effect/atom-react";
 import { Array, Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
-import type { Catalog, Planner } from "#contracts";
+import type { Catalog, Progress } from "#contracts";
 
 import {
   accountAtom,
   catalogAtom,
-  configureProfileAtom,
-  importAtom,
   isWaitingAtom,
   liveProgressAtom,
-  saveFileAtom,
   sessionAtom,
-  signOutAtom,
 } from "./connection/index.ts";
+import { signInFailureAtom, View } from "./navigation/index.ts";
 import {
-  Excluded,
-  Import,
-  Lookup,
-  Pending,
-  Question,
-  Session,
-  Step,
-} from "./state/index.ts";
-
-const nameOf = (catalog: Catalog.Catalog, id: string) =>
-  Option.match(Lookup.findEntity(catalog, id), {
-    onNone: () => id,
-    onSome: Lookup.nameOf,
-  });
-
-const ImportSave = () => {
-  const state = useAtomValue(importAtom);
-  const send = useAtomSet(importAtom);
-  const chooseFile = useAtomSet(saveFileAtom);
-
-  return (
-    <section aria-label="Import progress">
-      <label>
-        Save file
-        <input
-          onChange={({ currentTarget }) => {
-            chooseFile(Option.fromNullishOr(currentTarget.files?.[0]));
-            send(Import.Message.RequestedImport({ source: "save" }));
-          }}
-          type="file"
-        />
-      </label>
-      {Import.Import.$is("Reviewing")(state) && (
-        <button
-          disabled={!Import.hasChanges(state)}
-          onClick={() => {
-            send(Import.Message.ConfirmedImport());
-          }}
-          type="button"
-        >
-          Save changes
-        </button>
-      )}
-      {Import.Import.$is("Applied")(state) && <p>Progress imported.</p>}
-      {Import.Import.$is("Failed")(state) && <p role="alert">{state.reason}</p>}
-    </section>
-  );
-};
-
-const Goal = ({ isHidden, objective }: Pending.PendingGoal) => {
-  const content = (
-    <>
-      {Lookup.nameOf(objective)}
-      {Array.map(objective.verification.gaps, (gap) => (
-        <p key={gap}>Not confirmed: {gap}</p>
-      ))}
-    </>
-  );
-
-  return (
-    <li>
-      {isHidden ? (
-        <details>
-          <summary>Hidden secret</summary>
-          {content}
-        </details>
-      ) : (
-        content
-      )}
-    </li>
-  );
-};
-
-interface PlanProps {
-  readonly catalog: Catalog.Catalog;
-  readonly plan: Planner.Plan;
-}
-
-const Goals = ({
-  catalog,
-  ids,
-  plan,
-  title,
-}: PlanProps & {
-  readonly ids: readonly string[];
-  readonly title: string;
-}) => {
-  const goals = Array.getSomes(
-    Array.map(ids, (id) => Pending.findPendingGoal(catalog, plan, id))
-  );
-
-  const steps = Array.getSomes(Array.map(ids, (id) => Step.find(catalog, id)));
-
-  return (
-    Array.isReadonlyArrayNonEmpty([...goals, ...steps]) && (
-      <section aria-label={title}>
-        <h3>{title}</h3>
-        <ul>
-          {Array.map(goals, (goal) => (
-            <Goal key={goal.objective.id} {...goal} />
-          ))}
-          {Array.map(steps, (step) => (
-            <li key={step.id}>{Step.textOf(step)}</li>
-          ))}
-        </ul>
-      </section>
-    )
-  );
-};
-
-const runNotices: Readonly<Record<Planner.Run["kind"], string | null>> = {
-  complete: null,
-  luck: "This run depends on luck: you may get nothing.",
-  partial:
-    "This run tries goals with something unconfirmed: they may not be completed.",
-  progress:
-    "This run completes no goals: it brings the cumulative ones closer.",
-};
-
-const RunView = ({
-  catalog,
-  plan,
-  run,
-}: PlanProps & { readonly run: Planner.Run }) => {
-  const notice = runNotices[run.kind];
-
-  return (
-    <section aria-label="Next run">
-      <h2>
-        {nameOf(catalog, run.character)} in {nameOf(catalog, run.stage)}
-      </h2>
-      {notice !== null && <p role="note">{notice}</p>}
-      <Goals
-        catalog={catalog}
-        ids={Array.map(run.goals, ({ id }) => id)}
-        plan={plan}
-        title="Goals"
-      />
-      <Goals
-        catalog={catalog}
-        ids={Array.map(run.extras, ({ id }) => id)}
-        plan={plan}
-        title="Extras, no guarantee"
-      />
-    </section>
-  );
-};
-
-const QuestionCard = ({
-  fact,
-  text,
-}: {
-  readonly fact: string;
-  readonly text: string;
-}) => {
-  const send = useAtomSet(sessionAtom);
-
-  return (
-    <section aria-label="Question">
-      <p>{text}</p>
-      <button
-        onClick={() => {
-          send(Session.Message.AnsweredQuestion({ factId: fact, owned: true }));
-        }}
-        type="button"
-      >
-        Yes
-      </button>
-      <button
-        onClick={() => {
-          send(
-            Session.Message.AnsweredQuestion({ factId: fact, owned: false })
-          );
-        }}
-        type="button"
-      >
-        No
-      </button>
-      <button
-        onClick={() => {
-          send(Session.Message.SkippedQuestion({ factId: fact }));
-        }}
-        type="button"
-      >
-        I don&apos;t know
-      </button>
-    </section>
-  );
-};
-
-const PlanView = ({ catalog, plan }: PlanProps) => {
-  const unconfirmed = Pending.withGaps(catalog, plan);
-  const question = Option.getOrNull(
-    Option.flatMap(Option.fromNullishOr(plan.question), ({ fact }) =>
-      Option.map(Question.textOf(catalog, fact), (text) => ({ fact, text }))
-    )
-  );
-
-  return (
-    <>
-      {question !== null && <QuestionCard {...question} />}
-      {plan.run === null ? (
-        <p>There is no run to suggest right now.</p>
-      ) : (
-        <RunView catalog={catalog} plan={plan} run={plan.run} />
-      )}
-      <Goals
-        catalog={catalog}
-        ids={Array.map(plan.menu, ({ goal }) => goal)}
-        plan={plan}
-        title="From the menu"
-      />
-      <Goals
-        catalog={catalog}
-        ids={Array.map(unconfirmed, ({ objective }) => objective.id)}
-        plan={plan}
-        title={`Pending goals with something unconfirmed (${unconfirmed.length})`}
-      />
-      {Array.isReadonlyArrayNonEmpty(plan.excluded) && (
-        <section aria-label="Outside your total">
-          <h3>Outside your total</h3>
-          <ul>
-            {Array.map(plan.excluded, (excluded) => (
-              <li key={excluded.goal}>{Excluded.textOf(catalog, excluded)}</li>
-            ))}
-          </ul>
-        </section>
-      )}
-    </>
-  );
-};
-
-const NextRun = ({ catalog }: { readonly catalog: Catalog.Catalog }) => {
-  const { maybePlan, maybeProgress } = useAtomValue(sessionAtom);
-  const configure = useAtomSet(configureProfileAtom);
-
-  if (Option.exists(maybeProgress, ({ setup }) => setup === null)) {
-    return (
-      <button
-        onClick={() => {
-          configure({
-            dlcs: [],
-            gameVersion: catalog.gameVersion,
-            platform: "steam",
-          });
-        }}
-        type="button"
-      >
-        I only have the base game
-      </button>
-    );
-  }
-
-  if (Option.isNone(maybePlan)) {
-    return <p>Working out your next run…</p>;
-  }
-
-  return <PlanView catalog={catalog} plan={maybePlan.value} />;
-};
+  ActiveRun,
+  Closing,
+  FailureNotice,
+  ImportScreen,
+  NextRun,
+  ProfileScreen,
+  ProgressScreen,
+  SavingNotice,
+  UnreadableRun,
+} from "./screens/index.ts";
+import { Session } from "./state/index.ts";
 
 const Loading = ({ text }: { readonly text: string }) => {
   const isWaiting = useAtomValue(isWaitingAtom);
 
-  return <output>{isWaiting ? "We couldn't connect. Retrying…" : text}</output>;
+  return (
+    <output className="status">
+      {isWaiting ? "We couldn't connect. Retrying…" : text}
+    </output>
+  );
+};
+
+const Header = () => {
+  const view = useAtomValue(View.viewAtom);
+  const { maybePlan } = useAtomValue(sessionAtom);
+
+  return (
+    <header>
+      {Option.isSome(maybePlan) && (
+        <p className="count">
+          <img alt="" height={30} src="/art/chest.png" width={32} />
+          {maybePlan.value.progress.unique.done}/
+          {maybePlan.value.progress.unique.total}
+        </p>
+      )}
+      <nav aria-label="Sections">
+        {Array.map(View.places, (place) => (
+          <a
+            aria-current={place.view === view ? "page" : undefined}
+            className="button blue"
+            href={place.address}
+            key={place.view}
+          >
+            {place.title}
+          </a>
+        ))}
+      </nav>
+    </header>
+  );
+};
+
+interface WithCatalog {
+  readonly catalog: Catalog.Catalog;
+}
+
+const PlanStatus = () => {
+  const { planning } = useAtomValue(sessionAtom);
+  const send = useAtomSet(sessionAtom);
+
+  if (Session.Planning.$is("Calculating")(planning)) {
+    return <output className="status">Working out your next run…</output>;
+  }
+
+  return (
+    Session.Planning.$is("Failed")(planning) && (
+      <div className="panel red notice" role="alert">
+        <p>{planning.reason}</p>
+        <button
+          className="button blue"
+          onClick={() => {
+            send(Session.Message.RequestedPlanAgain());
+          }}
+          type="button"
+        >
+          Try again
+        </button>
+      </div>
+    )
+  );
+};
+
+const RunScreen = ({
+  catalog,
+  progress,
+}: WithCatalog & { readonly progress: Progress.Progress }) => {
+  const session = useAtomValue(sessionAtom);
+  const active = Option.getOrNull(Session.activeRun(session));
+  const plan = Option.getOrNull(session.maybePlan);
+  const dlcs = progress.setup?.dlcs ?? [];
+
+  if (Option.isSome(Session.unreadableRunId(session))) {
+    return <UnreadableRun />;
+  }
+
+  if (active !== null) {
+    return Session.RunPhase.$is("Closing")(session.phase) ? (
+      <Closing catalog={catalog} closing={session.phase} guide={active.guide} />
+    ) : (
+      <ActiveRun catalog={catalog} dlcs={dlcs} guide={active.guide} />
+    );
+  }
+
+  return (
+    <>
+      <PlanStatus />
+      {plan !== null && <NextRun catalog={catalog} dlcs={dlcs} plan={plan} />}
+    </>
+  );
+};
+
+const Screen = ({ catalog }: WithCatalog) => {
+  const view = useAtomValue(View.viewAtom);
+  const { maybePlan, maybeProgress } = useAtomValue(sessionAtom);
+  const progress = Option.getOrNull(maybeProgress);
+  const plan = Option.getOrNull(maybePlan);
+
+  if (progress === null) {
+    return <Loading text="Loading your progress…" />;
+  }
+
+  if (view === "Import") {
+    return <ImportScreen catalog={catalog} />;
+  }
+
+  if (view === "Profile" || progress.setup === null) {
+    return <ProfileScreen catalog={catalog} setup={progress.setup} />;
+  }
+
+  if (view === "Run") {
+    return <RunScreen catalog={catalog} progress={progress} />;
+  }
+
+  return plan === null ? (
+    <PlanStatus />
+  ) : (
+    <ProgressScreen catalog={catalog} plan={plan} progress={progress} />
+  );
 };
 
 const Guide = () => {
   const catalog = useAtomValue(catalogAtom);
 
   if (AsyncResult.isSuccess(catalog)) {
-    return (
-      <>
-        <NextRun catalog={catalog.value} />
-        <ImportSave />
-      </>
-    );
+    return <Screen catalog={catalog.value} />;
   }
 
   return AsyncResult.isFailure(catalog) ? (
-    <p role="alert">
+    <p className="panel red notice" role="alert">
       We couldn&apos;t load the guide. Reload the page to try again.
     </p>
   ) : (
@@ -305,41 +170,56 @@ const Guide = () => {
 
 const SignedIn = () => {
   useAtomMount(liveProgressAtom);
-  const signOut = useAtomSet(signOutAtom);
 
   return (
     <>
-      <button
-        onClick={() => {
-          signOut();
-        }}
-        type="button"
-      >
-        Sign out
-      </button>
-      <Guide />
+      <Header />
+      <main>
+        <SavingNotice />
+        <FailureNotice />
+        <Guide />
+      </main>
     </>
   );
 };
 
-const Content = () => {
-  const account = useAtomValue(accountAtom);
+const SignIn = () => {
+  const failure = Option.getOrNull(useAtomValue(signInFailureAtom));
 
-  return AsyncResult.match(account, {
-    onFailure: () => <p>We couldn&apos;t connect.</p>,
-    onInitial: () => <Loading text="Loading…" />,
-    onSuccess: ({ value }) =>
-      Option.isSome(value) ? (
-        <SignedIn />
-      ) : (
-        <a href="/api/auth/steam">Sign in with Steam</a>
-      ),
-  });
+  return (
+    <main className="welcome">
+      <section className="panel slate sheet">
+        <h1>Vampire Survivors Guide</h1>
+        <p>
+          Which run to play next, with which character, stage and weapons, to
+          reach 100%.
+        </p>
+        {failure !== null && <p role="alert">{failure}</p>}
+        <a className="button green big" href="/api/auth/steam">
+          Sign in with Steam
+        </a>
+        <p className="hint">
+          Your progress is private. Fan-made guide, not affiliated with poncle.
+        </p>
+      </section>
+    </main>
+  );
 };
 
-export const App = () => (
-  <main>
-    <h1>Vampire Survivors Guide</h1>
-    <Content />
-  </main>
-);
+export const App = () => {
+  const account = useAtomValue(accountAtom);
+
+  if (AsyncResult.isSuccess(account)) {
+    return Option.isSome(account.value) ? <SignedIn /> : <SignIn />;
+  }
+
+  return (
+    <main>
+      {AsyncResult.isFailure(account) ? (
+        <p role="alert">We couldn&apos;t connect. Reload the page.</p>
+      ) : (
+        <Loading text="Loading…" />
+      )}
+    </main>
+  );
+};

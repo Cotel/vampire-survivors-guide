@@ -1,5 +1,4 @@
-import { Array } from "effect";
-import type { Option } from "effect";
+import { Array, Option, pipe } from "effect";
 
 import type { Catalog } from "#contracts";
 
@@ -20,3 +19,14 @@ export const findObjective = (
   id: string
 ): Option.Option<Catalog.Objective> =>
   Array.findFirst(objectives, (objective) => objective.id === id);
+
+/** An entity or a goal. An id the catalog does not know is shown as it is. */
+export const nameById = (
+  catalog: Pick<Catalog.Catalog, "entities" | "objectives">,
+  id: string
+): string =>
+  pipe(
+    findEntity(catalog, id),
+    Option.orElse((): Option.Option<Named> => findObjective(catalog, id)),
+    Option.match({ onNone: () => id, onSome: nameOf })
+  );

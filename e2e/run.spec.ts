@@ -1,25 +1,23 @@
 import { expect, test } from "@playwright/test";
-import type { Page, WebSocketRoute } from "@playwright/test";
+import type { WebSocketRoute } from "@playwright/test";
 
-import { catalog, confirmAllBut } from "./profile.ts";
-
-/** One profile per test and device: the local server keeps them all in memory. */
-const signIn = async (page: Page, profile: string) => {
-  await page.goto(`/api/test-session?profileId=${profile}`);
-
-  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
-};
-
-const profileFor = (id: number, project: string) =>
-  `7656119${String(Date.now()).slice(-7)}${id}${project === "móvil" ? 1 : 2}0`;
+import {
+  catalog,
+  chooseBaseGame,
+  confirmAllBut,
+  openSection,
+  profileFor,
+  signIn,
+} from "./profile.ts";
 
 test("un perfil nuevo recibe su próxima run", async ({ page }, { project }) => {
   await signIn(page, profileFor(1, project.name));
-  await page.getByRole("button", { name: "I only have the base game" }).click();
+  await chooseBaseGame(page);
+  await openSection(page, "Run");
 
   const run = page.getByRole("region", { name: "Next run" });
 
-  await expect(run.getByRole("heading", { level: 2 })).toBeVisible();
+  await expect(run.getByRole("heading", { name: / in /u })).toBeVisible();
 
   await expect(run.getByRole("listitem").first()).toBeVisible();
 });
@@ -28,10 +26,12 @@ test("al cambiar de cuenta no queda nada de la anterior", async ({ page }, {
   project,
 }) => {
   await signIn(page, profileFor(2, project.name));
-  await page.getByRole("button", { name: "I only have the base game" }).click();
+  await chooseBaseGame(page);
+  await openSection(page, "Run");
 
   await expect(page.getByRole("region", { name: "Next run" })).toBeVisible();
 
+  await openSection(page, "Profile");
   await page.getByRole("button", { name: "Sign out" }).click();
 
   await expect(
@@ -88,7 +88,7 @@ test("lo que falta según el guardado llega al motor", async ({ page }, {
 }) => {
   await page.addInitScript({ content: recordWorkerMessages });
   await signIn(page, profileFor(5, project.name));
-  await page.getByRole("button", { name: "I only have the base game" }).click();
+  await chooseBaseGame(page);
   await page.getByLabel("Save file").setInputFiles({
     buffer: Buffer.from(
       JSON.stringify({ KillCount: { BAT1: 40_000 }, UnlockedWeapons: [] })
@@ -123,13 +123,13 @@ test("avisa de lo que no está confirmado y dice qué falta por saber", async ({
 
   await expect(run.getByRole("note")).toContainText("something unconfirmed");
   await expect(run.getByText(`Not confirmed: ${gap}`)).toBeVisible();
-  await expect(
-    page
-      .getByRole("region", {
-        name: "Pending goals with something unconfirmed (1)",
-      })
-      .getByRole("listitem")
-  ).toHaveCount(1);
+
+  await openSection(page, "Progress");
+  const goals = page.getByRole("region", { name: "All your goals" });
+  await goals.getByLabel("Show").selectOption("With something unconfirmed");
+
+  await expect(goals.getByText(`Not confirmed: ${gap}`)).toBeVisible();
+  await expect(goals.getByRole("checkbox")).toHaveCount(1);
 });
 
 test("pregunta por el paso hecho y propone el que falta", async ({ page }, {
@@ -148,15 +148,19 @@ test("pregunta por el paso hecho y propone el que falta", async ({ page }, {
     .getByRole("region", { name: "Goals" });
 
   await expect(question).toContainText("Have you completed any stage with");
-  await expect(goals).toContainText("(step towards “Maria Renard”)");
-  await expect(
-    page.getByRole("region", { name: "Outside your total" })
-  ).toContainText("Legacy of the Bloodmoon");
+  await expect(goals).toContainText("Step towards “Maria Renard”");
 
   await question.getByRole("button", { exact: true, name: "Yes" }).click();
 
   await expect(question).toBeHidden();
-  await expect(goals.getByRole("listitem")).toHaveText(["Maria Renard"]);
+  await expect(goals.getByRole("listitem")).toHaveCount(1);
+  await expect(goals.getByRole("listitem")).toContainText("Maria Renard");
+
+  await openSection(page, "Progress");
+
+  await expect(
+    page.getByRole("region", { name: "Outside your total" })
+  ).toContainText("Legacy of the Bloodmoon");
 });
 
 const outages = [

@@ -135,9 +135,11 @@ const sessionCommandAtom: Atom.Writable<unknown, Session.Command> =
         const client = yield* GuideApi.Client;
         const profileId = yield* findProfileId(get);
         const commandId = yield* freshId;
+        // `get.set` does nothing once a newer command starts: its answer would be lost.
+        const { registry } = get;
         const dispatch = (message: Session.Message) =>
           Effect.sync(() => {
-            get.set(sessionAtom, message);
+            registry.set(sessionAtom, message);
           });
         const settle =
           ({
