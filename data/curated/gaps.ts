@@ -3,12 +3,14 @@ import type { Catalog } from "#contracts";
 /** What the catalog as a whole does not know. */
 export const GAPS: readonly Catalog.Gap[] = [
   {
+    blocksCertification: true,
     description:
       "La introducción de la wiki habla de 512 entradas de Colección, pero sus tablas suman 529. Se usan las tablas.",
     id: "collection-total",
     scope: "collection",
   },
   {
+    blocksCertification: true,
     description:
       "Los identificadores del guardado salen de la wiki y no se han comprobado contra un guardado real.",
     id: "save-ids",
@@ -25,12 +27,6 @@ export const GAPS: readonly Catalog.Gap[] = [
       "Quedan fuera los PowerUps y las Aventuras, salvo las cuatro que dan un logro.",
     id: "out-of-scope",
     scope: "objectives",
-  },
-  {
-    description:
-      "Road to Heaven se cuenta en Legacy of the Bloodmoon, pero une un arma de ese contenido con otra de Legacy of the Moonspell. Sin los dos no hay ruta.",
-    id: "cross-pack",
-    scope: "collection:weapon-road-to-heaven",
   },
   {
     description:
@@ -57,6 +53,7 @@ export const GAPS: readonly Catalog.Gap[] = [
     scope: "objectives",
   },
   {
+    blocksCertification: true,
     description:
       "Los totales del guardado que cuentan para cada objetivo salen de la wiki y no se han comprobado contra un guardado real. Murciélagos, enemigos que disparan y enemigos que explotan no tienen enlace: ninguna fuente dice cuáles cuentan.",
     id: "enemy-ids",

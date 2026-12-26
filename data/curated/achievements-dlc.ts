@@ -17,16 +17,12 @@ const DIORAMA = "stage:emerald-diorama";
 const DIVA: readonly Catalog.EntityId[] = ["character:diva-no-5"];
 
 const KINGS_GATE = usable("relic:kings-gate");
-const NO_GATE =
-  "Las fuentes no dicen dónde está este jefe ni si hace falta algún portón.";
-
 /** Beating a boss of the castle with somebody. */
 const castleBoss = (
   who: Catalog.EntityId,
   step: string,
-  needs: readonly Catalog.Requirement[] = [],
-  gaps: readonly string[] = []
-): Draft => inStage(CASTLE, [step], { characters: [who] }, { gaps, needs });
+  needs: readonly Catalog.Requirement[] = []
+): Draft => inStage(CASTLE, [step], { characters: [who] }, { needs });
 
 const inCastle = (
   step: string,
@@ -63,15 +59,12 @@ const lines = (
 /** The map turns around in this mode, and so do the directions. */
 const inverseBoss = (
   step: string,
-  characters?: readonly Catalog.EntityId[],
-  gaps: readonly string[] = []
+  characters?: readonly Catalog.EntityId[]
 ): Draft =>
-  inStage(
-    DIORAMA,
-    [step],
-    { modes: ["inverse"], ...(characters !== undefined && { characters }) },
-    { gaps }
-  );
+  inStage(DIORAMA, [step], {
+    modes: ["inverse"],
+    ...(characters !== undefined && { characters }),
+  });
 
 const disk = (name: string): Draft =>
   inStage("stage:moongolow", [
@@ -123,14 +116,14 @@ export const DLC_ACHIEVEMENTS: Readonly<Record<string, Draft>> = {
     "Ve al noreste del inicio, pasa la primera puerta y recoge el mapa.",
   ]),
   CHAL14_KillOneWithYellow: {
-    gaps: [
-      "Lino no hace daño directo. Las fuentes no dicen qué arma o efecto cuenta como suyo.",
-    ],
     run: {
+      arcanas: ["arcana:sarabande-of-healing"],
       characters: ["character:ghost-lino"],
       cumulative: { metric: "defeat", target: 1 },
     },
-    steps: ["Consigue que un enemigo muera durante la partida."],
+    steps: [
+      "Lino no hace daño con sus armas. Con el arcano activo, cada cura de su Escáner médico hiere a los enemigos cercanos: quédate junto a uno hasta que muera.",
+    ],
   },
   CHAL19_DefeatBoss25: hyperBoss("stage:polus-replica", "los ojos recelosos"),
   CHAL20_FindMap: inStage("stage:polus-replica", [
@@ -177,36 +170,28 @@ export const DLC_ACHIEVEMENTS: Readonly<Record<string, Draft>> = {
   EME_MechDefeatAllBosses: inStage(
     DIORAMA,
     [
-      "Pasa por los seis portales de The Junction y derrota al jefe de cada mundo en la misma partida.",
+      "Pasa por los seis portales de The Junction y derrota al jefe de cada mundo en la misma partida. El del centro y el del minuto 25 no cuentan.",
     ],
-    { characters: DIVA },
-    {
-      gaps: [
-        "Las fuentes no dicen si también cuentan los jefes de The Junction y del minuto 25.",
-      ],
-    }
+    { characters: DIVA }
   ),
   EME_MechDefeatAllBossesInverse: inverseBoss(
-    "Pasa por los seis portales de The Junction y derrota al jefe de cada mundo en la misma partida.",
-    DIVA,
-    [
-      "Las fuentes no dicen si también cuentan los jefes de The Junction y del minuto 25.",
-    ]
+    "Pasa por los seis portales de The Junction y derrota al jefe de cada mundo en la misma partida. El del centro y el del minuto 25 no cuentan.",
+    DIVA
   ),
   EME_MechSkinM: {
-    gaps: ["Las fuentes no dicen cómo acelerar las técnicas."],
     luck: "some",
     run: { characters: DIVA },
     steps: [
-      "Elige el aspecto «Retrocápsula» y sigue jugando hasta vislumbrar 7 técnicas.",
+      "Elige el aspecto «Retrocápsula» y juega hasta vislumbrar 7 técnicas.",
+      "Para ir más rápido, deja que tu vida baje a nivel crítico: mientras dura Showstopper, cada activación vislumbra.",
     ],
   },
   EME_MechSkinT: {
-    gaps: ["Las fuentes no dicen cómo acelerar las técnicas."],
     luck: "some",
     run: { characters: DIVA },
     steps: [
-      "Elige el aspecto «Virginia» y sigue jugando hasta vislumbrar 11 técnicas.",
+      "Elige el aspecto «Virginia» y juega hasta vislumbrar 11 técnicas.",
+      "Para ir más rápido, deja que tu vida baje a nivel crítico: mientras dura Showstopper, cada activación vislumbra.",
     ],
   },
   FB_10_Find__Coffin: inStage("stage:hectic-highway", [
@@ -217,9 +202,11 @@ export const DLC_ACHIEVEMENTS: Readonly<Record<string, Draft>> = {
   },
   FB_26_DefeatSpecial: inStage(
     "stage:neo-galuga",
-    ["Encuentra a Big Fuzz y derrótalo."],
-    {},
-    { gaps: ["Las fuentes no dicen dónde ni cuándo aparece Big Fuzz."] }
+    [
+      "Desde el minuto 27, ve a la esquina superior derecha de la ciudad y pisa la placa roja: aparece Big Fuzz. Derrótalo.",
+    ],
+    { minMinute: 27 },
+    { pages: ["Big Fuzz"] }
   ),
   FB_29_DefeatBoss: hyperBoss("stage:neo-galuga", "Taka"),
   FB_30_Find__Map: inStage("stage:neo-galuga", [
@@ -295,10 +282,7 @@ export const DLC_ACHIEVEMENTS: Readonly<Record<string, Draft>> = {
   TP_Alucard_Boss3: castleBoss(
     "character:trevor-belmont",
     "Entra en la galería de arte y derrota al doppelganger.",
-    [],
-    [
-      "Las fuentes no dicen si hace falta algún portón para llegar a la galería.",
-    ]
+    [usable("relic:stallion-gate")]
   ),
   TP_Carrie_Custos: {
     collects: "weapon:trinum-custodem",
@@ -330,25 +314,19 @@ export const DLC_ACHIEVEMENTS: Readonly<Record<string, Draft>> = {
   TP_Julius_FindCoffin2: inStage(
     CASTLE,
     [
-      "Entra en la biblioteca, al noreste del inicio, busca la sala oculta y abre el ataúd.",
+      "Entra en la biblioteca, al noreste del inicio, y ve hasta el final. La grieta roja de la pared oeste da a la sala oculta: abre el ataúd.",
     ],
     {},
-    {
-      gaps: [
-        "Las fuentes no dicen si hace falta algún portón para llegar a la biblioteca.",
-      ],
-    }
+    { needs: [usable("relic:scorpion-gate")] }
   ),
   TP_Leon_FindCoffin1: inCastle(
     "Ve al noreste del inicio, hasta el puente levadizo del castillo, y abre el ataúd que hay junto al tirajisú."
   ),
   TP_Maria_unlock: {
-    gaps: [
-      "Hay que completar una fase con cada uno. La ruta solo muestra una de las dos partidas.",
-    ],
     needs: [usable("character:shanoa"), usable("character:juste-belmont")],
     run: {
       characters: ["character:shanoa", "character:juste-belmont"],
+      cumulative: { metric: "complete", target: 2 },
       minMinute: 30,
     },
     steps: [
@@ -478,9 +456,8 @@ export const DLC_ACHIEVEMENTS: Readonly<Record<string, Draft>> = {
   ),
   TP_Sypha_EvoDragonwater: castleBoss(
     "character:grant-danasty",
-    "Encuentra a Slogra y Gaibon y derrótalos.",
-    [],
-    [NO_GATE]
+    "Ve al oeste del castillo, al pasillo a la izquierda del primer portal. Pisa la placa de la calavera y derrota a Gaibon; vuelve a pisarla y derrota a Slogra.",
+    [usable("relic:stallion-gate")]
   ),
   TP_Teleport1: inCastle(
     "Cruza el primer pasillo del castillo, derrota al murciélago gigante del final y recoge el portón semental."
@@ -507,9 +484,7 @@ export const DLC_ACHIEVEMENTS: Readonly<Record<string, Draft>> = {
   ),
   TP_Trevor_Boss1: castleBoss(
     "character:leon-belmont",
-    "Encuentra a la cabeza de medusa gigante y derrótala.",
-    [],
-    [NO_GATE]
+    "Entra en el castillo por la puerta principal y derrota a la cabeza de medusa gigante, al final del pasillo."
   ),
   TP_Vincent_Spells: lines(
     "el Fulgur y las burbujas de Keremet",

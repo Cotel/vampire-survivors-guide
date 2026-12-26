@@ -47,8 +47,17 @@ const NORMAL_HYPERS = pipe(
   Array.map((stage): Catalog.EntityId => `feature:hyper-${stage}`)
 );
 
-/** Cannot be met without a DLC other than its own. */
-const isCrossPack = ({ pack, requires }: Catalog.Objective): boolean => {
+/** Cannot be met without a DLC that it does not declare. */
+const isCrossPack = ({
+  alsoPacks = [],
+  pack,
+  requires,
+}: {
+  readonly alsoPacks?: readonly Catalog.PackId[] | undefined;
+  readonly pack: Catalog.PackId;
+  readonly requires: Catalog.Requirement;
+}): boolean => {
+  const declared = new Set<Catalog.PackId>(["base", pack, ...alsoPacks]);
   const isForeign = (requirement: Catalog.Requirement): boolean =>
     Match.valueTags(requirement, {
       all: ({ of }) => pipe(of, Array.some(isForeign)),
@@ -56,7 +65,7 @@ const isCrossPack = ({ pack, requires }: Catalog.Objective): boolean => {
       count: () => false,
       entity: ({ id }) => {
         const other = entityById.get(id)?.pack ?? pack;
-        return other !== "base" && other !== pack;
+        return !declared.has(other);
       },
       objective: () => false,
     });
@@ -106,10 +115,11 @@ const complete = (owned: ReadonlySet<Catalog.PackId>) => {
   // An objective without a route has no requirements: it never blocks others.
   const routed = pipe(
     objectives,
-    Array.filter(
-      (objective) =>
-        owned.has(objective.pack) &&
-        (owned.size === packs.length || !isCrossPack(objective))
+    Array.filter(({ alsoPacks = [], pack }) =>
+      pipe(
+        [pack, ...alsoPacks],
+        Array.every((id) => owned.has(id))
+      )
     )
   );
   let isMoving = true;
@@ -508,7 +518,21 @@ describe("rutas", () => {
         Array.filter((objective) => isCrossPack(objective)),
         Array.map(({ id }) => id)
       ),
-      ["collection:weapon-road-to-heaven"]
+      []
+    );
+  });
+
+  it("solo declara otro contenido cuando hace falta", () => {
+    assert.deepStrictEqual(
+      pipe(
+        objectives,
+        Array.filter(({ alsoPacks }) => alsoPacks !== undefined),
+        Array.map(({ id, pack, requires }) => [
+          id,
+          isCrossPack({ pack, requires }),
+        ])
+      ),
+      [["collection:weapon-road-to-heaven", true]]
     );
   });
 
