@@ -1,0 +1,27 @@
+import * as Domain from "@alchemy.run/domain";
+
+import { Ids, Progress } from "#contracts";
+
+import { Session } from "../Session.middleware.ts";
+import { NotOwner } from "./NotOwner.rejection.ts";
+import { RunAlreadyFinished, RunInProgress } from "./Run.rejection.ts";
+
+export class RunStarted extends Domain.Event("RunStarted", {
+  run: Progress.ActiveRun,
+}) {}
+
+export class StartRun extends Domain.Command(
+  "StartRun",
+  {
+    events: [RunStarted],
+    input: {
+      guide: Progress.Guide,
+      objectives: Progress.EntryIds,
+      profileId: Ids.ProfileId,
+      runId: Ids.RunId,
+    },
+    middleware: [Session],
+    rejects: [NotOwner, RunInProgress, RunAlreadyFinished],
+  },
+  { description: "Start a run and keep its guide for every device." }
+) {}
