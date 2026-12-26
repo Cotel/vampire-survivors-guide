@@ -1,0 +1,37 @@
+# Guía de Vampire Survivors
+
+App web en español que guarda tu progreso en Vampire Survivors y te dice qué run jugar para llegar al 100 %.
+
+## Antes de escribir código
+
+- Effect v4: usa la skill `effect` (`.agents/skills/effect`). Modelo de dominio: la skill `alchemy-domain`.
+- Preferencias de estilo: `.agents/traits/*.md`. El lint comprueba algunas; las demás dependen de ti.
+- La versión instalada manda sobre la documentación. Las versiones están fijadas: no las cambies sin motivo.
+
+## Carpetas
+
+| Carpeta | Qué contiene | Qué puede importar |
+| --- | --- | --- |
+| `src/contracts` | Tipos compartidos en Effect Schema | `effect` |
+| `data` | Catálogo versionado, fuentes y validación | contratos |
+| `src/planner` | Motor de recomendaciones y Web Worker | contratos |
+| `src/domain` | Modelo de progreso, Api y Stories | contratos y `@alchemy.run/domain` |
+| `src/server` | Worker de Cloudflare, sesión y Steam | todo menos la interfaz |
+| `src/ui` | React 19 y Effect Atom | contratos, motor y la Api del dominio |
+
+Cada carpeta se importa desde fuera por su `index.ts` y su alias: `import { Catalog } from "#contracts"`. Dentro de una carpeta, rutas relativas con extensión `.ts`. El lint hace cumplir la tabla.
+
+## Comprobar el trabajo
+
+- `pnpm check`: formato, lint, tipos, pruebas y reglas de Traits en paralelo.
+- `pnpm test:e2e`: navegador, en escritorio y móvil.
+- `pnpm test:hook`: demuestra que el pre-commit bloquea infracciones conocidas.
+
+Nunca uses `--no-verify` ni `LEFTHOOK=0`. Si una regla está equivocada, se cambia en `oxlint.config.ts` con su motivo.
+
+## Reglas del proyecto
+
+- Interfaz en React. Ni Foldkit ni Effect UI.
+- Textos de la app en español. Código y comentarios de código en inglés.
+- Solo Miguel decide fusionar a `main` y desplegar.
+- Sin secretos en el repositorio: `.env` está ignorado.

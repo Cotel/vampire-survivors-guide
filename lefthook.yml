@@ -1,0 +1,15 @@
+pre-commit:
+  jobs:
+    - name: formato
+      glob: "*.{ts,tsx,js,mjs,json,jsonc,css,html,yml,yaml}"
+      run: pnpm exec oxfmt --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true
+    - group:
+        parallel: true
+        jobs:
+          - name: lint
+            glob: "*.{ts,tsx}"
+            run: pnpm exec effect-tsgo oxlint --type-aware --deny-warnings --no-error-on-unmatched-pattern {staged_files}
+          - name: tipos
+            glob: "*.{ts,tsx,json}"
+            run: pnpm typecheck

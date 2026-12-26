@@ -1,0 +1,106 @@
+import { recommended } from "@effect/tsgo/oxlint-presets";
+import { defineConfig } from "oxlint";
+import type { OxlintConfig } from "oxlint";
+import core from "ultracite/oxlint/core";
+import react from "ultracite/oxlint/react";
+import vitest from "ultracite/oxlint/vitest";
+
+import traits from "./tools/effect-traits/rules.json" with { type: "json" };
+
+type Rules = NonNullable<OxlintConfig["rules"]>;
+
+/** Traits that a linter can check, at the severity their author recommends. */
+const traitRules = Object.fromEntries(
+  traits.rules
+    .filter(({ rule }) => !rule.startsWith("effect-ui/"))
+    .map(({ rule, severity, options }) => [
+      rule.replace(/^eslint\//u, ""),
+      options ? [severity, ...options] : severity,
+    ])
+) as Rules;
+
+const traitExemptions = traits.exempt.map(({ files, rule }) => ({
+  files,
+  rules: { [rule.replace(/^eslint\//u, "")]: "off" } as Rules,
+}));
+
+/** Fails when a folder imports something its layer must not know about. */
+const fence = (files: string[], group: string[], message: string) => ({
+  files,
+  rules: {
+    "no-restricted-imports": ["error", { patterns: [{ group, message }] }],
+  } as Rules,
+});
+
+const platform = ["react", "react-dom", "react/*", "@effect/atom-react"];
+const cloud = ["alchemy", "alchemy/*", "@alchemy.run/*", "cloudflare:*"];
+
+export default defineConfig({
+  extends: [core, react, vitest, recommended],
+  ignorePatterns: [
+    ...(core.ignorePatterns ?? []),
+    ".agents/**",
+    "tools/effect-traits/**",
+  ],
+  jsPlugins: ["./tools/effect-traits/effect.ts"],
+  options: { typeAware: true },
+  overrides: [
+    fence(
+      ["src/contracts/**"],
+      [...platform, ...cloud, "#*", "**/ui/**", "**/server/**"],
+      "Los contratos son Effect Schema puro."
+    ),
+    fence(
+      ["src/planner/**"],
+      [...platform, ...cloud, "#domain*", "#server*", "#ui*"],
+      "El motor es TypeScript puro: solo contratos y effect."
+    ),
+    fence(
+      ["src/domain/**"],
+      [
+        ...platform,
+        "alchemy",
+        "alchemy/*",
+        "@alchemy.run/cloudflare",
+        "#server*",
+        "#ui*",
+      ],
+      "El dominio no sabe dónde se aloja ni quién lo muestra."
+    ),
+    fence(
+      ["src/ui/**"],
+      ["alchemy", "alchemy/*", "@alchemy.run/cloudflare", "#server*"],
+      "La interfaz llega al servidor solo por la Api."
+    ),
+    ...traitExemptions,
+    {
+      // Playwright names its files .spec.ts.
+      files: ["e2e/**"],
+      plugins: ["vitest"],
+      rules: { "vitest/consistent-test-filename": "off" },
+    },
+    {
+      // Tool configuration is plain Node code, not Effect code.
+      files: ["*.config.ts"],
+      rules: {
+        "effecttsgo/prefer-effect-array": "off",
+        "typescript/no-unsafe-type-assertion": "off",
+      },
+    },
+  ],
+  rules: {
+    ...traitRules,
+    // Atom, http and rpc are marked unstable. We chose them and pin 4.2.2.
+    "effecttsgo/unstable-api-usage": "off",
+    // Traits asks for one index.ts per folder.
+    "oxc/no-barrel-file": "off",
+    // Effect.gen(function* () {}) has no name to give.
+    "func-names": "off",
+    // Domain keeps a command with its events and rejections in one file.
+    "max-classes-per-file": "off",
+    // A schema and its type share a name; the compiler reports real clashes.
+    "no-redeclare": "off",
+    // Domain names files after their block: Profile.aggregate.ts.
+    "unicorn/filename-case": "off",
+  },
+});

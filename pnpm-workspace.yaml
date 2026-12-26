@@ -1,0 +1,6 @@
+# None of these needs its install script: the platform binary arrives as an
+# optional dependency, and `prepare` installs the hooks.
+allowBuilds:
+  esbuild: false
+  lefthook: false
+  workerd: false
