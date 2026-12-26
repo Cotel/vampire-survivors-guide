@@ -14,6 +14,8 @@ export default defineConfig({
   ],
   reporter: isCI ? [["github"], ["html", { open: "never" }]] : "list",
   testDir: "./e2e",
+  // Those need the Cloudflare runtime: `pnpm test:cloudflare`.
+  testIgnore: "cloudflare/**",
   use: { baseURL, trace: "retain-on-failure" },
   webServer: [
     {
