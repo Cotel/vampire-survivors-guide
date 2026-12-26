@@ -63,6 +63,35 @@ const isCrossPack = ({ pack, requires }: Catalog.Objective): boolean => {
   return isForeign(requires);
 };
 
+interface Profile {
+  readonly collected: number;
+  readonly done: ReadonlySet<string>;
+  readonly usable: ReadonlySet<string>;
+}
+
+const isMet = (requirement: Catalog.Requirement, profile: Profile): boolean =>
+  Match.valueTags(requirement, {
+    all: ({ of }) =>
+      pipe(
+        of,
+        Array.every((one) => isMet(one, profile))
+      ),
+    any: ({ of }) =>
+      pipe(
+        of,
+        Array.some((one) => isMet(one, profile))
+      ),
+    count: ({ atLeast, of }) =>
+      (of === "collection"
+        ? profile.collected
+        : pipe(
+            NORMAL_HYPERS,
+            Array.filter((id) => profile.usable.has(id))
+          ).length) >= atLeast,
+    entity: ({ id }) => profile.usable.has(id),
+    objective: ({ id }) => profile.done.has(id),
+  });
+
 /** Plays every reachable route until nothing new opens. */
 const complete = (owned: ReadonlySet<Catalog.PackId>) => {
   const usable = new Set<string>(
@@ -74,20 +103,6 @@ const complete = (owned: ReadonlySet<Catalog.PackId>) => {
   );
   const done = new Set<string>();
   let collected = 0;
-  const isMet = (requirement: Catalog.Requirement): boolean =>
-    Match.valueTags(requirement, {
-      all: ({ of }) => pipe(of, Array.every(isMet)),
-      any: ({ of }) => pipe(of, Array.some(isMet)),
-      count: ({ atLeast, of }) =>
-        (of === "collection"
-          ? collected
-          : pipe(
-              NORMAL_HYPERS,
-              Array.filter((id) => usable.has(id))
-            ).length) >= atLeast,
-      entity: ({ id }) => usable.has(id),
-      objective: ({ id }) => done.has(id),
-    });
   // An objective without a route has no requirements: it never blocks others.
   const routed = pipe(
     objectives,
@@ -101,7 +116,7 @@ const complete = (owned: ReadonlySet<Catalog.PackId>) => {
   while (isMoving) {
     isMoving = false;
     for (const { facets, grants, id, requires } of routed) {
-      if (!done.has(id) && isMet(requires)) {
+      if (!done.has(id) && isMet(requires, { collected, done, usable })) {
         done.add(id);
         isMoving = true;
         collected += facets.includes("collection") ? 1 : 0;
@@ -330,6 +345,24 @@ describe("referencias", () => {
     );
   });
 
+  it("enlaza con los totales del guardado solo objetivos acumulados", () => {
+    const linked = pipe(
+      bindings,
+      Array.filter(({ counts }) => counts !== undefined)
+    );
+    assert.strictEqual(linked.length, 17);
+    assert.deepStrictEqual(
+      pipe(
+        linked,
+        Array.filter(
+          ({ entryId }) =>
+            objectiveById.get(entryId)?.run?.cumulative === undefined
+        )
+      ),
+      []
+    );
+  });
+
   it("solo pide evoluciones con receta", () => {
     const results = new Set(
       pipe(
@@ -425,6 +458,49 @@ describe("rutas", () => {
     );
   });
 
+  it("deja cerrar cualquier objetivo cuando es el último que falta", () => {
+    const everything = new Set(objectiveById.keys());
+    const usableWithout = (skipped?: Catalog.ObjectiveId) =>
+      new Set([
+        ...pipe(
+          entities,
+          Array.filter(({ initial }) => initial),
+          Array.map((entity) => entity.id)
+        ),
+        ...pipe(
+          objectives,
+          Array.filter(({ id }) => id !== skipped),
+          Array.flatMap(({ grants }) => grants)
+        ),
+      ]);
+    const allUsable = usableWithout();
+    const entries = pipe(
+      objectives,
+      Array.filter(({ facets }) => facets.includes("collection"))
+    ).length;
+    const blocked = pipe(
+      objectives,
+      Array.filter(({ facets, grants, id, requires }) => {
+        const names = pipe(
+          leaves(requires),
+          Array.flatMap((leaf) => (leaf._tag === "objective" ? [leaf.id] : []))
+        );
+        return (
+          names.includes(id) ||
+          !isMet(requires, {
+            collected: entries - (facets.includes("collection") ? 1 : 0),
+            done: everything,
+            usable: Array.isReadonlyArrayEmpty(grants)
+              ? allUsable
+              : usableWithout(id),
+          })
+        );
+      }),
+      Array.map(({ id }) => id)
+    );
+    assert.deepStrictEqual(blocked, []);
+  });
+
   it("solo cruza contenidos donde está declarado", () => {
     assert.deepStrictEqual(
       pipe(
@@ -450,4 +526,38 @@ describe("rutas", () => {
       assert.deepStrictEqual(complete(new Set(owned)), []);
     }
   );
+});
+
+describe("Bioness", () => {
+  it("lee las builds enteras", () => {
+    assert.isAtLeast(builds.length, 240);
+    assert.deepStrictEqual(
+      Array.dedupe(
+        pipe(
+          builds,
+          Array.flatMap(({ unresolved }) => unresolved)
+        )
+      ),
+      ["Pumpkin Familiar", "Faerie Familiar"]
+    );
+  });
+
+  it("valora cada cosa una vez, de 0 a 1", () => {
+    assert.isAtLeast(ratings.length, 500);
+    assert.deepStrictEqual(
+      duplicates(
+        pipe(
+          ratings,
+          Array.map(({ item }) => item)
+        )
+      ),
+      []
+    );
+    assert.isTrue(
+      pipe(
+        ratings,
+        Array.every(({ score }) => score >= 0 && score <= 1)
+      )
+    );
+  });
 });

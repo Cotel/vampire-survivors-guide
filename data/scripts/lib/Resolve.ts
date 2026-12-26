@@ -43,24 +43,32 @@ const EVOLUTION_MINUTE = 10;
 const MORPH_LEVEL = 80;
 
 /**
- * Totals that a single run can hold. The game itself asks for 100,000 defeats
- * in one run, so these are far below what a run gives; the damage limit infers
- * 10 health per enemy. Totals of one specific enemy are left out: how many of
- * them a run spawns is unknown.
+ * Defeats that a run of 30 minutes can hold. The game itself asks some
+ * characters for 100,000 in one run, so this is far below. Totals of one
+ * specific enemy are left out: how many of them a run spawns is unknown. So
+ * is damage: the tests in the sheet leave some base weapons short.
  */
 const RUN_DEFEATS = 8000;
-const RUN_DAMAGE = 80_000;
+const RUN_MINUTES = 30;
 
-const isWithinRun = ({
-  metric,
-  subject = "",
-  target,
-}: Catalog.Cumulative): boolean =>
-  target === 1 ||
-  (metric === "defeat" && subject === "" && target <= RUN_DEFEATS) ||
-  (metric === "damage" &&
-    subject.startsWith("weapon:") &&
-    target <= RUN_DAMAGE);
+/** Marks the totals that fit in one run, with the time they take. */
+const withinRun = (run: Catalog.RunSpec): Catalog.RunSpec => {
+  const { cumulative } = run;
+  if (cumulative === undefined) {
+    return run;
+  }
+  const { metric, subject, target } = cumulative;
+  if (target === 1) {
+    return { ...run, cumulative: { ...cumulative, oneRun: true } };
+  }
+  return metric === "defeat" && subject === undefined && target <= RUN_DEFEATS
+    ? {
+        ...run,
+        cumulative: { ...cumulative, oneRun: true },
+        minMinute: run.minMinute ?? RUN_MINUTES,
+      }
+    : run;
+};
 
 interface Need {
   readonly arcanas: readonly Catalog.EntityId[];
@@ -428,7 +436,7 @@ export const resolver = ({
     if (draft.run === undefined) {
       return withoutRun(draft, before);
     }
-    const { run } = draft;
+    const run = withinRun(draft.run);
     const evolved = new Set(run.evolve);
     const need = merge([
       ...pipe(
@@ -452,10 +460,6 @@ export const resolver = ({
     const arcanas = Array.dedupe([...(run.arcanas ?? []), ...need.arcanas]);
     const spec: Catalog.RunSpec = {
       ...run,
-      ...(run.cumulative !== undefined &&
-        isWithinRun(run.cumulative) && {
-          cumulative: { ...run.cumulative, oneRun: true },
-        }),
       ...(characters !== undefined && { characters }),
       ...(stages !== undefined && { stages }),
       ...cards(run.modes ?? [], arcanas),

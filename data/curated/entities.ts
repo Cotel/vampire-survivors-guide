@@ -173,6 +173,12 @@ export const EXTRA_ENTITIES: readonly Catalog.Entity[] = [
 /** Names used in achievements for entities called otherwise in the wiki. */
 export const ALIASES: Readonly<Record<string, Catalog.EntityId>> = {
   Clerici: "character:suor-clerici",
+  "Dmitri Blinov": "character:dmitrii-blinov",
+  "Grant Dynasty": "character:grant-danasty",
+  Joachim: "character:joachim-armster",
+  Nathan: "character:nathan-graves",
+  "Stanley Ironside": "character:stanley",
+  Walter: "character:walter-bernhard",
   "Guardian Targe": "weapon:guardians-targe",
   Dolores: "character:dolores",
   Krochi: "character:krochi-freetto",

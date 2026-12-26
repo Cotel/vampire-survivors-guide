@@ -276,7 +276,10 @@ export const BASE_ACHIEVEMENTS: Readonly<Record<string, Draft>> = {
   DefeatBossPlant: hyperBoss("stage:dairy-plant", "el guardián espadachín"),
   DefeatBossTower: hyperBoss("stage:gallo-tower", "el cangrejo gigante"),
   Destroy20Candles: {
-    run: { cumulative: { metric: "destroy", oneRun: true, target: 20 } },
+    run: {
+      cumulative: { metric: "destroy", oneRun: true, target: 20 },
+      stages: ["stage:mad-forest"],
+    },
     steps: ["Rompe braseros y otras fuentes de luz del mapa."],
   },
   Earn5000CoinsInASingleRun: {

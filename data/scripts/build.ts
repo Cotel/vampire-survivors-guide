@@ -4,9 +4,19 @@ import { Array, Option, pipe, Schema } from "effect";
 
 import { Catalog } from "#contracts";
 
+import { COUNTS } from "../curated/counts.ts";
 import { ALIASES } from "../curated/entities.ts";
 import { GAPS } from "../curated/gaps.ts";
-import { CACHE_DIR, DATA_DIR, Lock, SteamFile, WikiFile } from "./lib/Cache.ts";
+import { BIONESS_SOURCE, buildsOf, ratingsOf } from "./lib/Bioness.ts";
+import {
+  BionessFile,
+  CACHE_DIR,
+  DATA_DIR,
+  Lock,
+  SteamFile,
+  TokensFile,
+  WikiFile,
+} from "./lib/Cache.ts";
 import { entitiesOf, lookupIn, readPages } from "./lib/Entities.ts";
 import { loose } from "./lib/Names.ts";
 import { listAchievements, objectivesOf } from "./lib/Objectives.ts";
@@ -40,10 +50,12 @@ const read = async <
 ): Promise<S["Type"]> =>
   Schema.decodeUnknownSync(schema)(JSON.parse(await readFile(path, "utf-8")));
 
-const [wiki, english, spanish, lock] = await Promise.all([
+const [wiki, english, spanish, bioness, tokens, lock] = await Promise.all([
   read(WikiFile, `${CACHE_DIR}wiki.json`),
   read(SteamFile, `${CACHE_DIR}steam.en.json`),
   read(SteamFile, `${CACHE_DIR}steam.es.json`),
+  read(BionessFile, `${CACHE_DIR}bioness.json`),
+  read(TokensFile, `${CACHE_DIR}tokens.json`),
   read(Lock, `${DATA_DIR}sources.lock.json`),
 ]);
 
@@ -95,7 +107,10 @@ const objectives = objectivesOf(
   words
 );
 
-const { retrievedAt } = lock;
+const builds = buildsOf(bioness, tokens, lookup);
+const { ratings, unknown } = ratingsOf(bioness, lookup);
+
+const { bionessUpdatedAt, retrievedAt } = lock;
 const cited = new Set(
   pipe(
     [...entities, ...recipes, ...objectives],
@@ -108,6 +123,13 @@ const sources: readonly Catalog.Source[] = [
     retrievedAt,
     title: "Logros de Vampire Survivors en Steam",
     url: "https://steamcommunity.com/stats/1794680/achievements/?l=spanish",
+  },
+  {
+    id: BIONESS_SOURCE,
+    retrievedAt,
+    title: "Vampire Survivors Comprehensive Tier List, de Bioness",
+    updatedAt: bionessUpdatedAt,
+    url: "https://docs.google.com/spreadsheets/d/1GBF7kuzq9PDLiHbXDSHfSLM6xqDqqMYYjBCsRCZcF-A",
   },
   ...pipe(
     Object.entries(lock.wiki),
@@ -123,7 +145,7 @@ const sources: readonly Catalog.Source[] = [
   ),
 ];
 
-const bindings: readonly Catalog.Binding[] = pipe(
+const recognised: readonly Catalog.Binding[] = pipe(
   objectives,
   Array.flatMap(
     ({ facets, id, menu, steamApiName }): readonly Catalog.Binding[] => {
@@ -150,9 +172,17 @@ const bindings: readonly Catalog.Binding[] = pipe(
   )
 );
 
+const bindings = pipe(
+  recognised,
+  Array.map((binding): Catalog.Binding => {
+    const counts = COUNTS[binding.entryId];
+    return counts === undefined ? binding : { ...binding, counts };
+  })
+);
+
 const catalog = Schema.decodeSync(Catalog.Catalog)({
   bindings,
-  builds: [],
+  builds,
   catalogVersion: `${GAME_VERSION}+${retrievedAt}`,
   entities,
   gameVersion: GAME_VERSION,
@@ -160,7 +190,7 @@ const catalog = Schema.decodeSync(Catalog.Catalog)({
   objectives,
   packs: PACKS,
   platform: "steam",
-  ratings: [],
+  ratings,
   recipes,
   schemaVersion: Catalog.SCHEMA_VERSION,
   sources,
@@ -178,4 +208,7 @@ const count = (status: Catalog.Verification["status"]) =>
   ).length;
 console.log(
   `${objectives.length} objetivos: ${count("verified")} verificados, ${count("partial")} parciales, ${count("unverified")} sin ruta`
+);
+console.log(
+  `${builds.length} builds y ${ratings.length} valoraciones. Sin entidad: ${pipe(unknown, Array.join(", "))}`
 );
