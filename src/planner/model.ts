@@ -197,7 +197,9 @@ export const makeModel = (catalog: Catalog, dlcs: readonly string[]): Model => {
       .map((entity) => [entity.id, entity])
   );
   const objectives = catalog.objectives
-    .filter(({ pack }) => packs.has(pack))
+    .filter(({ alsoPacks = [], pack }) =>
+      [pack, ...alsoPacks].every((id) => packs.has(id))
+    )
     .toSorted((left, right) => left.order - right.order);
   const recipes = new Map<string, readonly Recipe[]>();
   for (const recipe of catalog.recipes) {

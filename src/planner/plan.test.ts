@@ -528,6 +528,82 @@ describe("menú, preguntas y bloqueos", () => {
     });
   });
 
+  it("lo que exige varios DLC solo cuenta con todos activos", () => {
+    const plan = makePlanner(
+      makeCatalog(world, [
+        goal("sure", { run: {} }),
+        goal("cross", { alsoPacks: ["moonspell"], pack: "bloodmoon", run: {} }),
+      ])
+    );
+    const totals = [
+      [],
+      ["bloodmoon"],
+      ["moonspell"],
+      ["bloodmoon", "moonspell"],
+    ];
+
+    expect(
+      totals.map(
+        (dlcs) => plan(makeRequest([], { dlcs })).progress.unique.total
+      )
+    ).toStrictEqual([1, 1, 1, 2]);
+  });
+
+  it.each([
+    [true, false],
+    [false, true],
+    [undefined, true],
+  ])(
+    "una laguna con blocksCertification %s deja certificar: %s",
+    (blocks, certified) => {
+      const gap = { description: "?", id: "gap", scope: "test" };
+      const catalog = makeCatalog(world, [goal("sure", { run: {} })], {
+        gaps: [
+          blocks === undefined ? gap : { ...gap, blocksCertification: blocks },
+        ],
+      });
+
+      expect(makePlanner(catalog)(makeRequest()).progress.certified).toBe(
+        certified
+      );
+    }
+  );
+
+  it.each([
+    ["verified", 2],
+    ["partial", null],
+  ] as const)(
+    "lo que abre un paso de menú %s promete después: %s",
+    (status, afterMenu) => {
+      const opened = { requires: needs("achievement:step"), run: {} };
+      const plan = makePlanner(
+        makeCatalog(world, [
+          goal("step", {
+            menu: { action: "other" },
+            verification: { gaps: status === "partial" ? ["?"] : [], status },
+          }),
+          goal("one", opened),
+          goal("two", opened),
+        ])
+      )(makeRequest());
+
+      expect(plan.menu).toHaveLength(1);
+      expect(plan.afterMenu).toBe(afterMenu);
+    }
+  );
+
+  it("completar una fase con cada personaje avanza, pero no se promete", () => {
+    const plan = makePlanner(
+      makeCatalog(world, [
+        goal("each", {
+          run: { cumulative: { metric: "complete", target: 2 }, minMinute: 30 },
+        }),
+      ])
+    )(makeRequest([], { remaining: { "achievement:each": 1 } }));
+
+    expect(plan.run?.kind).toBe("progress");
+  });
+
   it("no certifica si algo necesita un paso con lagunas, salvo ya hecho", () => {
     const catalog = makeCatalog(world, [
       goal("unsure", {

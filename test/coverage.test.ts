@@ -25,15 +25,15 @@ const nameOf = (dlcs: readonly string[]) =>
     onNonEmpty: Array.join(" + "),
   });
 
-/** Asks for a weapon of another DLC: the only goal that does. */
+/** Its recipe mixes two DLCs, so it needs both. */
 const CROSS = "collection:weapon-road-to-heaven";
-const needsMoonspell = (dlcs: readonly string[]) =>
-  dlcs.includes("bloodmoon") && !dlcs.includes("moonspell");
 
 const isOwned = (dlcs: readonly string[], pack: string) =>
   pack === "base" || dlcs.includes(pack);
 const goalsOf = (dlcs: readonly string[]) =>
-  Array.filter(catalog.objectives, ({ pack }) => isOwned(dlcs, pack));
+  Array.filter(catalog.objectives, ({ alsoPacks = [], pack }) =>
+    Array.every([pack, ...alsoPacks], (id) => isOwned(dlcs, id))
+  );
 
 /** Everything these DLCs have is done, except `pending`. */
 const allBut = (dlcs: readonly string[], pending: readonly string[]) =>
@@ -63,28 +63,28 @@ describe("dependencias entre DLC", () => {
   });
 
   it.each(Array.map(everySet, (dlcs) => [nameOf(dlcs), dlcs] as const))(
-    "solo bloquea lo que pide otro DLC: %s",
+    "ningún objetivo queda bloqueado: %s",
     (_, dlcs) => {
       const { attempt, blocked, verified } = coverageOf(catalog, dlcs);
 
-      expect(blocked).toStrictEqual(needsMoonspell(dlcs) ? [CROSS] : []);
-      expect(attempt.length + verified.length + blocked.length).toBe(
-        goalsOf(dlcs).length
-      );
+      expect(blocked).toStrictEqual([]);
+      expect(attempt.length + verified.length).toBe(goalsOf(dlcs).length);
     }
   );
 
-  it("Bloodmoon sin Moonspell no llega al 100 % y dice qué falta", () => {
+  it("Bloodmoon sin Moonspell no cuenta ni enseña Road to Heaven", () => {
     const dlcs = ["bloodmoon"];
+    const fresh = planFor(dlcs);
     const total = goalsOf(dlcs).length;
-    const { blockers, next, progress } = planFor(dlcs, allBut(dlcs, [CROSS]));
 
-    expect(next).toBe("blocked");
-    expect(progress.unique).toStrictEqual({ done: total - 1, total });
-    expect(progress.certified).toBeFalsy();
-    expect(blockers).toStrictEqual([
-      { fact: "weapon:108-bocce", goal: CROSS, reason: "dlc" },
-    ]);
+    expect(Array.map(goalsOf(dlcs), ({ id }) => id)).not.toContain(CROSS);
+    expect(JSON.stringify(fresh)).not.toContain(CROSS);
+    expect(fresh.progress.unique.total).toBe(total);
+    expect(planFor(dlcs, allBut(dlcs, []))).toMatchObject({
+      blockers: [],
+      next: "complete",
+      progress: { unique: { done: total, total } },
+    });
   });
 
   it("con Moonspell ese mismo objetivo tiene run", () => {
@@ -141,11 +141,32 @@ describe("un perfil nuevo", () => {
   it("su primera run solo promete objetivos verificados", () => {
     const { run } = planFor([]);
     const { verified } = coverageOf(catalog, []);
+    const goals = Array.map(run?.goals ?? [], ({ id }) => id);
 
     expect(run?.kind).toBe("complete");
+    expect(Array.filter(goals, (id) => !verified.includes(id))).toStrictEqual(
+      []
+    );
+  });
 
-    for (const { id } of run?.goals ?? []) {
-      expect(verified).toContain(id);
+  it("no promete el minuto 31 sin la Lanceta temporal", () => {
+    const { blockers, run } = planFor([]);
+    const promised = Array.map(run?.goals ?? [], ({ id }) => id);
+
+    for (const { id } of survivals) {
+      expect(promised).not.toContain(id);
+      expect(blockers).toContainEqual(
+        expect.objectContaining({ goal: id, reason: "requirement" })
+      );
     }
+  });
+});
+
+describe("una fase completada con cada personaje", () => {
+  it("Maria avanza en la run, pero no se promete", () => {
+    const id = "achievement:TP_Maria_unlock";
+    const { run } = planFor(["castlevania"], allBut(["castlevania"], [id]));
+
+    expect(run).toMatchObject({ goals: [{ id }], kind: "progress" });
   });
 });

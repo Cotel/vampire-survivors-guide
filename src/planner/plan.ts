@@ -612,7 +612,7 @@ const progressOf = (
   return {
     achievement: facet("achievement"),
     certified:
-      model.catalog.gaps.length === 0 &&
+      !model.catalog.gaps.some((gap) => gap.blocksCertification === true) &&
       goals.every(({ id }) => profile.has(id) || level.has(id)),
     collection: facet("collection"),
     secret: facet("secret"),
@@ -791,7 +791,11 @@ const planWith = (
     best === null ? null : toRun(best.setup, profile, best.found, best.kind);
   const menu = menuActions(request, profile);
 
-  const useful = menu.filter(({ opens }) => opens.length > 0);
+  // What comes after is a promise too: only confirmed actions back it.
+  const useful = menu.filter(({ goal: id, opens }) => {
+    const goal = model.goals.get(id);
+    return opens.length > 0 && goal !== undefined && isVerified(goal);
+  });
   const counted = run?.kind === "complete" ? run.goals.length : 0;
   let afterMenu: number | null = null;
   if (useful.length > 0) {
