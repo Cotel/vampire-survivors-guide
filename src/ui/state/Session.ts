@@ -56,11 +56,11 @@ export type RunAction = "Start" | "Save" | "Finish" | "Discard";
 
 export type Message = Data.TaggedEnum<{
   ReceivedProgress: { readonly progress: Progress.Progress };
-  SignedOut: Empty;
   ToggledVeto: { readonly kind: VetoKind; readonly id: string };
   ClearedVetoes: Empty;
   SkippedQuestion: { readonly factId: string };
   AnsweredQuestion: { readonly factId: string; readonly owned: boolean };
+  FailedAnswer: { readonly reason: string };
   RequestedPlanAgain: Empty;
   ReceivedPlan: { readonly requestId: number; readonly plan: Planner.Plan };
   FailedPlan: { readonly requestId: number; readonly reason: string };
@@ -100,6 +100,8 @@ export type Command = Data.TaggedEnum<{
     readonly findings: readonly string[];
   };
   DiscardRun: { readonly runId: Ids.RunId };
+  /** Asks Steam what the player has now, to point it out before confirming. */
+  DetectAchievements: Empty;
   MarkEntries: {
     readonly entryIds: readonly string[];
     readonly status: "confirmed" | "denied";
@@ -377,6 +379,10 @@ export const update = (session: Session, message: Message): Update =>
       { ...session, maybeFailure: Option.none() },
       [],
     ],
+    FailedAnswer: ({ reason }): Update => [
+      { ...session, maybeFailure: Option.some(reason) },
+      [],
+    ],
     FailedPlan: ({ reason, requestId }): Update =>
       isLatest(session, requestId)
         ? [
@@ -413,7 +419,7 @@ export const update = (session: Session, message: Message): Update =>
                 findings: [],
               }),
             },
-            [],
+            [Command.DetectAchievements()],
           ]
         : [session, []],
     ReceivedPlan: ({ plan, requestId }): Update =>
@@ -426,10 +432,6 @@ export const update = (session: Session, message: Message): Update =>
     ReportedImpossible: ({ id, minute }) =>
       reportImpossible(session, { id, minute }),
     RequestedPlanAgain: () => recalculate(session),
-    SignedOut: (): Update => [
-      { ...initial, lastRequestId: session.lastRequestId },
-      [],
-    ],
     SkippedQuestion: ({ factId }) =>
       recalculate({
         ...session,

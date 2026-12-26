@@ -137,15 +137,6 @@ describe("elegir la run", () => {
       request: { skippedQuestions: ["character:arca"] },
     });
   });
-
-  it("al cerrar sesión no queda nada de la cuenta anterior", () => {
-    const [session] = play([Message.SignedOut()], playing);
-
-    expect(session).toStrictEqual({
-      ...Session.initial,
-      lastRequestId: playing.lastRequestId,
-    });
-  });
 });
 
 describe("jugar la run", () => {
@@ -273,6 +264,7 @@ describe("cerrar la run", () => {
     );
 
     expect(commands).toStrictEqual([
+      Session.Command.DetectAchievements(),
       Session.Command.FinishRun({
         achieved: ["achievement:arca", "collection:bloody-tear"],
         findings: ["secret:x"],
