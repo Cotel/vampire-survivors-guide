@@ -119,7 +119,6 @@ test("avisa de lo que no está confirmado y dice qué falta por saber", async ({
     .gaps[0];
   await signIn(page, profileFor(6, project.name));
   await confirmAllBut(page, goal);
-  await page.getByRole("button", { name: "Solo tengo el juego base" }).click();
 
   const run = page.getByRole("region", { name: "Próxima run" });
 
@@ -130,4 +129,31 @@ test("avisa de lo que no está confirmado y dice qué falta por saber", async ({
       .getByRole("region", { name: "Pendientes con algo sin confirmar (1)" })
       .getByRole("listitem")
   ).toHaveCount(1);
+});
+
+test("pregunta por el paso hecho y propone el que falta", async ({ page }, {
+  project,
+}) => {
+  await signIn(page, profileFor(7, project.name));
+  await confirmAllBut(page, "achievement:TP_Maria_unlock", [
+    "base",
+    "castlevania",
+    "moonspell",
+  ]);
+
+  const question = page.getByRole("region", { name: "Pregunta" });
+  const goals = page
+    .getByRole("region", { name: "Próxima run" })
+    .getByRole("region", { name: "Objetivos" });
+
+  await expect(question).toContainText("¿Has completado ya alguna fase con");
+  await expect(goals).toContainText("(paso para «Maria Renard»)");
+  await expect(
+    page.getByRole("region", { name: "Fuera de tu total" })
+  ).toContainText("Legacy of the Bloodmoon");
+
+  await question.getByRole("button", { exact: true, name: "Sí" }).click();
+
+  await expect(question).toBeHidden();
+  await expect(goals.getByRole("listitem")).toHaveText(["Maria Renard"]);
 });

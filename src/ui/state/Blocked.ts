@@ -1,13 +1,10 @@
-import { Array, Option, pipe } from "effect";
+import { Option, pipe } from "effect";
 
 import type { Catalog, Planner } from "#contracts";
 
-type Reason = Planner.Blocker["reason"] | "dlc";
+import * as Lookup from "./Lookup.ts";
 
-export interface Blocked {
-  readonly fact?: string;
-  readonly reason: Reason;
-}
+type Reason = Planner.Blocker["reason"];
 
 interface Text {
   readonly general: string;
@@ -35,24 +32,24 @@ const texts: Readonly<Record<Reason, Text>> = {
 
 /** A secret keeps its name until the player opens its card. */
 const findName = (
-  { entities, objectives }: Pick<Catalog.Catalog, "entities" | "objectives">,
+  catalog: Pick<Catalog.Catalog, "entities" | "objectives">,
   id: string
 ): Option.Option<string> =>
   pipe(
-    Array.findFirst(entities, (entity) => entity.id === id),
+    Lookup.findEntity(catalog, id),
     Option.orElse(() =>
-      Array.findFirst(
-        objectives,
-        (objective) => objective.id === id && !objective.spoiler
+      Option.filter(
+        Lookup.findObjective(catalog, id),
+        ({ spoiler }) => !spoiler
       )
     ),
-    Option.map(({ name, nameEs }) => nameEs ?? name)
+    Option.map(Lookup.nameOf)
   );
 
 /** Why a goal is out of the run, in the player's words. */
 export const textOf = (
   catalog: Pick<Catalog.Catalog, "entities" | "objectives">,
-  { fact, reason }: Blocked
+  { fact, reason }: Pick<Planner.Blocker, "fact" | "reason">
 ): string => {
   const { general, naming } = texts[reason];
 

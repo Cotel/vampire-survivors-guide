@@ -2,16 +2,13 @@ import { Array, Option } from "effect";
 
 import type { Catalog, Planner } from "#contracts";
 
+import * as Lookup from "./Lookup.ts";
+
 export interface PendingGoal {
   readonly objective: Catalog.Objective;
   /** A secret the run does not explain: the player chooses when to see it. */
   readonly isHidden: boolean;
 }
-
-const findObjective = (
-  { objectives }: Pick<Catalog.Catalog, "objectives">,
-  id: string
-) => Array.findFirst(objectives, (objective) => objective.id === id);
 
 /** Extras count too: the run already tells how to try them. */
 const idsInRun = ({ run }: Pick<Planner.Plan, "run">): readonly string[] =>
@@ -51,6 +48,6 @@ export const findPendingGoal = (
   plan: Pick<Planner.Plan, "run">,
   id: string
 ): Option.Option<PendingGoal> =>
-  Option.map(findObjective(catalog, id), (objective) =>
+  Option.map(Lookup.findObjective(catalog, id), (objective) =>
     toPendingGoal(objective, plan)
   );
