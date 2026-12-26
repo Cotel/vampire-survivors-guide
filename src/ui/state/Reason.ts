@@ -9,10 +9,30 @@ export const count = (
   plural = `${noun}s`
 ): string => `${amount.toLocaleString("en")} ${amount === 1 ? noun : plural}`;
 
-const alternativeText = ({ kind, run }: Planner.Alternative): string =>
-  kind === "shorter"
-    ? `The shorter run gets ${run.goals.length} by minute ${run.exitMinute}.`
-    : `Another run gets ${run.goals.length}, but unlocks more for later.`;
+type Kind = Planner.Run["kind"];
+
+/** Only a `complete` run promises its goals: the others must not sound like it. */
+const runTexts: Readonly<Record<Kind, (goals: number) => string>> = {
+  complete: (goals) => `${count(goals, "goal")} in one run.`,
+  luck: (goals) => `${count(goals, "goal")} to try in one run.`,
+  partial: (goals) => `${count(goals, "goal")} to try in one run.`,
+  progress: (goals) => `${count(goals, "goal")} closer in one run.`,
+};
+
+const alternativeTexts: Readonly<Record<Kind, (goals: number) => string>> = {
+  complete: (goals) => `gets ${goals}`,
+  luck: (goals) => `tries ${goals}`,
+  partial: (goals) => `tries ${goals}`,
+  progress: (goals) => `brings ${goals} closer`,
+};
+
+const alternativeText = ({ kind, run }: Planner.Alternative): string => {
+  const result = alternativeTexts[run.kind](run.goals.length);
+
+  return kind === "shorter"
+    ? `The shorter run ${result} by minute ${run.exitMinute}.`
+    : `Another run ${result}, but unlocks more for later.`;
+};
 
 /** Why the planner prefers this run, in short sentences. */
 export const linesOf = ({
@@ -29,10 +49,12 @@ export const linesOf = ({
   }
 
   return [
-    `${count(run.goals.length, "goal")} in one run.`,
+    runTexts[run.kind](run.goals.length),
     ...Array.map(alternatives, alternativeText),
     ...(Array.isReadonlyArrayNonEmpty(run.opens)
-      ? [`It puts ${count(run.opens.length, "more goal")} within reach.`]
+      ? [
+          `It ${run.kind === "complete" ? "puts" : "could put"} ${count(run.opens.length, "more goal")} within reach.`,
+        ]
       : []),
     ...(afterMenu === null
       ? []

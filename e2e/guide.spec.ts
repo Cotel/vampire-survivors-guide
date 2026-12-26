@@ -45,6 +45,20 @@ for (const { reason, text } of failures) {
   });
 }
 
+for (const reason of ["nonsense", "__proto__", "constructor"]) {
+  test(`un motivo desconocido como ${reason} deja entrar sin avisar de nada`, async ({
+    page,
+  }) => {
+    await page.goto(`/?signIn=${reason}`);
+
+    await expect(
+      page.getByRole("link", { name: "Sign in with Steam" })
+    ).toBeVisible();
+    await expect(page.getByRole("alert")).toBeHidden();
+    await expect(page).toHaveURL("/");
+  });
+}
+
 const startRun = async (page: Page) => {
   await openSection(page, "Run");
   await page.getByRole("button", { exact: true, name: "Start" }).click();
@@ -53,6 +67,26 @@ const startRun = async (page: Page) => {
     page.getByRole("region", { name: "Run in progress" })
   ).toBeVisible();
 };
+
+test("la cabecera no se mueve cuando llega el recuento", async ({ page }, {
+  project,
+}) => {
+  await signIn(page, profileFor(26, project.name));
+  const header = page.getByRole("banner");
+  const sections = page.getByRole("navigation", { name: "Sections" });
+  const count = header.getByText(/^\d+\/\d+$/u);
+
+  await expect(count).toBeHidden();
+
+  const before = [await header.boundingBox(), await sections.boundingBox()];
+  await chooseBaseGame(page);
+
+  await expect(count).toBeVisible();
+  expect([
+    await header.boundingBox(),
+    await sections.boundingBox(),
+  ]).toStrictEqual(before);
+});
 
 test("empieza una run, la recupera al recargar, la cierra y la deshace", async ({
   page,
@@ -104,6 +138,37 @@ test("empieza una run, la recupera al recargar, la cierra y la deshace", async (
   await latest.getByRole("button", { name: "Undo" }).click();
 
   await expect(latest).toContainText("undone");
+});
+
+test("deshacer un cambio que el servidor ya no guarda dice que es tarde", async ({
+  page,
+}, { project }) => {
+  await signIn(page, profileFor(27, project.name));
+  await chooseBaseGame(page);
+  await startRun(page);
+  await page.getByRole("button", { name: "Finish run" }).click();
+  await page.getByRole("button", { name: "I got them all" }).click();
+  await page.getByRole("button", { name: "Save result" }).click();
+
+  await expect(page.getByRole("region", { name: "Next run" })).toBeVisible();
+
+  await openSection(page, "Progress");
+  // As if the page were behind: the server is asked for a change it dropped.
+  await page.route("**/api/rpc/", async (route) => {
+    const body = route.request().postData() ?? "";
+    await route.continue({
+      postData: body.replace(
+        /"operationId":"[^"]+"/u,
+        '"operationId":"dropped"'
+      ),
+    });
+  });
+  const changes = page.getByRole("region", { name: "Latest changes" });
+  await changes.getByRole("button", { name: "Undo" }).first().click();
+
+  await expect(changes.getByRole("alert")).toHaveText(
+    "This change is too old to undo."
+  );
 });
 
 test("marcar dos objetivos seguidos guarda los dos y deja de avisar", async ({

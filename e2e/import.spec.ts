@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { Array, Effect } from "effect";
 
-import { chooseBaseGame, deviceOf } from "./profile.ts";
+import { chooseBaseGame, deviceOf, profileFor, signIn } from "./profile.ts";
 
 const strong = { consistency: "strong" } as const;
 const albus = "purchase:albus";
@@ -101,5 +101,45 @@ test("importar otra vez con una copia antigua no pierde lo que cambió en otro d
   await expect(readMarks()).resolves.toStrictEqual({
     ...changedElsewhere,
     [arca]: { sources: ["save"], status: "confirmed" },
+  });
+});
+
+test("el recuento que llega tarde no se come el toque en Save changes", async ({
+  page,
+}, { project }) => {
+  const held = Promise.withResolvers<null>();
+  await page.route(/\/worker[^/]*\.js/u, async (route) => {
+    await held.promise;
+    await route.continue();
+  });
+  await signIn(page, profileFor(28, project.name));
+  await chooseBaseGame(page);
+  await chooseSave(page, ["CIRO"]);
+  const count = page.getByRole("banner").getByText(/^\d+\/\d+$/u);
+  const save = page.getByRole("button", { name: "Save changes" });
+  await save.scrollIntoViewIfNeeded();
+
+  await expect(save).toBeEnabled();
+  await expect(count).toBeHidden();
+
+  // The finger is down when the count arrives, and lifts afterwards.
+  await save.hover();
+  await page.mouse.down();
+  held.resolve(null);
+
+  await expect(count).toBeVisible();
+
+  await page.mouse.up();
+
+  await expect(page.getByText("Progress imported.")).toBeVisible();
+
+  const { client, profileId } = await deviceOf(page);
+  const progress = await Effect.flatMap(client, (api) =>
+    api.Progress.get(profileId)
+  ).pipe(Effect.scoped, Effect.runPromise);
+
+  expect(progress?.marks[arca]).toStrictEqual({
+    sources: ["save"],
+    status: "confirmed",
   });
 });
