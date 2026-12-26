@@ -106,10 +106,12 @@ export type RunGoal = typeof RunGoal.Type;
 
 export const Run = Schema.Struct({
   /**
-   * `complete`: finishes every goal listed. `progress`: nothing can be finished
-   * in one run, so it advances cumulative goals. `luck`: only rare drops are left.
+   * `complete`: finishes every goal listed. The others only when nothing can be
+   * promised. `partial`: tries goals whose route has a gap, told in the
+   * catalog's `verification.gaps`. `progress`: advances cumulative goals.
+   * `luck`: only rare drops are left.
    */
-  kind: Schema.Literals(["complete", "progress", "luck"]),
+  kind: Schema.Literals(["complete", "partial", "progress", "luck"]),
   character: EntryId,
   stage: EntryId,
   modes: Schema.Array(Mode),
@@ -119,13 +121,13 @@ export const Run = Schema.Struct({
   /** In the order to do them. */
   goals: Schema.Array(RunGoal),
   /**
-   * Fit in this run but are not counted: rare luck, and cumulative ones that
-   * are not known to end in it.
+   * Fit in this run but are not counted: rare luck, routes with a gap
+   * (`partial`), and cumulative ones that are not known to end in it.
    */
   extras: Schema.Array(
     Schema.Struct({
       id: EntryId,
-      reason: Schema.Literals(["progress", "luck"]),
+      reason: Schema.Literals(["partial", "progress", "luck"]),
     })
   ),
   /** Earliest exit according to the goals with a known time. */
