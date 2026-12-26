@@ -3,7 +3,7 @@
  * `node src/server/local.ts`. Progress lives in memory and Steam is never
  * asked, so it needs no secrets. Never deploy it: anyone can sign in as anyone.
  *
- * - "Entrar con Steam" signs in at once as 76561190000000001.
+ * - The Steam sign-in button signs in at once as 76561190000000001.
  * - `GET /api/test-session?profileId=<17 digits>` signs in as any other.
  * - The achievements of a profile ending in 8 are private; in 9, Steam fails.
  */
