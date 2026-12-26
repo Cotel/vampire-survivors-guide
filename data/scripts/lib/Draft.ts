@@ -12,6 +12,8 @@ export interface Draft {
   readonly menu?: Catalog.MenuAction;
   /** Extra requirements that do not follow from `run`. */
   readonly needs?: readonly Catalog.Requirement[];
+  /** Wiki pages behind the route, besides those of what it gives. */
+  readonly pages?: readonly string[];
   readonly run?: Catalog.RunSpec;
   /** What to do, after choosing character, stage and modes. */
   readonly steps?: readonly string[];

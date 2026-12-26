@@ -12,6 +12,21 @@ export interface ItemRoute {
   readonly steps: readonly string[];
 }
 
+/** Characters that fly and can hurt: Ghost Lino flies too, but deals no damage. */
+export const FLIERS: readonly Catalog.EntityId[] = [
+  "character:gyoruntin",
+  "character:chaos",
+  "character:stone-skull",
+  "character:guardian-pina",
+  "character:megalo-sargon",
+  "character:baalthamut",
+  "character:alamaric-sniper",
+  "character:carmilla",
+  "character:ferryman",
+  "character:malphas",
+  "character:ruler-sword",
+];
+
 const gemini = (base: Catalog.EntityId, name: string): ItemRoute => ({
   arcanas: ["arcana:gemini"],
   holding: base,
@@ -93,12 +108,10 @@ export const ITEM_ROUTES: Readonly<Record<Catalog.EntityId, ItemRoute>> = {
     steps: ["Recoge Descent Into Misery del suelo del mapa."],
   },
   "weapon:emerald-rapture": {
-    gaps: [
-      "El catálogo no sabe qué personajes pueden volar hasta The Junction.",
-    ],
+    characters: FLIERS,
     stages: ["stage:emerald-diorama"],
     steps: [
-      "Con un personaje que vuele, llega a The Junction y derrota al Psychic Ogre: suelta esta arma.",
+      "Vuela hasta el Psychic Ogre, el jefe de The Junction, y derrótalo: suelta esta arma.",
     ],
   },
   "weapon:lifesign-scan": {

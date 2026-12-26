@@ -214,14 +214,27 @@ const RULES: readonly Rule[] = [
   {
     pattern: /^Reach minute 31 in (?<place>.+)$/u,
     read: (groups, words) => {
-      const draft = scoped({ minMinute: 31 }, groups, words);
+      // The Reaper kills in one hit: the wiki only documents freezing it.
+      const draft = scoped(
+        {
+          items: [
+            { item: "weapon:clock-lancet", level: 7 },
+            { item: "weapon:laurel", level: 7 },
+          ],
+          minMinute: 31,
+        },
+        groups,
+        words
+      );
       return draft === undefined
         ? undefined
         : {
             ...draft,
             steps: [
-              "Minuto 30: aparece la Muerte. Aguanta un minuto más o derrótala, que también vale.",
+              "Minuto 30: aparece la Muerte y te mata de un golpe. Congélala con el reloj y guarda el escudo del laurel por si te alcanza. Aguanta un minuto; derrotarla también vale.",
             ],
+            luck: "some",
+            pages: ["The Reaper"],
           };
     },
   },

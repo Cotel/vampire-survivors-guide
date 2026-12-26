@@ -43,6 +43,25 @@ const banishing = (amount: number): Draft => ({
   ],
 });
 
+/** Start with no weapon, or only with hidden ones. */
+const UNARMED: readonly Catalog.EntityId[] = [
+  "character:cosmo-pavone",
+  "character:torino",
+  "character:scorej-oni",
+  "character:megalo-impostor-rina",
+  "character:simondo-belmont",
+  "character:ferryman",
+  "character:carmilla",
+  "character:fleaman",
+  "character:malphas",
+  "character:stone-skull",
+  "character:astarte",
+  "character:lolo-hiss-meow-and-purr",
+  "character:kina",
+  "character:imakoo",
+  "character:megalo-menya-moonspell",
+];
+
 /** Darkanas ask for the relic that brings them. */
 const darkana = (
   who: Catalog.EntityId,
@@ -71,13 +90,11 @@ const randomazzo = inStage("stage:gallo-tower", [
 
 export const BASE_ACHIEVEMENTS: Readonly<Record<string, Draft>> = {
   Banish10Items: {
-    gaps: [
-      "Hacen falta 10 eliminaciones. Salen de los PowerUps, que el catálogo no modela, o de personajes que las traen.",
-    ],
-    run: {},
+    pages: ["Banish"],
+    run: { characters: ["character:divano-thelma"] },
     steps: [
-      "Compra el PowerUp de eliminaciones antes de jugar.",
-      "En cada subida de nivel, elimina una opción hasta sumar 10. Los pasivos también cuentan.",
+      "En cada subida de nivel, elimina una opción hasta sumar 10. Divano Thelma empieza con 10 eliminaciones. Los pasivos también cuentan.",
+      "Con otro personaje también vale si compras antes los cinco rangos del PowerUp de eliminaciones: dan 2 cada uno.",
     ],
   },
   Banish20Items: banishing(20),
@@ -123,18 +140,26 @@ export const BASE_ACHIEVEMENTS: Readonly<Record<string, Draft>> = {
   Dark_01SpaceDude: darkana(
     "character:space-dude",
     [
-      "Sube el Tomo vacío al máximo y suma todas las reducciones de recarga que puedas hasta llegar al -85 %. Compruébalo en el menú de pausa.",
+      "Antes de empezar, limita las armas a una. No cojas ninguna más en toda la partida.",
+      "Con el arcano activo, basta con subir el Tomo vacío al máximo para llegar al -85 %. Compruébalo en el menú de pausa.",
     ],
-    { items: [{ item: "passive:empty-tome", level: 5 }] },
-    ["Las fuentes no detallan una combinación que llegue al -85 %."]
+    {
+      arcanas: ["arcana:silent-old-sanctuary"],
+      items: [{ item: "passive:empty-tome", level: 5 }],
+      maxWeapons: 1,
+    }
   ),
   Dark_03Gazebo: darkana(
     "character:gazebo",
     [
-      "Recoge toda la comida que encuentres hasta que las mejoras por comer dejen de subir.",
+      "Mata a las gallinas con fuego: a veces se convierten en pollo asado. Las explosiones del arcano también valen.",
+      "Come con la vida llena. Cada cura que pase en 30 puntos de tu máximo da una mejora, y el tope llega a las 357.",
     ],
-    {},
-    ["Las fuentes no dicen cuánta comida hace falta."]
+    {
+      arcanas: ["arcana:heart-of-fire"],
+      items: [{ item: "weapon:fire-wand", level: 1 }],
+      stages: ["stage:the-coop"],
+    }
   ),
   Dark_05Appunta: darkana(
     "character:ziappunta-belpaese",
@@ -190,16 +215,20 @@ export const BASE_ACHIEVEMENTS: Readonly<Record<string, Draft>> = {
     "character:chula-reh",
     [
       "Acumula suerte durante la partida y termínala con +999 % o más.",
-      "Cada Rerollo que recoge vuelve a tirar su suerte.",
+      "Cada Rerollo que recoge, y cada 30 segundos, tira un dado: del 2 al 5 suma esa suerte para siempre, y un 6 da +777 % durante 30 segundos.",
     ],
     { items: [{ item: "passive:clover", level: 5 }] },
-    ["Las fuentes no detallan una combinación que llegue a +999 %."]
+    [
+      "La suerte sale de un dado. Las fuentes no dicen cuánto se tarda en llegar a +999 % ni una combinación que lo asegure.",
+    ]
   ),
   Dark_14Amberborne: darkana(
     "character:amberborne",
-    ["Encadena efectos de invulnerabilidad durante 30 segundos seguidos."],
-    {},
-    ["Las fuentes no dicen con qué objetos se encadenan los 30 segundos."]
+    [
+      "Desde el nivel 30, rompe fuentes de luz hasta recoger un trébol dorado. Con Amimic Apollo al nivel 3 eres invulnerable mientras dura la fiebre del oro.",
+      "Sigue recogiendo oro para alargar la fiebre hasta los 30 segundos.",
+    ],
+    { items: [{ item: "passive:amimic-apollo", level: 3 }], minLevel: 30 }
   ),
   Dark_15Challenge: inStage(
     "stage:moongolow",
@@ -221,14 +250,17 @@ export const BASE_ACHIEVEMENTS: Readonly<Record<string, Draft>> = {
   Dark_18Challenge: inStage(
     "stage:green-acres",
     [
-      "Empieza con un personaje sin arma inicial o quítasela, y no elijas ningún arma al subir de nivel.",
-      "Esquiva hasta el minuto 30.",
+      "Estos personajes empiezan sin arma o con armas ocultas, que no cuentan. No elijas ningún arma al subir de nivel.",
+      "Esquiva hasta el minuto 30. Los arcanos y los objetos del suelo que hacen daño sí valen.",
     ],
-    { exclusive: true, maxWeapons: 0, minMinute: 30, modes: ["inverse"] },
     {
-      gaps: [
-        "Las fuentes no dicen con qué personajes se puede empezar sin arma.",
-      ],
+      characters: UNARMED,
+      exclusive: true,
+      maxWeapons: 0,
+      minMinute: 30,
+      modes: ["inverse"],
+    },
+    {
       needs: [DARKASSO],
     }
   ),
@@ -243,9 +275,15 @@ export const BASE_ACHIEVEMENTS: Readonly<Record<string, Draft>> = {
   ),
   Dark_21Robert: darkana(
     "character:bat-robbert",
-    ["Suma mejoras de salud máxima hasta llegar a 665."],
-    { items: [{ item: "passive:hollow-heart", level: 5 }] },
-    ["Las fuentes no detallan una combinación que llegue a 665."]
+    [
+      "Con el arcano activo, cada enemigo que derrotas con daño de represalia sube la salud máxima. Lleva un arma de represalia, por ejemplo Victory Sword, y deja que te golpeen.",
+      "Cada vez que tu vida baja del 20 %, Robbert suma 32 más. Vuelve a llenarla para repetirlo.",
+      "Para al llegar a 665 de salud máxima.",
+    ],
+    {
+      arcanas: ["arcana:divine-bloodline"],
+      items: [{ item: "passive:hollow-heart", level: 5 }],
+    }
   ),
   Defeat0EnemiesInCoop: inStage(
     "stage:the-coop",
