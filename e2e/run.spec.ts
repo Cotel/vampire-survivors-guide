@@ -98,11 +98,8 @@ test("lo que falta según el guardado llega al motor", async ({ page }, {
 
   await expect(page.getByText("Partida importada.")).toBeVisible();
   await expect
-    .poll(async () => {
-      const requests = await page.evaluate<unknown[]>("requests");
-
-      return requests.at(-1);
-    })
+    // Only the last one: an earlier message carries the whole catalog.
+    .poll(async () => await page.evaluate<unknown>("requests.at(-1)"))
     .toMatchObject({
       request: {
         remaining: { "achievement:Defeat100KEnemies": 60_000 },
