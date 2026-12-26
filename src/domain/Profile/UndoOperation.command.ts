@@ -12,6 +12,8 @@ export class OperationNotFound extends Domain.Rejection("OperationNotFound") {}
 
 export class OperationUndone extends Domain.Event("OperationUndone", {
   operationId: Progress.OperationId,
+  /** The ones left after undoing. Absent = none. */
+  counters: Schema.optionalKey(Progress.Counters),
   updates: Schema.Array(MarkUpdate),
 }) {}
 

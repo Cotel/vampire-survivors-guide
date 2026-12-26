@@ -14,7 +14,7 @@ Los tipos están en `src/contracts/progress.ts` (`import { Progress } from "#con
 | --- | --- | --- |
 | `ConfigureProfile` | `setup` |  |
 | `MarkEntries` | `marks: { entryId, status }[]` |  |
-| `ApplyImport` | `source`, `present`, `resolutions`, `expectedRevision` | `StalePreview { revision }` |
+| `ApplyImport` | `source`, `present`, `resolutions`, `expectedRevision`, `counters?` | `StalePreview { revision }` |
 | `StartRun` | `runId`, `objectives`, `guide` | `RunInProgress`, `RunAlreadyFinished` |
 | `AdaptRun` | `runId`, `objectives`, `guide` | `RunNotActive` |
 | `FinishRun` | `runId`, `achieved`, `findings` | `RunNotActive`, `RunAlreadyFinished` |
@@ -32,6 +32,15 @@ Los tipos están en `src/contracts/progress.ts` (`import { Progress } from "#con
 2. `observe({ source: "steam", achievements } | save, catalog.bindings)` traduce a entradas del catálogo.
 3. `diffImport(progress, observation)` da `{ additions, discrepancies, unmapped }`. Hay dos motivos de discrepancia: `missing` (confirmado aquí, ausente en lo importado) y `denied` (negado a mano, presente en lo importado).
 4. `ApplyImport` con `present: observation.present`, `expectedRevision: progress.revision` y una resolución `{ entryId, keep: "mine" | "import" }` por discrepancia. Sin resolución se conserva lo que había.
+5. Si `observation.counters` existe, pásalo también en `ApplyImport`, aunque no haya nada más que añadir.
+
+### Contadores totales
+
+`progress.counters` trae los totales del último guardado importado: `defeated` (enemigos, suma de `KillCount`) y `found` (objetos por `gameId`, de `PickupCount`). Steam no los da. Ausente significa «no se sabe», no cero. Deshacer la importación devuelve los anteriores.
+
+`remainingOf(progress.counters, catalog)` da el `remaining` de `PlanRequest`. Solo incluye los objetivos cuya única condición es el acumulado y cuyo contador se puede enlazar. Las partidas jugadas después del guardado no cuentan, así que puede sobrar, nunca faltar.
+
+Las claves salen de la [página SaveData del wiki](https://vampire.survivors.wiki/w/SaveData) y de un [editor de guardados](https://github.com/benediktwerner/vampire-survivors-save-editor/blob/master/index.html). Falta probarlas con un guardado real.
 
 ## Errores que ve la interfaz
 

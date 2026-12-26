@@ -9,7 +9,11 @@ export type RawImport =
       readonly achievements: Progress.SteamAchievementList;
       readonly source: "steam";
     }
-  | { readonly lists: SaveLists; readonly source: "save" };
+  | {
+      readonly counters?: Progress.Counters;
+      readonly lists: SaveLists;
+      readonly source: "save";
+    };
 
 interface Facts {
   readonly covers: (binding: Catalog.Binding) => boolean;
@@ -73,6 +77,7 @@ export const observe = (
     );
 
   return {
+    ...(raw.source === "save" && raw.counters && { counters: raw.counters }),
     covered: entriesWhere(facts.covers),
     present: entriesWhere(facts.has),
     source: raw.source,

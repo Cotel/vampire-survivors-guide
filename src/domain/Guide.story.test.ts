@@ -50,6 +50,9 @@ import {
 
 const achievements = { achieved: ["GARLIC"], tracked: ["GARLIC"] };
 
+const fewChickens = { defeated: 10, found: { ROAST: 1 } };
+const manyChickens = { defeated: 90, found: { ROAST: 9 } };
+
 const story = Story.make(Guide, {
   layer: GuideHandlers.pipe(Layer.provide(steamAnswers(achievements))),
 });
@@ -81,7 +84,10 @@ const finish = (
 
 const importing = (
   options: Partial<
-    Pick<ApplyImport, "expectedRevision" | "present" | "resolutions">
+    Pick<
+      ApplyImport,
+      "counters" | "expectedRevision" | "present" | "resolutions"
+    >
   >
 ) =>
   new ApplyImport({
@@ -108,6 +114,7 @@ const recorded = (
   revision: number,
   options: {
     readonly changes: readonly Change[];
+    readonly counters?: Contract.Counters;
     readonly kind?: Contract.Operation["kind"];
     readonly marks: readonly (Contract.Mark | null)[];
     readonly run?: StoredOperation["run"];
@@ -117,6 +124,7 @@ const recorded = (
   operation: {
     at,
     changes: options.changes,
+    ...(options.counters && { counters: options.counters }),
     kind: options.kind ?? "manual",
     operationId: `operation-${revision}`,
     run: options.run ?? null,
@@ -183,6 +191,16 @@ const runFinished = (revision: number, entryId: Catalog.EntryId) =>
       summary: { confirmed: 1 },
     })
   );
+
+const counted = (revision: number, counters: Contract.Counters) =>
+  new ImportApplied(
+    recorded(revision, { changes: [], counters, kind: "import", marks: [] })
+  );
+
+const countersAre = (counters: Contract.Counters | undefined) =>
+  Story.view(Progress, profile, (progress) => {
+    assert.deepStrictEqual(progress?.counters, counters);
+  });
 
 const marksAre = (marks: Contract.Marks) =>
   Story.view(Progress, profile, (progress) => {
@@ -339,6 +357,43 @@ describe("imports", () => {
       ),
       committed(profile, imported(2, arca)),
       marksAre({ [arca]: confirmedBy("save") })
+    )
+  );
+
+  it.effect("a save with nothing new but its totals is still saved, once", () =>
+    story(
+      signedIn,
+      Story.when(importing({ counters: fewChickens })),
+      committed(profile, counted(1, fewChickens)),
+      Story.when(
+        importing({ counters: { ...fewChickens }, expectedRevision: 1 })
+      ),
+      committed(profile),
+      countersAre(fewChickens)
+    )
+  );
+
+  it.effect("undoing an import brings back the totals before it", () =>
+    story(
+      Story.given(profile, counted(1, fewChickens), counted(2, manyChickens)),
+      signedIn,
+      countersAre(manyChickens),
+      Story.when(undo("operation-2")),
+      committed(
+        profile,
+        new OperationUndone({
+          counters: fewChickens,
+          operationId: "operation-2",
+          updates: [],
+        })
+      ),
+      countersAre(fewChickens),
+      Story.when(undo("operation-1")),
+      committed(
+        profile,
+        new OperationUndone({ operationId: "operation-1", updates: [] })
+      ),
+      countersAre(undefined)
     )
   );
 

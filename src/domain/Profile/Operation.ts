@@ -30,6 +30,8 @@ export const ClosedRun = Schema.Struct({
 export const StoredOperation = Schema.Struct({
   ...Progress.Operation.fields,
   changes: Schema.Array(Change),
+  /** The totals an import brought. */
+  counters: Schema.optionalKey(Progress.Counters),
   run: Schema.NullOr(ClosedRun),
 });
 export type StoredOperation = typeof StoredOperation.Type;
@@ -106,6 +108,15 @@ export const foldOperations = (
 ) =>
   Array.reduce(operations, baseline, (ledger, operation) =>
     operation.undone ? ledger : applyChanges(ledger, operation.changes)
+  );
+
+/** The totals of the last import that has not been undone. */
+export const latestCounters = (
+  baseline: Progress.Counters | undefined,
+  operations: readonly StoredOperation[]
+) =>
+  Array.reduce(operations, baseline, (counters, operation) =>
+    operation.undone ? counters : (operation.counters ?? counters)
   );
 
 const sourcesOf = (evidence: Evidence): readonly Progress.Source[] => [

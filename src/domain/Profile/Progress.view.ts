@@ -1,5 +1,5 @@
 import * as Domain from "@alchemy.run/domain";
-import { Array, Effect, Record } from "effect";
+import { Array, Effect, Record, Struct } from "effect";
 
 import { Progress as ProgressContract } from "#contracts";
 
@@ -26,10 +26,11 @@ const append = (
     readonly updates: readonly MarkUpdate[];
   }
 ): ProgressContract.Progress => {
-  const { at, kind, operationId, summary, undone } = event.operation;
+  const { at, counters, kind, operationId, summary, undone } = event.operation;
 
   return {
     ...progress,
+    ...(counters && { counters }),
     marks: updateMarks(progress.marks, event.updates),
     operations: Array.takeRight(
       [...progress.operations, { at, kind, operationId, summary, undone }],
@@ -45,8 +46,9 @@ export class Progress extends Domain.View(
     evolve: {
       EntriesMarked: append,
       ImportApplied: append,
-      OperationUndone: (progress, { operationId, updates }) => ({
-        ...progress,
+      OperationUndone: (progress, { counters, operationId, updates }) => ({
+        ...Struct.omit(progress, ["counters"]),
+        ...(counters && { counters }),
         marks: updateMarks(progress.marks, updates),
         operations: Array.map(progress.operations, (operation) =>
           operation.operationId === operationId
