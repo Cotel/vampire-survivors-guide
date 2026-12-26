@@ -2,7 +2,13 @@ import { Data, Effect, Option } from "effect";
 import { Atom } from "effect/reactivity";
 
 import type { Ids, Progress } from "#contracts";
-import { diffImport, GuideApi, observe, parseSave } from "#domain";
+import {
+  diffImport,
+  GuideApi,
+  observe,
+  parseSave,
+  pendingImport,
+} from "#domain";
 
 import { Import } from "../state/index.ts";
 import { accountAtom, startOverWhenSignedOut } from "./account.ts";
@@ -10,7 +16,7 @@ import { catalogAtom } from "./catalog.ts";
 import { freshId, resend, runtime } from "./client.ts";
 import * as Failure from "./Failure.ts";
 import { makeProgram } from "./program.ts";
-import { emptyProgress } from "./session.ts";
+import { connectionAtom, emptyProgress, sessionAtom } from "./session.ts";
 
 class NoFile extends Data.TaggedError("NoFile") {}
 
@@ -54,6 +60,32 @@ const readSteam = Effect.fn("Import.readSteam")(function* (
   return { achievements, source: "steam" as const };
 });
 
+/**
+ * The live copy costs the server nothing, so the profile is only asked for when
+ * that copy is missing, may have stopped, or is older than `minimumRevision`.
+ * If it still misses a change, `ApplyImport` answers `StalePreview`.
+ */
+const currentProgress = Effect.fnUntraced(function* (
+  get: Atom.FnContext,
+  profileId: Ids.ProfileId,
+  minimumRevision: number
+) {
+  const live = Option.filter(
+    get(sessionAtom).maybeProgress,
+    ({ revision }) =>
+      get(connectionAtom) === "Live" && revision >= minimumRevision
+  );
+
+  if (Option.isSome(live)) {
+    return live.value;
+  }
+
+  const client = yield* GuideApi.Client;
+  const saved = yield* client.Progress.get(profileId).pipe(resend);
+
+  return saved ?? emptyProgress;
+});
+
 const importCommandAtom: Atom.Writable<unknown, Import.Command> =
   Atom.keepAlive(
     runtime.fn<Import.Command>()(
@@ -66,20 +98,23 @@ const importCommandAtom: Atom.Writable<unknown, Import.Command> =
             get.set(importAtom, message);
           });
         const read = Effect.fnUntraced(function* (
-          source: Progress.ImportSource
+          source: Progress.ImportSource,
+          minimumRevision: number
         ) {
           const catalog = yield* get.result(catalogAtom);
           const raw = yield* source === "steam"
             ? readSteam(profileId)
             : readSave(get(saveFileAtom));
-          // Not the copy on screen: after a stale revision it may still be old.
-          const saved = yield* client.Progress.get(profileId).pipe(resend);
-          const progress = saved ?? emptyProgress;
+          const progress = yield* currentProgress(
+            get,
+            profileId,
+            minimumRevision
+          );
           const observation = observe(raw, catalog.bindings);
 
           return Import.Message.ReceivedPreview({
             expectedRevision: progress.revision,
-            observation,
+            observation: pendingImport(progress, observation),
             preview: diffImport(progress, observation),
           });
         });
@@ -107,8 +142,8 @@ const importCommandAtom: Atom.Writable<unknown, Import.Command> =
               return Import.Message.SucceededImport();
             }).pipe(
               startOverWhenSignedOut,
-              Effect.catchTag("StalePreview", () =>
-                Effect.succeed(Import.Message.FoundStaleRevision())
+              Effect.catchTag("StalePreview", ({ revision }) =>
+                Effect.succeed(Import.Message.FoundStaleRevision({ revision }))
               ),
               Effect.catch((error) =>
                 Effect.succeed(
@@ -117,8 +152,8 @@ const importCommandAtom: Atom.Writable<unknown, Import.Command> =
               ),
               Effect.flatMap(dispatch)
             ),
-          Read: ({ source }) =>
-            read(source).pipe(
+          Read: ({ minimumRevision, source }) =>
+            read(source, minimumRevision).pipe(
               startOverWhenSignedOut,
               Effect.catch((error) =>
                 Effect.succeed(

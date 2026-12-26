@@ -94,11 +94,11 @@ describe("importar", () => {
     const [state, commands] = play([
       ...reviewing,
       Message.ConfirmedImport(),
-      Message.FoundStaleRevision(),
+      Message.FoundStaleRevision({ revision: 5 }),
     ]);
 
     expect(state).toMatchObject({ _tag: "Reading", source: "steam" });
-    expect(commands.at(-1)).toMatchObject({ _tag: "Read" });
+    expect(commands.at(-1)).toMatchObject({ _tag: "Read", minimumRevision: 5 });
   });
 
   it("si falla al guardar, vuelve a la revisión con lo elegido", () => {

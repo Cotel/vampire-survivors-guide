@@ -12,7 +12,7 @@ import {
   objective,
   secret,
 } from "../testing/fixtures.ts";
-import { diffImport, observe } from "./Observation.ts";
+import { diffImport, observe, pendingImport } from "./Observation.ts";
 import { remainingOf } from "./Remaining.ts";
 import { parseSave } from "./SaveFile.ts";
 
@@ -163,6 +163,33 @@ describe(diffImport, () => {
     );
 
     assert.deepStrictEqual(preview.discrepancies, []);
+  });
+});
+
+describe(pendingImport, () => {
+  it("leaves out only what the same source already confirmed", () => {
+    const observation: Progress.Observation = {
+      counters: { found: {} },
+      covered: [garlic, hollowHeart, arca, secret],
+      present: [garlic, hollowHeart, arca, secret],
+      source: "steam",
+      unmapped: ["NEW"],
+    };
+    const pending = pendingImport(
+      {
+        marks: {
+          [arca]: denied,
+          [garlic]: { sources: ["manual", "steam"], status: "confirmed" },
+          [hollowHeart]: { sources: ["save"], status: "confirmed" },
+        },
+      },
+      observation
+    );
+
+    assert.deepStrictEqual(pending, {
+      ...observation,
+      present: [hollowHeart, arca, secret],
+    });
   });
 });
 

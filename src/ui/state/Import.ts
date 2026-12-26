@@ -38,14 +38,18 @@ export type Message = Data.TaggedEnum<{
   ConfirmedImport: Empty;
   SucceededImport: Empty;
   /** The profile changed meanwhile: read again so the player reviews fresh data. */
-  FoundStaleRevision: Empty;
+  FoundStaleRevision: { readonly revision: number };
   FailedImport: { readonly reason: string };
   CancelledImport: Empty;
 }>;
 export const Message = Data.taggedEnum<Message>();
 
 export type Command = Data.TaggedEnum<{
-  Read: { readonly source: Progress.ImportSource };
+  Read: {
+    readonly source: Progress.ImportSource;
+    /** Older progress than this is no use. */
+    readonly minimumRevision: number;
+  };
   Apply: {
     readonly observation: Progress.Observation;
     readonly expectedRevision: number;
@@ -115,11 +119,16 @@ export const update = (state: Import, message: Message): Update =>
       Import.$is("Reading")(state)
         ? [Import.Failed({ reason, source: state.source }), []]
         : [state, []],
-    FoundStaleRevision: (): Update =>
+    FoundStaleRevision: ({ revision }): Update =>
       Import.$is("Applying")(state)
         ? [
             Import.Reading({ source: state.observation.source }),
-            [Command.Read({ source: state.observation.source })],
+            [
+              Command.Read({
+                minimumRevision: revision,
+                source: state.observation.source,
+              }),
+            ],
           ]
         : [state, []],
     ReceivedPreview: ({ expectedRevision, observation, preview }): Update =>
@@ -138,7 +147,10 @@ export const update = (state: Import, message: Message): Update =>
     RequestedImport: ({ source }): Update =>
       Import.$is("Applying")(state)
         ? [state, []]
-        : [Import.Reading({ source }), [Command.Read({ source })]],
+        : [
+            Import.Reading({ source }),
+            [Command.Read({ minimumRevision: 0, source })],
+          ],
     SucceededImport: (): Update =>
       Import.$is("Applying")(state)
         ? [

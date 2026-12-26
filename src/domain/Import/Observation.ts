@@ -108,6 +108,25 @@ export const observe = (
   };
 };
 
+/**
+ * The same import without what the profile already has from that source. The
+ * profile would drop those entries anyway, as long as its revision is still the
+ * one of `progress`: `expectedRevision` makes sure of it.
+ */
+export const pendingImport = (
+  progress: Pick<Progress.Progress, "marks">,
+  observation: Progress.Observation
+): Progress.Observation => ({
+  ...observation,
+  present: Array.filter(observation.present, (entryId) => {
+    const mark = progress.marks[entryId];
+
+    return (
+      mark?.status !== "confirmed" || !mark.sources.includes(observation.source)
+    );
+  }),
+});
+
 /** What to show the player before anything is saved. */
 export const diffImport = (
   progress: Pick<Progress.Progress, "marks">,
