@@ -162,7 +162,8 @@ export const Blocker = Schema.Struct({
    * `later`: possible now, just not in this run. `requirement`: something in the
    * game comes first. `profile`: we do not know whether the player has `fact`.
    * `catalog`: the guide has a hole. `luck`: only by exceptional luck.
-   * `vetoed`: only this run's vetoes prevent it.
+   * `vetoed`: only this run's vetoes prevent it. `dlc`: it needs `fact`, which
+   * belongs to a DLC the player does not own.
    */
   reason: Schema.Literals([
     "later",
@@ -171,6 +172,7 @@ export const Blocker = Schema.Struct({
     "catalog",
     "luck",
     "vetoed",
+    "dlc",
   ]),
   /** The missing fact, when there is one. */
   fact: Schema.optionalKey(EntryId),
@@ -207,7 +209,10 @@ export const Plan = Schema.Struct({
     unlock: Count,
     collection: Count,
     secret: Count,
-    /** False while the catalog has gaps for these DLCs. */
+    /**
+     * Every goal is done, or can still be with confirmed data only. False while
+     * the catalog has gaps or some goal of these DLCs is out of reach.
+     */
     certified: Schema.Boolean,
   }),
 });
