@@ -57,6 +57,17 @@ const factsWith = (
       facts.add(granted);
     }
   }
+  for (const { grants, steps } of model.goals.values()) {
+    const done = steps?.characters.filter(({ fact }) => facts.has(fact)) ?? [];
+    for (const { id } of done) {
+      facts.add(id);
+    }
+    if (steps !== null && done.length >= steps.target) {
+      for (const id of grants) {
+        facts.add(id);
+      }
+    }
+  }
   for (const [id, { status }] of Object.entries(marks)) {
     if (status === "denied" && !extra.includes(id)) {
       facts.delete(id);
@@ -69,7 +80,10 @@ const factsWith = (
 const withRemaining = (goal: Goal, remaining: Request["remaining"]): Goal => {
   const left = remaining?.[goal.id];
   const perRun = goal.objective.run?.cumulative?.perRun;
-  return left === undefined || perRun === undefined || left > perRun
+  return left === undefined ||
+    perRun === undefined ||
+    left > perRun ||
+    goal.steps !== null
     ? goal
     : {
         ...goal,
@@ -78,6 +92,59 @@ const withRemaining = (goal: Goal, remaining: Request["remaining"]): Goal => {
         ),
       };
 };
+
+/** Leaves only the characters still missing. With one step left it is sure. */
+const withSteps = (
+  goal: Goal,
+  { banned, has, unknown }: Pick<Profile, "banned" | "has" | "unknown">
+): Goal => {
+  if (goal.steps === null) {
+    return goal;
+  }
+  const { characters, target } = goal.steps;
+  const missing = characters.filter(({ fact }) => !has(fact));
+  const left = target - (characters.length - missing.length);
+  if (left <= 0) {
+    // All done, yet the player says the goal is not: any of them may be wrong.
+    return goal;
+  }
+  // Someone known to be missing always moves it forward.
+  const known = missing.filter(
+    ({ fact, id }) => !unknown(fact) && !banned.has(id)
+  );
+  const next = new Set(
+    (known.length > 0 ? known : missing).map(({ id }) => id)
+  );
+  return {
+    ...goal,
+    // The last one ends the goal, so it is no longer a step.
+    steps: left === 1 ? null : goal.steps,
+    routes: goal.routes.map((route) => ({
+      ...route,
+      characters: new Set([...route.characters].filter((id) => next.has(id))),
+      tier: route.tier === "progress" && left === 1 ? "reliable" : route.tier,
+    })),
+  };
+};
+
+/** The step a run with this character does, when it does not end the goal. */
+const stepIn = ({ steps }: Goal, character: string) =>
+  steps?.characters.find(({ id }) => id === character)?.fact;
+
+/** Steps are what a run lists, but goals are what the search works with. */
+const goalsBehind = (
+  model: Model,
+  ids: readonly string[]
+): readonly string[] => [
+  ...ids,
+  ...[...model.goals.values()]
+    .filter(
+      ({ steps }) =>
+        steps !== null &&
+        steps.characters.some(({ fact }) => ids.includes(fact))
+    )
+    .map(({ id }) => id),
+];
 
 const profileOf = (
   model: Model,
@@ -89,15 +156,23 @@ const profileOf = (
     ...request.vetoes.characters,
     ...request.vetoes.stages,
     ...request.vetoes.items,
-    ...(request.inProgress?.impossible ?? []),
+    ...goalsBehind(model, request.inProgress?.impossible ?? []),
   ]);
+  const has: Has = (id) => facts.has(id);
+  const unknown: Has = (id) => !(facts.has(id) || id in request.marks);
   return {
     banned,
-    has: (id) => facts.has(id),
+    has,
     pending: [...model.goals.values()]
       .filter(({ id }) => !facts.has(id))
-      .map((goal) => withRemaining(goal, request.remaining)),
-    unknown: (id) => !(facts.has(id) || id in request.marks),
+      .map((goal) =>
+        withSteps(withRemaining(goal, request.remaining), {
+          banned,
+          has,
+          unknown,
+        })
+      ),
+    unknown,
   };
 };
 
@@ -132,8 +207,8 @@ const setupFor = (
       return goal?.usableInRun === true ? goal.grants : [];
     })
   );
-  const planned = new Set<string>(progress?.planned);
-  const done = new Set<string>(progress?.achieved);
+  const planned = new Set(goalsBehind(model, progress?.planned ?? []));
+  const done = new Set(goalsBehind(model, progress?.achieved ?? []));
   const routes = profile.pending
     // On a tie the first goals win: keep what the player was already doing.
     .toSorted(
@@ -335,6 +410,56 @@ const extrasFor = (
       });
 };
 
+/** Names the steps this run does instead of the goals it does not end. */
+const withStepIds = (run: Planner.Run, profile: Profile): Planner.Run => {
+  const steps = new Map(
+    profile.pending.flatMap((goal) => {
+      const step = stepIn(goal, run.character);
+      return step === undefined ? [] : [[goal.id, step] as const];
+    })
+  );
+  if (steps.size === 0) {
+    return run;
+  }
+  const rename = (ids: readonly string[]) => [
+    ...new Set(ids.map((id) => steps.get(id) ?? id)),
+  ];
+  const renameEach = <A extends { readonly id: string }>(
+    list: readonly A[]
+  ): readonly A[] => [
+    ...new Map(
+      list.map((entry) => {
+        const id = steps.get(entry.id) ?? entry.id;
+        return [id, { ...entry, id }];
+      })
+    ).values(),
+  ];
+  const renamePieces = (pieces: readonly Planner.Piece[]) =>
+    pieces.map(({ ifMissing, ...piece }) => ({
+      ...piece,
+      goals: rename(piece.goals),
+      ...(ifMissing === undefined
+        ? {}
+        : {
+            ifMissing: {
+              gains: rename(ifMissing.gains),
+              loses: rename(ifMissing.loses),
+              use: ifMissing.use,
+            },
+          }),
+    }));
+  return {
+    ...run,
+    arcanas: renamePieces(run.arcanas),
+    extras: renameEach(run.extras),
+    goals: renameEach(
+      run.goals.map((goal) => ({ ...goal, after: rename(goal.after) }))
+    ),
+    passives: renamePieces(run.passives),
+    weapons: renamePieces(run.weapons),
+  };
+};
+
 const toRun = (
   setup: Setup,
   profile: Profile,
@@ -383,7 +508,7 @@ const toRun = (
         );
       })
       .map(({ goal }) => goal);
-  return {
+  const run: Planner.Run = {
     arcanas: withFallbacks("arcanas"),
     character: found.character,
     exitMinute: found.minute,
@@ -402,6 +527,7 @@ const toRun = (
     stage: found.stage,
     weapons: withFallbacks("weapons"),
   };
+  return withStepIds(run, profile);
 };
 
 const menuActions = (
@@ -597,6 +723,28 @@ const questionFor = (
   return first === undefined ? null : { fact: first[0], unblocks: first[1] };
 };
 
+/** Before a run that may repeat a step: has the player done it already? */
+const stepQuestion = (
+  profile: Profile,
+  run: Planner.Run,
+  skipped: readonly string[]
+): Planner.Plan["question"] => {
+  const step = run.goals.find(
+    ({ id }) =>
+      profile.unknown(id) &&
+      !skipped.includes(id) &&
+      profile.pending.some((goal) => stepIn(goal, run.character) === id)
+  );
+  return step === undefined
+    ? null
+    : {
+        fact: step.id,
+        unblocks: profile.pending
+          .filter((goal) => stepIn(goal, run.character) === step.id)
+          .map(({ id }) => id),
+      };
+};
+
 const progressOf = (
   model: Model,
   profile: Profile
@@ -742,7 +890,11 @@ const adapt = (
   return {
     afterMenu: null,
     alternatives: [],
-    blockers: blockersFor(model, profile, kept),
+    blockers: blockersFor(
+      model,
+      profile,
+      new Set(goalsBehind(model, [...kept]))
+    ),
     catalogVersion: model.catalog.catalogVersion,
     excluded: model.excluded,
     menu: [],
@@ -771,10 +923,10 @@ const nextOf = (
   if (menu.length > 0 && (run === null || (afterMenu !== null && paysOff))) {
     return "menu";
   }
-  if (run !== null) {
-    return "run";
+  if (question !== null) {
+    return "question";
   }
-  return question === null ? "blocked" : "question";
+  return run === null ? "blocked" : "run";
 };
 
 const planWith = (
@@ -815,10 +967,12 @@ const planWith = (
     const reachable = search(setup)?.routes.length ?? 0;
     afterMenu = reachable > counted ? reachable : null;
   }
-  const question =
-    run === null && menu.length === 0
-      ? questionFor(profile, request.skippedQuestions)
-      : null;
+  let question: Planner.Plan["question"] = null;
+  if (run !== null) {
+    question = stepQuestion(profile, run, request.skippedQuestions);
+  } else if (menu.length === 0) {
+    question = questionFor(profile, request.skippedQuestions);
+  }
   return {
     afterMenu,
     alternatives: best === null ? [] : alternativesFor(profile, best),
@@ -826,7 +980,7 @@ const planWith = (
       model,
       profile,
       new Set([
-        ...(run?.goals.map(({ id }) => id) ?? []),
+        ...goalsBehind(model, run?.goals.map(({ id }) => id) ?? []),
         ...menu.map(({ goal }) => goal),
       ])
     ),
