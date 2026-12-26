@@ -153,7 +153,8 @@ export type Mode = typeof Mode.Type;
  * True before the run starts. `all` and `any` nest.
  * - `entity`: the player can already use it.
  * - `count` of "collection": done objectives with the `collection` facet.
- * - `count` of "hyper-stages": usable entities named `feature:hyper-<stage>`.
+ * - `count` of "hyper-stages": usable entities named `feature:hyper-<stage>`,
+ *   the five normal stages. DLC ones are `feature:dlc-hyper-<stage>`.
  */
 export type Requirement =
   | { readonly _tag: "entity"; readonly id: EntityId }
