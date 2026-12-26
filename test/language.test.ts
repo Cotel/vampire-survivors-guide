@@ -61,6 +61,24 @@ const sources = Array.filter(
 );
 
 describe("everything the player reads is in English", () => {
+  it("in the catalog", () => {
+    const texts = [
+      ...Array.flatMap(
+        catalog.objectives,
+        ({ run, steps, trigger, verification }) => [
+          trigger,
+          ...steps,
+          ...verification.gaps,
+          run?.cumulative?.subject ?? "",
+        ]
+      ),
+      ...Array.map(catalog.recipes, ({ note }) => note ?? ""),
+      ...Array.map(catalog.gaps, ({ description }) => description),
+    ];
+
+    assert.deepStrictEqual(inSpanish(texts), []);
+  });
+
   it("in the screens, the errors and the recommendations", () => {
     const lines = Array.flatMap(sources, (file) =>
       linesOf(path.join("src", file))
