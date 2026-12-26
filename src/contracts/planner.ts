@@ -96,6 +96,10 @@ export const Piece = Schema.Struct({
 export type Piece = typeof Piece.Type;
 
 export const RunGoal = Schema.Struct({
+  /**
+   * An objective, or a `StepId` when the run does only that part of one: then
+   * the step is what gets confirmed, never the objective.
+   */
   id: EntryId,
   /** Clock it needs. Null when the catalog gives no time for it. */
   minute: Schema.NullOr(Minute),
@@ -212,7 +216,11 @@ export const Plan = Schema.Struct({
    * that beats `run`.
    */
   afterMenu: Schema.NullOr(Schema.Finite),
-  /** Asked only when nothing can be played or done without it (decision 14). */
+  /**
+   * Asked only when nothing can be played or done without it (decision 14), or
+   * when `run` could repeat a step: then `fact` is a `StepId`, and `run` is what
+   * to play if the player does not know.
+   */
   question: Schema.NullOr(Schema.Struct({ fact: EntryId, unblocks: Ids })),
   blockers: Schema.Array(Blocker),
   excluded: Schema.Array(Excluded),
