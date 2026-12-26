@@ -1,0 +1,63 @@
+# Contrato de progreso (`src/domain`, `src/server`)
+
+Los tipos están en `src/contracts/progress.ts` (`import { Progress } from "#contracts"`). La Api, los errores y las funciones de importación salen de `#domain`. El dominio no importa `data/`, `src/planner` ni `src/ui`.
+
+## Leer
+
+`client.Progress.watch(profileId)` emite `{ state, cursor, position }`. `state` es `Progress.Progress`, o nulo si el perfil aún no tiene nada. Una clave ausente en `marks` significa «no se sabe»; `denied` es un «no lo tengo» explícito.
+
+`operations` trae las 50 últimas, que son las únicas que se pueden deshacer. `summary` son cifras (`confirmed`, `denied`, `cleared`): cuentan lo que cambió de estado, y la interfaz las pone en palabras.
+
+## Escribir: `client.X(input, { commandId })`
+
+| Comando | Entrada, además de `profileId` | Rechazos, además de `NotOwner` |
+| --- | --- | --- |
+| `ConfigureProfile` | `setup` |  |
+| `MarkEntries` | `marks: { entryId, status }[]` |  |
+| `ApplyImport` | `source`, `present`, `resolutions`, `expectedRevision` | `StalePreview { revision }` |
+| `StartRun` | `runId`, `objectives`, `guide` | `RunInProgress`, `RunAlreadyFinished` |
+| `AdaptRun` | `runId`, `objectives`, `guide` | `RunNotActive` |
+| `FinishRun` | `runId`, `achieved`, `findings` | `RunNotActive`, `RunAlreadyFinished` |
+| `DiscardRun` | `runId` | `RunAlreadyFinished` |
+| `UndoOperation` | `operationId` | `OperationNotFound` |
+
+- Reintentar con el mismo `commandId` devuelve el mismo recibo. Usa uno por pulsación, no uno por petición.
+- Confirmar la misma run con el mismo resultado desde otro dispositivo no hace nada. Con otro resultado, o si ya se deshizo, da `RunAlreadyFinished`.
+- `unknown` en `MarkEntries` retira lo dicho a mano. Si Steam, el guardado o una run lo confirmaron, sigue confirmado.
+- Para leer lo que acabas de escribir: `{ commandId, consistency: "strong" }`.
+
+## Importar
+
+1. Steam: `client.SteamAchievements({ profileId })`. Guardado: `parseSave(text)` en el navegador; el archivo no se sube.
+2. `observe({ source: "steam", achievements } | save, catalog.bindings)` traduce a entradas del catálogo.
+3. `diffImport(progress, observation)` da `{ additions, discrepancies, unmapped }`. Hay dos motivos de discrepancia: `missing` (confirmado aquí, ausente en lo importado) y `denied` (negado a mano, presente en lo importado).
+4. `ApplyImport` con `present: observation.present`, `expectedRevision: progress.revision` y una resolución `{ entryId, keep: "mine" | "import" }` por discrepancia. Sin resolución se conserva lo que había.
+
+## Errores que ve la interfaz
+
+| Situación                                 | `_tag`                       |
+| ----------------------------------------- | ---------------------------- |
+| Sin sesión o caducada                     | `Unauthorized`               |
+| Perfil de Steam privado                   | `SteamProfilePrivate`        |
+| Steam no responde                         | `SteamUnavailable`           |
+| El progreso cambió mientras se revisaba   | `StalePreview`               |
+| Archivo ilegible, o que no es un guardado | `SaveUnreadable`, `NotASave` |
+
+## Entrar
+
+| Ruta | Qué hace |
+| --- | --- |
+| `GET /api/auth/steam` | Lleva a Steam. Al volver abre la sesión y redirige a `/`, o a `/?signIn=Rejected` o `/?signIn=Unavailable` |
+| `GET /api/session` | `{ profileId }`, o 401 |
+| `DELETE /api/session` | Cierra la sesión |
+| `/api/rpc` | La Api |
+
+La sesión dura 30 días en una cookie `HttpOnly`.
+
+## En local
+
+`node src/server/local.ts` sirve todo en `http://127.0.0.1:8787`, en memoria, sin secretos y sin llamar a Steam. Las sesiones de prueba están explicadas al principio de ese archivo.
+
+## Variables del servidor
+
+`APP_ORIGIN`, `SESSION_SECRET` (32 caracteres o más) y `STEAM_WEB_API_KEY`.
