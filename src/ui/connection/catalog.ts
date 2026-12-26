@@ -1,22 +1,22 @@
 import { Effect, Schedule } from "effect";
-import { HttpClient, HttpClientResponse } from "effect/http";
+import { HttpClientResponse } from "effect/http";
 import { Atom } from "effect/reactivity";
 
 import { Catalog } from "#contracts";
 
-import { runtime } from "./client.ts";
+import { getPatiently, runtime } from "./client.ts";
 
 /** Its own file, so a change in the code does not download it again. */
 const address = new URL("../../../data/catalog.json", import.meta.url).href;
 
-const readCatalog = Effect.gen(function* () {
-  const client = yield* HttpClient.HttpClient;
-  const response = yield* client.get(address);
+const readCatalog = Effect.fnUntraced(
+  function* (get: Atom.AtomContext) {
+    const response = yield* getPatiently(get, address);
 
-  return yield* HttpClientResponse.filterStatusOk(response).pipe(
-    Effect.flatMap(HttpClientResponse.schemaBodyJson(Catalog.Catalog))
-  );
-}).pipe(
+    return yield* HttpClientResponse.filterStatusOk(response).pipe(
+      Effect.flatMap(HttpClientResponse.schemaBodyJson(Catalog.Catalog))
+    );
+  },
   Effect.retry({ schedule: Schedule.exponential("300 millis"), times: 3 })
 );
 

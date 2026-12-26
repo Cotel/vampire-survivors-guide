@@ -154,3 +154,33 @@ test("pregunta por el paso hecho y propone el que falta", async ({ page }, {
   await expect(question).toBeHidden();
   await expect(goals.getByRole("listitem")).toHaveText(["Maria Renard"]);
 });
+
+const outages = [
+  { address: "**/api/session", what: "la cuenta" },
+  { address: /catalog[^/]*\.json$/u, what: "la guía" },
+];
+
+for (const [index, { address, what }] of outages.entries()) {
+  test(`si el servidor no responde al pedir ${what}, avisa y se recupera sola`, async ({
+    page,
+  }, { project }) => {
+    await signIn(page, profileFor(8 + index, project.name));
+
+    let isDown = true;
+    let requests = 0;
+    await page.route(address, async (route) => {
+      requests += 1;
+      await (isDown ? route.fulfill({ status: 503 }) : route.continue());
+    });
+    await page.reload();
+
+    await expect(page.getByRole("status")).toContainText("Reintentando");
+
+    isDown = false;
+
+    await expect(
+      page.getByRole("button", { name: "Solo tengo el juego base" })
+    ).toBeVisible();
+    expect(requests).toBeGreaterThan(1);
+  });
+}
