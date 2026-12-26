@@ -139,3 +139,37 @@ describe("acumulados del catálogo real", () => {
     expect(goalsOf(tooMany)).toStrictEqual([sure.id]);
   });
 });
+
+const partial = Array.filter(
+  real.objectives,
+  ({ verification }) => verification.status === "partial"
+);
+
+describe("objetivos del catálogo real con lagunas", () => {
+  const plan = makePlanner(catalog);
+
+  it("cada uno explica qué falta por saber", () => {
+    const silent = Array.filter(partial, ({ verification }) =>
+      Array.isReadonlyArrayEmpty(verification.gaps)
+    );
+
+    expect(Array.isReadonlyArrayNonEmpty(partial)).toBeTruthy();
+    expect(silent).toStrictEqual([]);
+  });
+
+  it.each(Array.map(partial, ({ id }) => id))(
+    "%s no se promete, pero tampoco se da por hecho",
+    (id) => {
+      const alone = plan(request([id]));
+
+      expect(goalsOf(plan(request([id, sure.id])))).toStrictEqual([sure.id]);
+      expect(alone.next).not.toBe("complete");
+      expect(alone.run?.kind).not.toBe("complete");
+      expect([
+        ...goalsOf(alone),
+        ...Array.map(alone.menu, (action) => action.goal),
+        ...Array.map(alone.blockers, (blocker) => blocker.goal),
+      ]).toContain(id);
+    }
+  );
+});
