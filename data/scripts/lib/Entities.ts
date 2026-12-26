@@ -76,10 +76,16 @@ const packOf = (fields: Infobox["fields"], text: string): Catalog.PackId =>
 const detailsOf = (
   id: Catalog.EntityId,
   kind: Catalog.EntityKind,
-  fields: Infobox["fields"]
+  fields: Infobox["fields"],
+  text: string
 ): Partial<Catalog.Entity> => {
   if (kind === "character") {
-    const price = integer(fields.cost);
+    // Some infoboxes lack the cost that the text gives.
+    const price =
+      integer(fields.cost) ??
+      integer(
+        /purchased for \{\{Cost\|(?<cost>[\d,]+)\}\}/u.exec(text)?.groups?.cost
+      );
     return {
       ...(price !== undefined && { price }),
       startingWeapons:
@@ -124,7 +130,7 @@ const describe = (
     name: name.replace(" ★", ""),
     pack: packOf(fields, text),
     ...(gameId !== "" && { gameId }),
-    ...detailsOf(id, kind, fields),
+    ...detailsOf(id, kind, fields, text),
     sources: [`wiki:${title}`],
   };
 };

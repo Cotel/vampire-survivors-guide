@@ -3,7 +3,7 @@ import { Array, Option, pipe } from "effect";
 import type { Catalog } from "#contracts";
 
 import { ACHIEVEMENTS, EXTRA_NEEDS } from "../../curated/achievements.ts";
-import { COLLECTION } from "../../curated/collection.ts";
+import { ALSO_PACKS, COLLECTION } from "../../curated/collection.ts";
 import { SECRET_UNLOCKS, SECRETS } from "../../curated/secrets.ts";
 import type { SteamAchievement, SteamFile, WikiFile } from "./Cache.ts";
 import { readCondition } from "./Conditions.ts";
@@ -38,6 +38,12 @@ export interface Listed extends SteamAchievement {
   readonly order: number;
   readonly pack: Catalog.PackId;
 }
+
+const pagesOf = ({ pages = [] }: Draft) =>
+  pipe(
+    pages,
+    Array.map((page) => `wiki:${page}`)
+  );
 
 export const listAchievements = (
   english: typeof SteamFile.Type,
@@ -388,7 +394,7 @@ export const objectivesOf = (
         requires: route.requires,
         reveals: reward.reveals,
         ...(route.run !== undefined && { run: route.run }),
-        sources: ["steam:achievements", "wiki:Achievements"],
+        sources: ["steam:achievements", "wiki:Achievements", ...pagesOf(draft)],
         spoiler: false,
         steamApiName: api_name,
         steps: route.steps,
@@ -465,11 +471,12 @@ export const objectivesOf = (
         ...(entity?.nameEs !== undefined && { nameEs: entity.nameEs }),
         order: 2000 + index,
         pack: entity?.pack ?? "base",
+        ...(ALSO_PACKS[id] !== undefined && { alsoPacks: ALSO_PACKS[id] }),
         requires: route.requires,
         reveals: [],
         ...(route.run !== undefined && { run: route.run }),
         ...(route.menu !== undefined && { menu: route.menu }),
-        sources: ["wiki:Collection", ...pageOf(id)],
+        sources: ["wiki:Collection", ...pageOf(id), ...pagesOf(draft)],
         spoiler: false,
         steps: route.steps,
         trigger: draft.trigger ?? `Consigue ${nameOf(id)} en una partida.`,
@@ -514,7 +521,11 @@ export const objectivesOf = (
         reveals,
         ...(route.run !== undefined && { run: route.run }),
         ...(route.menu !== undefined && { menu: route.menu }),
-        sources: ["wiki:Secrets", ...pipe(unlocks, Array.flatMap(pageOf))],
+        sources: [
+          "wiki:Secrets",
+          ...pipe(unlocks, Array.flatMap(pageOf)),
+          ...pagesOf(draft),
+        ],
         spoiler: true,
         steps: route.steps,
         trigger: draft.trigger ?? `Pista del juego: «${hint}»`,

@@ -80,11 +80,14 @@ export const BASE_SECRETS: Readonly<Record<string, Draft>> = {
     }
   ),
   KillThaReapa: {
-    gaps: [
-      "La fuente no da una combinación concreta para derrotar a la Muerte.",
+    pages: ["The Reaper"],
+    run: {
+      evolve: ["weapon:infinite-corridor", "weapon:crimson-shroud"],
+      minMinute: 30,
+    },
+    steps: [
+      "Minuto 30: aparece la Muerte. Crimson Shroud limita cada golpe a 10 de daño e Infinite Corridor le va quitando la mitad de la vida. Aguanta a su lado hasta que caiga.",
     ],
-    run: { minMinute: 30 },
-    steps: ["Minuto 30: aparece la Muerte. Derrótala."],
   },
   KissMe: inStage(
     "stage:mad-forest",
@@ -177,8 +180,8 @@ export const BASE_SECRETS: Readonly<Record<string, Draft>> = {
     ],
     { modes: ["inverse"] },
     {
-      gaps: ["La lista de armas que matan al instante no está confirmada."],
       luck: "some",
+      pages: ["The Trickster"],
       needs: [
         usable("character:exdash-exiviiq"),
         usable("weapon:greatest-jubilee"),
