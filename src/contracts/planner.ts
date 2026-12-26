@@ -7,7 +7,7 @@
  */
 import { Schema } from "effect";
 
-import { Catalog, EntryId, Mode } from "./catalog.ts";
+import { Catalog, EntryId, Mode, PackId } from "./catalog.ts";
 
 const Ids = Schema.Array(EntryId);
 /** Minutes on the in-game clock. */
@@ -164,7 +164,7 @@ export const Blocker = Schema.Struct({
    * `catalog`: the guide has a hole. `luck`: only by exceptional luck.
    * `vetoed`: only this run's vetoes prevent it. `dlc`: it needs `fact`, which
    * belongs to a DLC the player does not own. Goals that declare it in
-   * `alsoPacks` are not here: like those of any inactive DLC, they do not count.
+   * `alsoPacks` go in `excluded` instead.
    */
   reason: Schema.Literals([
     "later",
@@ -181,6 +181,17 @@ export const Blocker = Schema.Struct({
   first: Schema.optionalKey(EntryId),
 });
 export type Blocker = typeof Blocker.Type;
+
+/**
+ * A goal that takes several DLCs when the player has some, but not all. It does
+ * not count in `progress`; this is only to tell why.
+ */
+export const Excluded = Schema.Struct({
+  goal: EntryId,
+  /** The DLCs left to have it. */
+  missing: Schema.NonEmptyArray(PackId),
+});
+export type Excluded = typeof Excluded.Type;
 
 export const Count = Schema.Struct({
   done: Schema.Finite,
@@ -204,6 +215,7 @@ export const Plan = Schema.Struct({
   /** Asked only when nothing can be played or done without it (decision 14). */
   question: Schema.NullOr(Schema.Struct({ fact: EntryId, unblocks: Ids })),
   blockers: Schema.Array(Blocker),
+  excluded: Schema.Array(Excluded),
   /** Goals planned before adapting that no longer fit. */
   postponed: Ids,
   progress: Schema.Struct({
@@ -216,6 +228,7 @@ export const Plan = Schema.Struct({
     /**
      * Every goal is done, or can still be with confirmed data only. False while
      * a catalog gap has `blocksCertification` or some goal is out of reach.
+     * Other gaps are notes, and doubts about inactive DLCs do not matter.
      */
     certified: Schema.Boolean,
   }),

@@ -744,6 +744,7 @@ const adapt = (
     alternatives: [],
     blockers: blockersFor(model, profile, kept),
     catalogVersion: model.catalog.catalogVersion,
+    excluded: model.excluded,
     menu: [],
     next: "run",
     postponed: progress.planned.filter((id) => !kept.has(id)),
@@ -830,6 +831,7 @@ const planWith = (
       ])
     ),
     catalogVersion: model.catalog.catalogVersion,
+    excluded: model.excluded,
     menu,
     next: nextOf(profile, run, menu, afterMenu, question),
     postponed: [],

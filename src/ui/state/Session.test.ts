@@ -43,6 +43,7 @@ const plan: Planner.Plan = {
   afterMenu: null,
   alternatives: [],
   blockers: [],
+  excluded: [],
   catalogVersion: "test",
   menu: [],
   next: "run",

@@ -1,6 +1,6 @@
 import { Match } from "effect";
 
-import type { Catalog as Contract } from "#contracts";
+import type { Catalog as Contract, Planner } from "#contracts";
 
 import { all, always, any, fact } from "./requirement.ts";
 import type { Condition } from "./requirement.ts";
@@ -79,6 +79,7 @@ export interface Stage {
 export interface Model {
   readonly catalog: Catalog;
   readonly goals: ReadonlyMap<string, Goal>;
+  readonly excluded: readonly Planner.Excluded[];
   readonly characters: ReadonlyMap<string, Character>;
   readonly stages: ReadonlyMap<string, Stage>;
   readonly initial: ReadonlySet<string>;
@@ -201,6 +202,16 @@ export const makeModel = (catalog: Catalog, dlcs: readonly string[]): Model => {
       [pack, ...alsoPacks].every((id) => packs.has(id))
     )
     .toSorted((left, right) => left.order - right.order);
+  const excluded = catalog.objectives.flatMap(
+    ({ alsoPacks = [], id, pack }): readonly Planner.Excluded[] => {
+      const wanted = [pack, ...alsoPacks];
+      const [first, ...rest] = wanted.filter((dlc) => !packs.has(dlc));
+      // With none of them it is like any other goal of a DLC nobody asked for.
+      return first === undefined || rest.length + 1 === wanted.length
+        ? []
+        : [{ goal: id, missing: [first, ...rest] }];
+    }
+  );
   const recipes = new Map<string, readonly Recipe[]>();
   for (const recipe of catalog.recipes) {
     if (entities.has(recipe.result)) {
@@ -418,6 +429,7 @@ export const makeModel = (catalog: Catalog, dlcs: readonly string[]): Model => {
     },
     catalog,
     characters,
+    excluded,
     goals,
     initial,
     stages,

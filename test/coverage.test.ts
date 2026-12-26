@@ -72,20 +72,35 @@ describe("dependencias entre DLC", () => {
     }
   );
 
-  it("Bloodmoon sin Moonspell no cuenta ni enseña Road to Heaven", () => {
-    const dlcs = ["bloodmoon"];
-    const fresh = planFor(dlcs);
-    const total = goalsOf(dlcs).length;
+  it.each([
+    [[], []],
+    [["bloodmoon"], [{ goal: CROSS, missing: ["moonspell"] }]],
+    [["moonspell"], [{ goal: CROSS, missing: ["bloodmoon"] }]],
+    [["bloodmoon", "moonspell"], []],
+  ] as const)(
+    "Road to Heaven cuenta solo con sus dos DLC, y si falta uno lo dice: %j",
+    (dlcs, excluded) => {
+      const counts = dlcs.length === 2;
+      const fresh = planFor(dlcs);
+      const finished = planFor(dlcs, allBut(dlcs, []));
+      const total = goalsOf(dlcs).length;
 
-    expect(Array.map(goalsOf(dlcs), ({ id }) => id)).not.toContain(CROSS);
-    expect(JSON.stringify(fresh)).not.toContain(CROSS);
-    expect(fresh.progress.unique.total).toBe(total);
-    expect(planFor(dlcs, allBut(dlcs, []))).toMatchObject({
-      blockers: [],
-      next: "complete",
-      progress: { unique: { done: total, total } },
-    });
-  });
+      expect(Array.map(goalsOf(dlcs), ({ id }) => id).includes(CROSS)).toBe(
+        counts
+      );
+      expect(
+        Array.map(fresh.blockers, ({ goal }) => goal).includes(CROSS)
+      ).toBe(counts);
+      expect(fresh.excluded).toStrictEqual(excluded);
+      expect(fresh.progress.unique).toStrictEqual({ done: 0, total });
+      expect(finished).toMatchObject({
+        blockers: [],
+        excluded,
+        next: "complete",
+        progress: { unique: { done: total, total } },
+      });
+    }
+  );
 
   it("con Moonspell ese mismo objetivo tiene run", () => {
     const dlcs = ["bloodmoon", "moonspell"];
@@ -168,5 +183,61 @@ describe("una fase completada con cada personaje", () => {
     const { run } = planFor(["castlevania"], allBut(["castlevania"], [id]));
 
     expect(run).toMatchObject({ goals: [{ id }], kind: "progress" });
+  });
+});
+
+const isBlocking = (gap: Catalog.Gap) => gap.blocksCertification === true;
+
+describe("certificar el 100 %", () => {
+  const blocking = Array.filter(catalog.gaps, isBlocking);
+  const notes = Array.filter(catalog.gaps, (gap) => !isBlocking(gap));
+  const isCertified = (
+    gaps: Catalog.Catalog["gaps"],
+    dlcs: readonly string[],
+    pending: readonly string[] = []
+  ) =>
+    makePlanner({ ...catalog, gaps })({
+      dlcs,
+      marks: allBut(dlcs, pending),
+      skippedQuestions: [],
+      vetoes: { characters: [], items: [], stages: [] },
+    }).progress.certified;
+
+  it("cada aviso del catálogo está clasificado a propósito", () => {
+    expect(Array.map(blocking, ({ id }) => id)).toStrictEqual([
+      "collection-total",
+      "save-ids",
+      "enemy-ids",
+    ]);
+    expect(Array.map(notes, ({ id }) => id)).toStrictEqual([
+      "maxed-catalysts",
+      "out-of-scope",
+      "future-dlc",
+      "bioness-date",
+      "run-times",
+      "defeats-in-a-run",
+      "pickup-ids",
+    ]);
+  });
+
+  it("las notas editoriales no lo impiden", () => {
+    expect(isCertified(notes, [])).toBeTruthy();
+    expect(isCertified(notes, DLCS)).toBeTruthy();
+  });
+
+  it.each(Array.map(blocking, (gap) => [gap.id, gap] as const))(
+    "%s lo impide por sí sola, aunque esté todo hecho",
+    (_, gap) => {
+      expect(isCertified([...notes, gap], [])).toBeFalsy();
+      expect(isCertified([...notes, gap], DLCS)).toBeFalsy();
+    }
+  );
+
+  it("una ruta dudosa solo lo impide si es de un DLC activo", () => {
+    const doubtful = "achievement:TP_Weapon_GLYPH_1";
+
+    expect(isCertified(notes, ["castlevania"], [doubtful])).toBeFalsy();
+    expect(isCertified(notes, ["castlevania"])).toBeTruthy();
+    expect(isCertified(notes, ["moonspell"], [doubtful])).toBeTruthy();
   });
 });
