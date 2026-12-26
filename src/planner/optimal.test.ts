@@ -185,7 +185,36 @@ const meets = (
 const inKind = (items: Iterable<string>, kind: string) =>
   [...items].filter((id) => id.startsWith(`${kind}:`));
 
+/** Something turns up in the run when nobody else is in charge of giving it. */
+const turnsUp = (
+  catalog: Catalog.Catalog,
+  { id }: Catalog.Objective,
+  item: string
+) => {
+  const givers = catalog.objectives
+    .filter(({ grants }) => grants.some((given) => given === item))
+    .map((giver) => giver.id);
+  return (
+    catalog.entities.some((one) => one.id === item && !one.initial) &&
+    (givers.length === 0 || givers.includes(id))
+  );
+};
+
+const canLast = (
+  { minMinute = 0, modes = [], stages }: Catalog.RunSpec,
+  stage: Catalog.Entity,
+  catalog: Catalog.Catalog
+) => {
+  const lasts = ({ timeLimit = Infinity }: Catalog.Entity) =>
+    modes.includes("endless") || minMinute <= timeLimit;
+  const asked = catalog.entities.filter(
+    ({ id }) => stages?.includes(id) === true
+  );
+  return lasts(stage) || (asked.length > 0 && !asked.some(lasts));
+};
+
 const isValid = (
+  catalog: Catalog.Catalog,
   chosen: readonly Need[],
   character: Catalog.Entity,
   stage: Catalog.Entity,
@@ -213,7 +242,12 @@ const isValid = (
   const simple =
     facts.has(character.id) &&
     facts.has(stage.id) &&
-    [...items].every((id) => start.includes(id) || facts.has(id)) &&
+    chosen.every((need) =>
+      [...need.items].every(
+        (id) =>
+          start.includes(id) || facts.has(id) || turnsUp(catalog, need.goal, id)
+      )
+    ) &&
     weapons.length <= Math.min(6, ...runs.map((run) => run.maxWeapons ?? 6)) &&
     inKind(items, "passive").filter((id) => !floor.includes(id)).length <= 6 &&
     inKind(items, "arcana").length <= 1 &&
@@ -225,8 +259,7 @@ const isValid = (
         meets(requires, facts) &&
         (run.characters?.includes(character.id) ?? true) &&
         (run.stages?.includes(stage.id) ?? true) &&
-        ((run.modes?.includes("endless") ?? false) ||
-          (run.minMinute ?? 0) <= (stage.timeLimit ?? Infinity))
+        canLast(run, stage, catalog)
     );
   if (!simple) {
     return false;
@@ -264,7 +297,7 @@ const everyRun = (catalog: Catalog.Catalog): readonly Score[] => {
   );
   const possible = (chosen: readonly Need[], known: ReadonlySet<string>) =>
     characters.some((character) =>
-      stages.some((stage) => isValid(chosen, character, stage, known))
+      stages.some((stage) => isValid(catalog, chosen, character, stage, known))
     );
   let sets: readonly (readonly Need[])[] = [[]];
   for (const needs of options) {

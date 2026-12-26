@@ -22,6 +22,9 @@ const whip = entity("weapon:whip");
 const heart = entity("passive:heart");
 const world = [antonio, forest, whip, heart];
 
+const planLate = (run: Catalog.RunSpec) =>
+  makePlanner(makeCatalog(world, [goal("late", { run })]))(makeRequest());
+
 const evolution = (
   result: string,
   base: string,
@@ -145,6 +148,46 @@ describe("elegir la run", () => {
 
       expect(goalsOf(plan)).toStrictEqual(["achievement:sure"]);
     });
+  });
+
+  it("no pide tener ya lo que el propio objetivo entrega", () => {
+    const mask = entity("passive:mask", { initial: false });
+    const plan = makePlanner(
+      makeCatalog(
+        [...world, mask],
+        [
+          goal("find-mask", {
+            grants: ["passive:mask"],
+            run: { items: [{ item: "passive:mask", level: 1 }] },
+          }),
+          goal("use-mask", {
+            run: { items: [{ item: "passive:mask", level: 5 }] },
+          }),
+        ]
+      )
+    )(makeRequest());
+
+    expect(goalsOf(plan)).toStrictEqual(["achievement:find-mask"]);
+    expect(plan.run?.opens).toStrictEqual(["achievement:use-mask"]);
+  });
+
+  it("acepta lo que nadie desbloquea, porque se encuentra jugando", () => {
+    const bird = entity("weapon:bird", { initial: false });
+    const plan = makePlanner(
+      makeCatalog(
+        [...world, bird],
+        [goal("bird", { run: { items: [{ item: "weapon:bird", level: 1 }] } })]
+      )
+    )(makeRequest());
+
+    expect(goalsOf(plan)).toStrictEqual(["achievement:bird"]);
+  });
+
+  it("pasa del límite de la fase solo si el objetivo consiste en eso", () => {
+    expect(
+      planLate({ minMinute: 31, stages: ["stage:forest"] }).run?.exitMinute
+    ).toBe(31);
+    expect(planLate({ minMinute: 31 }).run).toBeNull();
   });
 
   it("encadena objetivos solo si el primero sirve en la misma run", () => {

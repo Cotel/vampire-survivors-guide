@@ -484,8 +484,10 @@ const makePairs = (
         ),
         route,
       }))
-      .filter(({ missing }) =>
-        missing.every((id) => has(id) && !banned.has(id))
+      .filter(({ missing, route }) =>
+        missing.every(
+          (id) => (has(id) || !route.unlocked.has(id)) && !banned.has(id)
+        )
       )
       .map(({ missing, route }) => ({
         missing,

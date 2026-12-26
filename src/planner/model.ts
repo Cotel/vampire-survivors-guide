@@ -32,6 +32,11 @@ export interface Route {
   readonly weapons: readonly string[];
   readonly passives: readonly string[];
   readonly arcanas: readonly string[];
+  /**
+   * The items above that must be unlocked before. The rest turn up in the run:
+   * this very goal grants them, or nothing in the catalog does.
+   */
+  readonly unlocked: ReadonlySet<string>;
   readonly maxWeapons: number;
   readonly exclusive: boolean;
   /** The game picks the items, so no other goal of the run can need one. */
@@ -87,6 +92,7 @@ const ITEM_KINDS: Readonly<Partial<Record<Entity["kind"], ItemKind>>> = {
 };
 
 type Items = Readonly<Record<ItemKind, readonly string[]>>;
+const ITEM_NAMES = ["weapons", "passives", "arcanas"] as const;
 const NO_ITEMS: Items = { arcanas: [], passives: [], weapons: [] };
 
 const merge = (left: Items, right: Items): Items => ({
@@ -225,6 +231,15 @@ export const makeModel = (catalog: Catalog, dlcs: readonly string[]): Model => {
     ])
   );
 
+  const initial = new Set(
+    [...entities.values()]
+      .filter((entity) => entity.initial)
+      .map(({ id }) => id)
+  );
+  const granted = new Set<string>(
+    catalog.objectives.flatMap(({ grants }) => grants)
+  );
+
   const counted = {
     collection: objectives
       .filter(({ facets }) => facets.includes("collection"))
@@ -252,12 +267,19 @@ export const makeModel = (catalog: Catalog, dlcs: readonly string[]): Model => {
           (run.characters === undefined || run.characters.includes(id)) &&
           new Set([...weapons, ...option.weapons]).size <= maxWeapons
       );
-      const places = [...stages.values()].filter(
-        ({ floor, id, timeLimit }) =>
-          (run.stages === undefined || run.stages.includes(id)) &&
-          (modes.includes("endless") || (minute ?? 0) <= timeLimit) &&
+      const listed = [...stages.values()].filter(
+        ({ id }) => run.stages === undefined || run.stages.includes(id)
+      );
+      const inTime = listed.filter(
+        ({ timeLimit }) =>
+          modes.includes("endless") || (minute ?? 0) <= timeLimit
+      );
+      // The Reaper does not end the run: some goals are about outliving it.
+      const outlives = run.stages !== undefined && inTime.length === 0;
+      const places = (outlives ? listed : inTime).filter(
+        ({ floor }) =>
           option.passives.filter((passive) => !floor.has(passive)).length <=
-            SLOTS.passives
+          SLOTS.passives
       );
       if (
         fitting.length === 0 ||
@@ -266,6 +288,15 @@ export const makeModel = (catalog: Catalog, dlcs: readonly string[]): Model => {
       ) {
         return [];
       }
+      const unlocked = new Set(
+        ITEM_NAMES.flatMap((kind) => option[kind]).filter(
+          (id) =>
+            initial.has(id) ||
+            (granted.has(id) && !objective.grants.some((own) => own === id))
+        )
+      );
+      const mustUnlock = (ids: readonly string[]) =>
+        ids.filter((id) => unlocked.has(id)).map(fact);
       const starters = fitting.filter(({ weapons }) =>
         weapons.some((weapon) => option.weapons.includes(weapon))
       );
@@ -293,22 +324,23 @@ export const makeModel = (catalog: Catalog, dlcs: readonly string[]): Model => {
             any([
               all([
                 any(others.map(({ id }) => fact(id))),
-                ...option.weapons.map(fact),
+                ...mustUnlock(option.weapons),
               ]),
               ...starters.map(({ id, weapons }) =>
                 all([
                   fact(id),
-                  ...option.weapons
-                    .filter((weapon) => !weapons.includes(weapon))
-                    .map(fact),
+                  ...mustUnlock(
+                    option.weapons.filter((weapon) => !weapons.includes(weapon))
+                  ),
                 ])
               ),
             ]),
-            ...option.passives.map(fact),
-            ...option.arcanas.map(fact),
+            ...mustUnlock(option.passives),
+            ...mustUnlock(option.arcanas),
           ]),
           stages: new Set(places.map(({ id }) => id)),
           tier: tierOf(objective, run),
+          unlocked,
           weapons: option.weapons,
         },
       ];
@@ -359,11 +391,7 @@ export const makeModel = (catalog: Catalog, dlcs: readonly string[]): Model => {
     catalog,
     characters,
     goals,
-    initial: new Set(
-      [...entities.values()]
-        .filter(({ initial }) => initial)
-        .map(({ id }) => id)
-    ),
+    initial,
     stages,
   };
 };
