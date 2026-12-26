@@ -1,5 +1,5 @@
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
-import { Array } from "effect";
+import { Array, Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { useState } from "react";
 
@@ -8,10 +8,14 @@ import type { Catalog, Progress } from "#contracts";
 import {
   configureProfileAtom,
   importAtom,
+  sentSetupAtom,
   signOutAtom,
 } from "../connection/index.ts";
 import { View } from "../navigation/index.ts";
 import { Import } from "../state/index.ts";
+
+const SETUP_FAILED =
+  "We couldn't save your DLCs. Your choice is still here: try again.";
 
 interface ProfileProps {
   readonly catalog: Catalog.Catalog;
@@ -21,18 +25,30 @@ interface ProfileProps {
 const sameIds = (one: readonly string[], other: readonly string[]): boolean =>
   one.length === other.length && Array.every(one, (id) => other.includes(id));
 
+/** The live copy may show it even when the answer to the request was lost. */
+const isSavedAs = (
+  setup: Progress.Setup | null,
+  dlcs: readonly string[]
+): boolean => setup !== null && sameIds(setup.dlcs, dlcs);
+
 /** Which game the player has: it decides what 100% means for them. */
 const Setup = ({ catalog, setup }: ProfileProps) => {
   const configure = useAtomSet(configureProfileAtom);
   const configuring = useAtomValue(configureProfileAtom);
   const startImport = useAtomSet(importAtom);
+  const sent = Option.getOrNull(useAtomValue(sentSetupAtom))?.setup ?? null;
   const [dlcs, setDlcs] = useState<readonly Catalog.PackId[]>(
-    setup?.dlcs ?? []
+    (sent ?? setup)?.dlcs ?? []
   );
   const [isSent, setIsSent] = useState(false);
-  const isSaved = setup !== null && sameIds(setup.dlcs, dlcs);
-  const hasFailed = AsyncResult.isFailure(configuring) && !configuring.waiting;
-  const isSaving = isSent && !isSaved && !hasFailed;
+  const isSaved = isSavedAs(setup, dlcs);
+  const hasFailed =
+    AsyncResult.isFailure(configuring) &&
+    !configuring.waiting &&
+    sent !== null &&
+    sameIds(sent.dlcs, dlcs) &&
+    !isSaved;
+  const isSaving = configuring.waiting || (isSent && !isSaved && !hasFailed);
   const saveText = Array.isReadonlyArrayEmpty(dlcs)
     ? "I only have the base game"
     : "Save my DLCs";
@@ -69,9 +85,7 @@ const Setup = ({ catalog, setup }: ProfileProps) => {
         This guide covers the Steam version, checked against game version{" "}
         {catalog.gameVersion}.
       </p>
-      {hasFailed && isSent && (
-        <p role="alert">We couldn&apos;t save it. Try again.</p>
-      )}
+      {hasFailed && <p role="alert">{SETUP_FAILED}</p>}
       <button
         className="button green"
         disabled={isSaving || isSaved}
@@ -83,7 +97,7 @@ const Setup = ({ catalog, setup }: ProfileProps) => {
             platform: "steam",
           });
 
-          if (setup === null) {
+          if (setup === null && !hasFailed) {
             // Decision 13: the first time, what Steam knows comes in by itself.
             startImport(Import.Message.RequestedImport({ source: "steam" }));
             View.open("Import");
@@ -94,6 +108,33 @@ const Setup = ({ catalog, setup }: ProfileProps) => {
         {isSaving ? "Saving…" : saveText}
       </button>
     </section>
+  );
+};
+
+/** For the screens without the form: the first set-up moves on before the answer. */
+export const SetupFailure = ({ setup }: Pick<ProfileProps, "setup">) => {
+  const configure = useAtomSet(configureProfileAtom);
+  const configuring = useAtomValue(configureProfileAtom);
+  const sent = Option.getOrNull(useAtomValue(sentSetupAtom));
+
+  return (
+    AsyncResult.isFailure(configuring) &&
+    sent !== null &&
+    !isSavedAs(setup, sent.setup.dlcs) && (
+      <div className="panel red notice stuck" role="alert">
+        <p>{SETUP_FAILED}</p>
+        <button
+          className="button blue"
+          disabled={configuring.waiting}
+          onClick={() => {
+            configure(sent.setup);
+          }}
+          type="button"
+        >
+          {configuring.waiting ? "Saving…" : "Try again"}
+        </button>
+      </div>
+    )
   );
 };
 

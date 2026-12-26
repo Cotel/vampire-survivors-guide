@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { Effect } from "effect";
+import { Array, Effect } from "effect";
 
 import {
   chooseBaseGame,
@@ -146,4 +146,92 @@ test("el aviso de un deshacer fallido no reaparece al volver", async ({
 
   await expect(changes).toBeVisible();
   await expect(changes.getByRole("alert")).toBeHidden();
+});
+
+/** Fails the set-ups the page sends until told otherwise. Keeps their command ids. */
+const breakSetup = async (page: Page, { isSaved }: { isSaved: boolean }) => {
+  const state = { isDown: true, sent: Array.empty<string>() };
+  await page.route("**/api/rpc/", async (route) => {
+    const body = route.request().postData() ?? "";
+    const isSetup = body.includes("ConfigureProfile");
+
+    if (isSetup) {
+      state.sent.push(
+        /"commandId":"(?<id>[^"]+)"/u.exec(body)?.groups?.id ?? ""
+      );
+    }
+
+    if (!isSetup || !state.isDown) {
+      await route.continue();
+
+      return;
+    }
+
+    if (isSaved) {
+      await route.fetch();
+    }
+
+    await route.abort();
+  });
+
+  return state;
+};
+
+const setupFailed =
+  "We couldn't save your DLCs. Your choice is still here: try again.";
+
+test("si falla la primera elección de DLC avisa, la conserva y deja reintentar", async ({
+  page,
+}, { project }) => {
+  await signIn(page, profileFor(35, project.name));
+  const server = await breakSetup(page, { isSaved: false });
+  await page.getByLabel("Tides of the Foscari").check();
+  await page.getByRole("button", { name: "Save my DLCs" }).click();
+  const alert = page.getByRole("alert");
+
+  await expect(
+    page.getByRole("region", { name: "Import progress" })
+  ).toBeVisible();
+  await expect(alert).toContainText(setupFailed);
+  await expect(alert).toBeInViewport();
+
+  await openSection(page, "Run");
+
+  await expect(page.getByLabel("Tides of the Foscari")).toBeChecked();
+  await expect(alert).toHaveText(setupFailed);
+
+  await openSection(page, "Import");
+  server.isDown = false;
+  await alert.getByRole("button", { name: "Try again" }).click();
+
+  await expect(alert).toBeHidden();
+
+  await openSection(page, "Run");
+
+  await expect(page.getByRole("region", nextRun)).toBeVisible();
+
+  const progress = await readProgress(page);
+
+  expect(progress?.setup?.dlcs).toStrictEqual(["foscari"]);
+  // Always the same command: the server applies it once however many arrive.
+  expect(server.sent.length).toBeGreaterThan(1);
+  expect(Array.dedupe(server.sent)).toHaveLength(1);
+});
+
+test("si solo se pierde la respuesta, no dice que los DLC no se guardaron", async ({
+  page,
+}, { project }) => {
+  await signIn(page, profileFor(36, project.name));
+  const server = await breakSetup(page, { isSaved: true });
+  await page.getByLabel("Tides of the Foscari").check();
+  await page.getByRole("button", { name: "Save my DLCs" }).click();
+
+  // All the attempts: one and its three resends.
+  await expect.poll(() => server.sent.length).toBe(4);
+
+  await openSection(page, "Run");
+
+  await expect(page.getByRole("region", nextRun)).toBeVisible();
+  await expect(page.getByRole("alert")).toBeHidden();
+  expect(Array.dedupe(server.sent)).toHaveLength(1);
 });

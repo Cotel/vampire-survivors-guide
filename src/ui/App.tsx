@@ -21,6 +21,7 @@ import {
   ProfileScreen,
   ProgressScreen,
   SavingNotice,
+  SetupFailure,
   UnreadableRun,
 } from "./screens/index.ts";
 import { Session } from "./state/index.ts";
@@ -136,21 +137,27 @@ const Screen = ({ catalog }: WithCatalog) => {
   }
 
   if (view === "Import") {
-    return <ImportScreen catalog={catalog} />;
+    return (
+      <>
+        <ImportScreen catalog={catalog} />
+        <SetupFailure setup={progress.setup} />
+      </>
+    );
   }
 
   if (view === "Profile" || progress.setup === null) {
     return <ProfileScreen catalog={catalog} setup={progress.setup} />;
   }
 
-  if (view === "Run") {
-    return <RunScreen catalog={catalog} progress={progress} />;
-  }
-
-  return plan === null ? (
-    <PlanStatus />
-  ) : (
-    <ProgressScreen catalog={catalog} plan={plan} progress={progress} />
+  return (
+    <>
+      {view === "Run" && <RunScreen catalog={catalog} progress={progress} />}
+      {view === "Progress" && plan === null && <PlanStatus />}
+      {view === "Progress" && plan !== null && (
+        <ProgressScreen catalog={catalog} plan={plan} progress={progress} />
+      )}
+      <SetupFailure setup={progress.setup} />
+    </>
   );
 };
 
