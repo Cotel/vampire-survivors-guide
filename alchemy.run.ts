@@ -1,6 +1,7 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as DomainCloudflare from "@alchemy.run/domain/Cloudflare";
 import * as Alchemy from "alchemy";
+import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
@@ -17,13 +18,14 @@ export default Alchemy.Stack(
   },
   Effect.gen(function* () {
     const api = yield* ApiWorker;
+    const port = yield* Config.Port("WEB_PORT").pipe(Config.withDefault(8788));
     const web = yield* Cloudflare.Website.Vite("Web", {
       assets: {
         notFoundHandling: "single-page-application",
         runWorkerFirst: ["/api/*"],
       },
       // Fixed, because APP_ORIGIN has to name it.
-      dev: { port: 8788, strictPort: true },
+      dev: { port, strictPort: true },
       env: { API: api },
       main: "src/server/Gateway.ts",
       // Tells vite.config.ts to leave /api to the Worker.

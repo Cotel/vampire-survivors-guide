@@ -10,7 +10,10 @@ import { layerSecret, SessionTokens } from "../../src/server/SessionTokens.ts";
 /** Only signs sessions of the server these tests start. */
 export const SESSION_SECRET = "only for the tests on this computer";
 
-const origin = "http://localhost:8788";
+/** `WEB_PORT` lets several copies of the project run these tests at once. */
+export const webPort = process.env.WEB_PORT ?? "8788";
+
+export const origin = `http://localhost:${webPort}`;
 
 /** A new player every time: progress outlives the server. */
 export const newPlayer = () =>
