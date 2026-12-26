@@ -115,8 +115,6 @@ export const Entity = Schema.Struct({
   id: EntityId,
   kind: EntityKind,
   name: Schema.String,
-  /** Only from an official localisation. Absent = show `name`. */
-  nameEs: Schema.optionalKey(Schema.String),
   pack: PackId,
   /** Id used inside the game's save file. Absent when no source gives it. */
   gameId: Schema.optionalKey(Schema.String),
@@ -304,8 +302,6 @@ export type Verification = typeof Verification.Type;
 export const Objective = Schema.Struct({
   id: ObjectiveId,
   name: Schema.String,
-  /** Official Steam localisation when there is one. */
-  nameEs: Schema.optionalKey(Schema.String),
   pack: PackId,
   /**
    * Other DLCs it cannot be done without. It counts only for players who have
