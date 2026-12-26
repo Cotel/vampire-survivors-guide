@@ -1,5 +1,5 @@
 import * as Domain from "@alchemy.run/domain";
-import { NodeHttpServer } from "@effect/platform-node";
+import { NodeHttpServer, NodeWS } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
 import { Array, Effect, Layer, Redacted, Stream } from "effect";
 import { SecureRandom } from "effect/crypto";
@@ -10,6 +10,7 @@ import {
   HttpClientRequest,
   HttpServer,
 } from "effect/http";
+import { Socket } from "effect/socket";
 
 import { Ids } from "#contracts";
 import { AchievementSource, GuideApi, sessionClient } from "#domain";
@@ -64,11 +65,24 @@ const servedWith = (isValid: boolean) => {
 
 const Served = servedWith(true);
 
+/** As the browser does: live reads over a WebSocket, the rest over HTTP. */
 const connect = Effect.fn("App.test.connect")(function* (token: string) {
   const server = yield* HttpServer.HttpServer;
-  const Protocol = Domain.protocolHttp(
+  const Protocol = Domain.protocolWebSocket(
     `${HttpServer.formatAddress(server.address)}/api/rpc`
-  ).pipe(Layer.provide(FetchHttpClient.layer));
+  ).pipe(
+    Layer.provide([
+      FetchHttpClient.layer,
+      Layer.succeed(
+        Socket.WebSocketConstructor,
+        // Stands in for the cookie a browser sends by itself.
+        (url) =>
+          new NodeWS.WebSocket(url, {
+            headers: { authorization: `Bearer ${token}` },
+          })
+      ),
+    ])
+  );
 
   return yield* GuideApi.client.pipe(
     Effect.provide([Protocol, sessionClient(token)])
@@ -108,14 +122,19 @@ describe("progress over HTTP", () => {
     Effect.gen(function* () {
       const computer = yield* clientOf(player);
       const mobile = yield* clientOf(player);
-      yield* computer.MarkEntries(markSecret);
-      const seen = yield* mobile.Progress.watch(player).pipe(
-        Stream.filter(({ state }) => state?.marks[secret] !== undefined),
-        Stream.take(1),
+      const states = yield* mobile.Progress.watch(player).pipe(
+        // Only changes the computer's progress once the mobile is watching.
+        Stream.tap(({ state }) =>
+          state?.marks[secret] === undefined
+            ? computer.MarkEntries(markSecret)
+            : Effect.void
+        ),
+        Stream.map(({ state }) => state?.marks[secret]?.status ?? null),
+        Stream.takeUntil((status) => status === "confirmed"),
         Stream.runCollect
       );
 
-      assert.lengthOf(seen, 1);
+      assert.deepStrictEqual(states, [null, "confirmed"]);
     }).pipe(Effect.scoped, Effect.provide(Served))
   );
 
