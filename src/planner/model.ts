@@ -1,6 +1,7 @@
 import { Match } from "effect";
 
-import type { Catalog as Contract, Planner } from "#contracts";
+import { Catalog as Contract } from "#contracts";
+import type { Planner } from "#contracts";
 
 import { all, always, any, fact } from "./requirement.ts";
 import type { Condition } from "./requirement.ts";
@@ -48,6 +49,15 @@ export interface Route {
   readonly minute: number | null;
 }
 
+/** A goal done in several runs, one with each character. */
+export interface Steps {
+  readonly target: number;
+  readonly characters: readonly {
+    readonly id: string;
+    readonly fact: string;
+  }[];
+}
+
 export interface Goal {
   readonly id: string;
   readonly objective: Objective;
@@ -56,6 +66,7 @@ export interface Goal {
   readonly usableInRun: boolean;
   readonly routes: readonly Route[];
   readonly menu: Condition | null;
+  readonly steps: Steps | null;
   /** Something it needs from a pack the player does not own. */
   readonly foreign: string | null;
 }
@@ -188,6 +199,20 @@ const tierOf = (objective: Objective, run: RunSpec): Tier => {
     ? "reliable"
     : "progress";
 };
+
+const stepsOf = ({ run }: Objective): Steps | null =>
+  run?.cumulative?.metric === "complete" &&
+  run.characters !== undefined &&
+  // A step says nothing about where it was done.
+  run.stages === undefined
+    ? {
+        characters: run.characters.map((id) => ({
+          fact: Contract.completedWith(id),
+          id,
+        })),
+        target: run.cumulative.target,
+      }
+    : null;
 
 /** Prepares the catalog for one set of packs. Pure and slow: do it once. */
 export const makeModel = (catalog: Catalog, dlcs: readonly string[]): Model => {
@@ -403,6 +428,7 @@ export const makeModel = (catalog: Catalog, dlcs: readonly string[]): Model => {
             usable && objective.run !== undefined
               ? routesOf(objective, objective.run)
               : [],
+          steps: stepsOf(objective),
           usableInRun: objective.usableInRun === true,
         },
       ];

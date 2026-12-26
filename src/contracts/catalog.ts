@@ -9,9 +9,10 @@ import { Schema } from "effect";
  * - `requires` is what must be true BEFORE the run starts.
  * - `run` is what must happen DURING one run. `menu` is what is done outside runs.
  *
- * Progress uses one id space (`EntryId`) for two kinds of fact:
+ * Progress uses one id space (`EntryId`) for three kinds of fact:
  * - an `ObjectiveId` marked = that milestone is done;
- * - an `EntityId` marked = the player can use that entity now.
+ * - an `EntityId` marked = the player can use that entity now;
+ * - a `StepId` marked = that part of a goal is done. It never counts by itself.
  * A done objective implies every entity in its `grants`. `reveals` implies
  * nothing usable: the character is on sale, but still has to be bought.
  *
@@ -37,7 +38,19 @@ export const ObjectiveId = Schema.String.check(
 );
 export type ObjectiveId = typeof ObjectiveId.Type;
 
-export const EntryId = Schema.Union([EntityId, ObjectiveId]);
+/**
+ * `completed:<character slug>`: some stage has been completed with them. Goals
+ * whose `cumulative.metric` is `complete` need one for each character.
+ */
+export const StepId = Schema.String.check(
+  Schema.isPattern(/^completed:[a-z0-9-]+$/u)
+);
+export type StepId = typeof StepId.Type;
+
+export const completedWith = (character: EntityId): StepId =>
+  `completed:${character.slice(character.indexOf(":") + 1)}`;
+
+export const EntryId = Schema.Union([EntityId, ObjectiveId, StepId]);
 export type EntryId = typeof EntryId.Type;
 
 export const PackId = Schema.Literals([
