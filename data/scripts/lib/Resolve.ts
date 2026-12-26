@@ -51,6 +51,10 @@ const MORPH_LEVEL = 80;
 const RUN_DEFEATS = 8000;
 const RUN_MINUTES = 30;
 
+/** Said in the objective itself: no source states that the total fits. */
+const DEDUCED =
+  "Que quepa en una partida de 30 minutos es una deducción. Las fuentes no lo dicen.";
+
 /** Marks the totals that fit in one run, with the time they take. */
 const withinRun = (run: Catalog.RunSpec): Catalog.RunSpec => {
   const { cumulative } = run;
@@ -69,6 +73,17 @@ const withinRun = (run: Catalog.RunSpec): Catalog.RunSpec => {
       }
     : run;
 };
+
+/** The gap to declare when `withinRun` marked a total on its own. */
+const deducedGaps = (
+  before: Catalog.RunSpec,
+  { cumulative }: Catalog.RunSpec
+): readonly string[] =>
+  cumulative?.oneRun === true &&
+  cumulative.target > 1 &&
+  before.cumulative?.oneRun !== true
+    ? [DEDUCED]
+    : [];
 
 interface Need {
   readonly arcanas: readonly Catalog.EntityId[];
@@ -493,6 +508,7 @@ export const resolver = ({
     return {
       gaps: [
         ...(draft.gaps ?? []),
+        ...deducedGaps(draft.run, run),
         ...need.gaps,
         ...clash(wanted, "Ningún personaje reúne a la vez las armas que pide."),
         ...clash(places, "Ninguna fase reúne a la vez los objetos que pide."),
