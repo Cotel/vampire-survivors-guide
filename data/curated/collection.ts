@@ -23,6 +23,13 @@ const castleDrop = (needs: readonly Catalog.Requirement[] = []): Draft =>
 
 const gunsDrop = light({ run: { stages: [GUNS] } });
 
+/** Unions of weapons from two DLCs: without both there is no way to get them. */
+export const ALSO_PACKS: Readonly<
+  Record<Catalog.EntityId, readonly [Catalog.PackId]>
+> = {
+  "weapon:road-to-heaven": ["moonspell"],
+};
+
 /** Entries that no achievement records and that are not equipment. */
 export const COLLECTION: Readonly<Record<Catalog.EntityId, Draft>> = {
   "pickup:barrier": gunsDrop,

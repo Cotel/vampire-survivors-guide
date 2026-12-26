@@ -5,7 +5,8 @@ App web en español que guarda tu progreso en Vampire Survivors y te dice qué r
 ## Antes de escribir código
 
 - Effect v4: usa la skill `effect` (`.agents/skills/effect`). Modelo de dominio: la skill `alchemy-domain`.
-- Preferencias de estilo: `.agents/traits/*.md`. El lint comprueba algunas; las demás dependen de ti.
+- Preferencias de estilo: `.agents/traits/*.md`. El lint comprueba algunas; las demás dependen de ti: contrasta tu diff con ellas antes de entregarlo.
+- Sin revisor externo de Traits, por decisión de Miguel: el código no sale a servicios de IA para revisarlo.
 - La versión instalada manda sobre la documentación. Las versiones están fijadas: no las cambies sin motivo.
 
 ## Carpetas

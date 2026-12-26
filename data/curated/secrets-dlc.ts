@@ -4,6 +4,7 @@ import type { Catalog } from "#contracts";
 
 import type { Draft } from "../scripts/lib/Draft.ts";
 import { usable } from "../scripts/lib/Draft.ts";
+import { FLIERS } from "./items.ts";
 import {
   automatic,
   BLACK_DISK,
@@ -97,11 +98,7 @@ export const DLC_SECRETS: Readonly<Record<string, Draft>> = {
       "Usa solo armas de fuego durante toda la partida y termínala. No cojas selectores de armas.",
     ],
     { items: [{ item: "weapon:raging-fire", level: 1 }], maxWeapons: 1 },
-    {
-      gaps: [
-        "La fuente no lista qué armas cuentan como de fuego. La ruta usa solo Raging Fire.",
-      ],
-    }
+    { pages: ["Template:FireWeaponsList"] }
   ),
   aljibarian: elsewhere(
     "stage:gallo-tower",
@@ -270,11 +267,14 @@ export const DLC_SECRETS: Readonly<Record<string, Draft>> = {
   ),
   hehhehheh: castle(
     [
-      "Con Rapidus Fio activa y sin dejar de moverte, cruza el foso justo al sur del puente del castillo. Hace falta poder atravesar muros, por ejemplo volando.",
+      "Con Rapidus Fio activa y sin dejar de moverte, cruza el foso justo al sur del puente del castillo. Estos personajes vuelan y pueden atravesarlo.",
     ],
-    { evolve: ["weapon:rapidus-fio"] },
     {
-      gaps: ["El catálogo no sabe qué personajes pueden volar."],
+      characters: pipe(
+        FLIERS,
+        Array.filter((id) => id !== "character:ferryman")
+      ),
+      evolve: ["weapon:rapidus-fio"],
     }
   ),
   hophophophophophophophophophophophophop: elsewhere(
@@ -318,15 +318,16 @@ export const DLC_SECRETS: Readonly<Record<string, Draft>> = {
   inadvertentresurrector: elsewhere(
     "stage:cappella-magna",
     [
-      "Muere siete veces en la misma partida. Suma resurrecciones antes: tirajisú, arcanos y PowerUps.",
+      "Compra antes el PowerUp de resurrección: da 1. El arcano da 3 y el tirajisú, que está en el suelo de esta fase, da 2.",
+      "Con las 6 resurrecciones, déjate matar siete veces en la misma partida.",
     ],
     {
       characters: ["character:elizabeth-bartley"],
+      arcanas: ["arcana:awake"],
       cumulative: { metric: "deaths", oneRun: true, target: 7 },
+      items: [{ item: "passive:tirajisu", level: 2 }],
     },
-    {
-      gaps: ["La fuente no dice cómo reunir las resurrecciones necesarias."],
-    }
+    { pages: ["Revival"] }
   ),
   ismycontrollerbroken: elsewhere(
     "stage:the-bone-zone",

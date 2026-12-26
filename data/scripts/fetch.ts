@@ -30,7 +30,18 @@ const TOKENS = [
 ];
 /** Written by hand: the sheet shows it as text in its cover page. */
 const BIONESS_UPDATED_AT = "2025-07-01";
-const PAGES = ["Achievements", "Collection", "Secrets"];
+const PAGES = [
+  "Achievements",
+  "Collection",
+  "Secrets",
+  // Routes cite these, and no category below lists them.
+  "Banish",
+  "Big Fuzz",
+  "Revival",
+  "Template:FireWeaponsList",
+  "The Reaper",
+  "The Trickster",
+];
 const CATEGORIES = [
   "Weapons",
   "Passive items",

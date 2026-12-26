@@ -6599,6 +6599,54 @@
    "revision": 102562,
    "updatedAt": "2026-12-22T20:28:15Z",
    "retrievedAt": "2026-12-26"
+  },
+  {
+   "id": "wiki:The Reaper",
+   "title": "The Reaper",
+   "url": "https://vampire.survivors.wiki/index.php?title=The_Reaper&oldid=92325",
+   "revision": 92325,
+   "updatedAt": "2026-08-05T13:12:44Z",
+   "retrievedAt": "2026-12-26"
+  },
+  {
+   "id": "wiki:Revival",
+   "title": "Revival",
+   "url": "https://vampire.survivors.wiki/index.php?title=Revival&oldid=99783",
+   "revision": 99783,
+   "updatedAt": "2026-12-07T18:22:51Z",
+   "retrievedAt": "2026-12-26"
+  },
+  {
+   "id": "wiki:Banish",
+   "title": "Banish",
+   "url": "https://vampire.survivors.wiki/index.php?title=Banish&oldid=99696",
+   "revision": 99696,
+   "updatedAt": "2026-12-01T20:58:58Z",
+   "retrievedAt": "2026-12-26"
+  },
+  {
+   "id": "wiki:The Trickster",
+   "title": "The Trickster",
+   "url": "https://vampire.survivors.wiki/index.php?title=The_Trickster&oldid=96739",
+   "revision": 96739,
+   "updatedAt": "2026-09-12T10:35:54Z",
+   "retrievedAt": "2026-12-26"
+  },
+  {
+   "id": "wiki:Big Fuzz",
+   "title": "Big Fuzz",
+   "url": "https://vampire.survivors.wiki/index.php?title=Big_Fuzz&oldid=91353",
+   "revision": 91353,
+   "updatedAt": "2026-07-31T15:07:22Z",
+   "retrievedAt": "2026-12-26"
+  },
+  {
+   "id": "wiki:Template:FireWeaponsList",
+   "title": "Template:FireWeaponsList",
+   "url": "https://vampire.survivors.wiki/index.php?title=Template%3AFireWeaponsList&oldid=102698",
+   "revision": 102698,
+   "updatedAt": "2026-12-23T16:15:33Z",
+   "retrievedAt": "2026-12-26"
   }
  ],
  "entities": [
@@ -15997,6 +16045,7 @@
    "startingWeapons": [
     "weapon:glass-fandango"
    ],
+   "price": 500,
    "sources": [
     "wiki:She-Moon Eeta"
    ]
@@ -25125,6 +25174,10 @@
      {
       "_tag": "entity",
       "id": "stage:inlaid-library"
+     },
+     {
+      "_tag": "entity",
+      "id": "weapon:clock-lancet"
      }
     ]
    },
@@ -25132,12 +25185,24 @@
     "stages": [
      "stage:inlaid-library"
     ],
-    "minMinute": 31
+    "minMinute": 31,
+    "items": [
+     {
+      "item": "weapon:clock-lancet",
+      "level": 7
+     },
+     {
+      "item": "weapon:laurel",
+      "level": 7
+     }
+    ]
    },
-   "luck": "none",
+   "luck": "some",
    "steps": [
     "Elige fase: Archivo antiguo.",
-    "Minuto 30: aparece la Muerte. Aguanta un minuto más o derrótala, que también vale."
+    "Sube Lanceta temporal al nivel 7.",
+    "Sube Laurel al nivel 7.",
+    "Minuto 30: aparece la Muerte y te mata de un golpe. Congélala con el reloj y guarda el escudo del laurel por si te alcanza. Aguanta un minuto; derrotarla también vale."
    ],
    "spoiler": false,
    "verification": {
@@ -25146,7 +25211,8 @@
    },
    "sources": [
     "steam:achievements",
-    "wiki:Achievements"
+    "wiki:Achievements",
+    "wiki:The Reaper"
    ]
   },
   {
@@ -25483,6 +25549,10 @@
      {
       "_tag": "entity",
       "id": "stage:gallo-tower"
+     },
+     {
+      "_tag": "entity",
+      "id": "weapon:clock-lancet"
      }
     ]
    },
@@ -25490,12 +25560,24 @@
     "stages": [
      "stage:gallo-tower"
     ],
-    "minMinute": 31
+    "minMinute": 31,
+    "items": [
+     {
+      "item": "weapon:clock-lancet",
+      "level": 7
+     },
+     {
+      "item": "weapon:laurel",
+      "level": 7
+     }
+    ]
    },
-   "luck": "none",
+   "luck": "some",
    "steps": [
     "Elige fase: Torre de Gallo.",
-    "Minuto 30: aparece la Muerte. Aguanta un minuto más o derrótala, que también vale."
+    "Sube Lanceta temporal al nivel 7.",
+    "Sube Laurel al nivel 7.",
+    "Minuto 30: aparece la Muerte y te mata de un golpe. Congélala con el reloj y guarda el escudo del laurel por si te alcanza. Aguanta un minuto; derrotarla también vale."
    ],
    "spoiler": false,
    "verification": {
@@ -25504,7 +25586,8 @@
    },
    "sources": [
     "steam:achievements",
-    "wiki:Achievements"
+    "wiki:Achievements",
+    "wiki:The Reaper"
    ]
   },
   {
@@ -25789,18 +25872,35 @@
    "reveals": [],
    "requires": {
     "_tag": "all",
-    "of": []
+    "of": [
+     {
+      "_tag": "entity",
+      "id": "weapon:clock-lancet"
+     }
+    ]
    },
    "run": {
     "stages": [
      "stage:mad-forest"
     ],
-    "minMinute": 31
+    "minMinute": 31,
+    "items": [
+     {
+      "item": "weapon:clock-lancet",
+      "level": 7
+     },
+     {
+      "item": "weapon:laurel",
+      "level": 7
+     }
+    ]
    },
-   "luck": "none",
+   "luck": "some",
    "steps": [
     "Elige fase: Bosque demente.",
-    "Minuto 30: aparece la Muerte. Aguanta un minuto más o derrótala, que también vale."
+    "Sube Lanceta temporal al nivel 7.",
+    "Sube Laurel al nivel 7.",
+    "Minuto 30: aparece la Muerte y te mata de un golpe. Congélala con el reloj y guarda el escudo del laurel por si te alcanza. Aguanta un minuto; derrotarla también vale."
    ],
    "spoiler": false,
    "verification": {
@@ -25809,7 +25909,8 @@
    },
    "sources": [
     "steam:achievements",
-    "wiki:Achievements"
+    "wiki:Achievements",
+    "wiki:The Reaper"
    ]
   },
   {
@@ -26286,6 +26387,10 @@
      {
       "_tag": "entity",
       "id": "stage:dairy-plant"
+     },
+     {
+      "_tag": "entity",
+      "id": "weapon:clock-lancet"
      }
     ]
    },
@@ -26293,12 +26398,24 @@
     "stages": [
      "stage:dairy-plant"
     ],
-    "minMinute": 31
+    "minMinute": 31,
+    "items": [
+     {
+      "item": "weapon:clock-lancet",
+      "level": 7
+     },
+     {
+      "item": "weapon:laurel",
+      "level": 7
+     }
+    ]
    },
-   "luck": "none",
+   "luck": "some",
    "steps": [
     "Elige fase: Central lechera.",
-    "Minuto 30: aparece la Muerte. Aguanta un minuto más o derrótala, que también vale."
+    "Sube Lanceta temporal al nivel 7.",
+    "Sube Laurel al nivel 7.",
+    "Minuto 30: aparece la Muerte y te mata de un golpe. Congélala con el reloj y guarda el escudo del laurel por si te alcanza. Aguanta un minuto; derrotarla también vale."
    ],
    "spoiler": false,
    "verification": {
@@ -26307,7 +26424,8 @@
    },
    "sources": [
     "steam:achievements",
-    "wiki:Achievements"
+    "wiki:Achievements",
+    "wiki:The Reaper"
    ]
   },
   {
@@ -28029,24 +28147,33 @@
    "reveals": [],
    "requires": {
     "_tag": "all",
-    "of": []
+    "of": [
+     {
+      "_tag": "entity",
+      "id": "character:divano-thelma"
+     }
+    ]
    },
-   "run": {},
+   "run": {
+    "characters": [
+     "character:divano-thelma"
+    ]
+   },
    "luck": "none",
    "steps": [
-    "Compra el PowerUp de eliminaciones antes de jugar.",
-    "En cada subida de nivel, elimina una opción hasta sumar 10. Los pasivos también cuentan."
+    "Elige personaje: Divano Thelma.",
+    "En cada subida de nivel, elimina una opción hasta sumar 10. Divano Thelma empieza con 10 eliminaciones. Los pasivos también cuentan.",
+    "Con otro personaje también vale si compras antes los cinco rangos del PowerUp de eliminaciones: dan 2 cada uno."
    ],
    "spoiler": false,
    "verification": {
-    "status": "partial",
-    "gaps": [
-     "Hacen falta 10 eliminaciones. Salen de los PowerUps, que el catálogo no modela, o de personajes que las traen."
-    ]
+    "status": "verified",
+    "gaps": []
    },
    "sources": [
     "steam:achievements",
-    "wiki:Achievements"
+    "wiki:Achievements",
+    "wiki:Banish"
    ]
   },
   {
@@ -29755,6 +29882,14 @@
      },
      {
       "_tag": "entity",
+      "id": "relic:randomazzo"
+     },
+     {
+      "_tag": "entity",
+      "id": "arcana:silent-old-sanctuary"
+     },
+     {
+      "_tag": "entity",
       "id": "passive:empty-tome"
      }
     ]
@@ -29763,25 +29898,33 @@
     "characters": [
      "character:space-dude"
     ],
+    "modes": [
+     "arcanas"
+    ],
     "items": [
      {
       "item": "passive:empty-tome",
       "level": 5
      }
-    ]
+    ],
+    "arcanas": [
+     "arcana:silent-old-sanctuary"
+    ],
+    "maxWeapons": 1
    },
    "luck": "none",
    "steps": [
     "Elige personaje: Tipo espacial.",
+    "Activa: Arcanos.",
+    "Equipa al empezar: XX: Santuario antiguo tranquilo.",
     "Sube Tomo vacío al nivel 5.",
-    "Sube el Tomo vacío al máximo y suma todas las reducciones de recarga que puedas hasta llegar al -85 %. Compruébalo en el menú de pausa."
+    "Antes de empezar, limita las armas a una. No cojas ninguna más en toda la partida.",
+    "Con el arcano activo, basta con subir el Tomo vacío al máximo para llegar al -85 %. Compruébalo en el menú de pausa."
    ],
    "spoiler": false,
    "verification": {
-    "status": "partial",
-    "gaps": [
-     "Las fuentes no detallan una combinación que llegue al -85 %."
-    ]
+    "status": "verified",
+    "gaps": []
    },
    "sources": [
     "steam:achievements",
@@ -29941,6 +30084,14 @@
      },
      {
       "_tag": "entity",
+      "id": "relic:randomazzo"
+     },
+     {
+      "_tag": "entity",
+      "id": "arcana:divine-bloodline"
+     },
+     {
+      "_tag": "entity",
       "id": "passive:hollow-heart"
      }
     ]
@@ -29949,25 +30100,33 @@
     "characters": [
      "character:bat-robbert"
     ],
+    "modes": [
+     "arcanas"
+    ],
     "items": [
      {
       "item": "passive:hollow-heart",
       "level": 5
      }
+    ],
+    "arcanas": [
+     "arcana:divine-bloodline"
     ]
    },
    "luck": "none",
    "steps": [
     "Elige personaje: Bat Robbert.",
+    "Activa: Arcanos.",
+    "Equipa al empezar: IX: Linaje divino.",
     "Sube Corazón hueco al nivel 5.",
-    "Suma mejoras de salud máxima hasta llegar a 665."
+    "Con el arcano activo, cada enemigo que derrotas con daño de represalia sube la salud máxima. Lleva un arma de represalia, por ejemplo Victory Sword, y deja que te golpeen.",
+    "Cada vez que tu vida baja del 20 %, Robbert suma 32 más. Vuelve a llenarla para repetirlo.",
+    "Para al llegar a 665 de salud máxima."
    ],
    "spoiler": false,
    "verification": {
-    "status": "partial",
-    "gaps": [
-     "Las fuentes no detallan una combinación que llegue a 665."
-    ]
+    "status": "verified",
+    "gaps": []
    },
    "sources": [
     "steam:achievements",
@@ -30240,25 +30399,59 @@
      {
       "_tag": "entity",
       "id": "character:gazebo"
+     },
+     {
+      "_tag": "entity",
+      "id": "stage:the-coop"
+     },
+     {
+      "_tag": "entity",
+      "id": "relic:randomazzo"
+     },
+     {
+      "_tag": "entity",
+      "id": "arcana:heart-of-fire"
+     },
+     {
+      "_tag": "entity",
+      "id": "weapon:fire-wand"
      }
     ]
    },
    "run": {
     "characters": [
      "character:gazebo"
+    ],
+    "stages": [
+     "stage:the-coop"
+    ],
+    "modes": [
+     "arcanas"
+    ],
+    "items": [
+     {
+      "item": "weapon:fire-wand",
+      "level": 1
+     }
+    ],
+    "arcanas": [
+     "arcana:heart-of-fire"
     ]
    },
    "luck": "none",
    "steps": [
     "Elige personaje: Gazebo.",
-    "Recoge toda la comida que encuentres hasta que las mejoras por comer dejen de subir."
+    "Elige fase: Cooperativa agraria.",
+    "Activa: Arcanos.",
+    "Equipa al empezar: XIX: Corazón de fuego.",
+    "Consigue Varita ígnea.",
+    "Mata a las gallinas con fuego: a veces se convierten en pollo asado. Las explosiones del arcano también valen.",
+    "Come con la vida llena. Cada cura que pase en 30 puntos de tu máximo da una mejora, y el tope llega a las 357."
    ],
    "spoiler": false,
    "verification": {
-    "status": "partial",
-    "gaps": [
-     "Las fuentes no dicen cuánta comida hace falta."
-    ]
+    "status": "verified",
+    "gaps": []
    },
    "sources": [
     "steam:achievements",
@@ -30732,13 +30925,13 @@
     "Elige personaje: Chula-Reh.",
     "Sube Trébol al nivel 5.",
     "Acumula suerte durante la partida y termínala con +999 % o más.",
-    "Cada Rerollo que recoge vuelve a tirar su suerte."
+    "Cada Rerollo que recoge, y cada 30 segundos, tira un dado: del 2 al 5 suma esa suerte para siempre, y un 6 da +777 % durante 30 segundos."
    ],
    "spoiler": false,
    "verification": {
     "status": "partial",
     "gaps": [
-     "Las fuentes no detallan una combinación que llegue a +999 %."
+     "La suerte sale de un dado. Las fuentes no dicen cuánto se tarda en llegar a +999 % ni una combinación que lo asegure."
     ]
    },
    "sources": [
@@ -31065,6 +31258,71 @@
       "id": "relic:darkasso"
      },
      {
+      "_tag": "any",
+      "of": [
+       {
+        "_tag": "entity",
+        "id": "character:cosmo-pavone"
+       },
+       {
+        "_tag": "entity",
+        "id": "character:torino"
+       },
+       {
+        "_tag": "entity",
+        "id": "character:scorej-oni"
+       },
+       {
+        "_tag": "entity",
+        "id": "character:megalo-impostor-rina"
+       },
+       {
+        "_tag": "entity",
+        "id": "character:simondo-belmont"
+       },
+       {
+        "_tag": "entity",
+        "id": "character:ferryman"
+       },
+       {
+        "_tag": "entity",
+        "id": "character:carmilla"
+       },
+       {
+        "_tag": "entity",
+        "id": "character:fleaman"
+       },
+       {
+        "_tag": "entity",
+        "id": "character:malphas"
+       },
+       {
+        "_tag": "entity",
+        "id": "character:stone-skull"
+       },
+       {
+        "_tag": "entity",
+        "id": "character:astarte"
+       },
+       {
+        "_tag": "entity",
+        "id": "character:lolo-hiss-meow-and-purr"
+       },
+       {
+        "_tag": "entity",
+        "id": "character:kina"
+       },
+       {
+        "_tag": "entity",
+        "id": "character:imakoo"
+       },
+       {
+        "_tag": "entity",
+        "id": "character:megalo-menya-moonspell"
+       }
+      ]
+     },
+     {
       "_tag": "entity",
       "id": "stage:green-acres"
      },
@@ -31075,6 +31333,23 @@
     ]
    },
    "run": {
+    "characters": [
+     "character:cosmo-pavone",
+     "character:torino",
+     "character:scorej-oni",
+     "character:megalo-impostor-rina",
+     "character:simondo-belmont",
+     "character:ferryman",
+     "character:carmilla",
+     "character:fleaman",
+     "character:malphas",
+     "character:stone-skull",
+     "character:astarte",
+     "character:lolo-hiss-meow-and-purr",
+     "character:kina",
+     "character:imakoo",
+     "character:megalo-menya-moonspell"
+    ],
     "stages": [
      "stage:green-acres"
     ],
@@ -31087,18 +31362,17 @@
    },
    "luck": "none",
    "steps": [
+    "Elige personaje: Cosmo Pavone, Torino, Scorej-Oni, Megalo Impostora Rina u otra opción de la lista.",
     "Elige fase: Llanuras verdes.",
     "Activa: Reflejo (Inverse).",
     "Aguanta hasta el minuto 30.",
-    "Empieza con un personaje sin arma inicial o quítasela, y no elijas ningún arma al subir de nivel.",
-    "Esquiva hasta el minuto 30."
+    "Estos personajes empiezan sin arma o con armas ocultas, que no cuentan. No elijas ningún arma al subir de nivel.",
+    "Esquiva hasta el minuto 30. Los arcanos y los objetos del suelo que hacen daño sí valen."
    ],
    "spoiler": false,
    "verification": {
-    "status": "partial",
-    "gaps": [
-     "Las fuentes no dicen con qué personajes se puede empezar sin arma."
-    ]
+    "status": "verified",
+    "gaps": []
    },
    "sources": [
     "steam:achievements",
@@ -31852,25 +32126,38 @@
      {
       "_tag": "entity",
       "id": "character:amberborne"
+     },
+     {
+      "_tag": "entity",
+      "id": "passive:amimic"
      }
     ]
    },
    "run": {
     "characters": [
      "character:amberborne"
+    ],
+    "minLevel": 30,
+    "items": [
+     {
+      "item": "passive:amimic-apollo",
+      "level": 3
+     }
     ]
    },
    "luck": "none",
    "steps": [
     "Elige personaje: Ambarino.",
-    "Encadena efectos de invulnerabilidad durante 30 segundos seguidos."
+    "Sube el Amimic al nivel 3: desde entonces Amimic Apollo puede salir al subir de nivel.",
+    "Sube Amimic Apollo al nivel 3.",
+    "Alcanza el nivel 30.",
+    "Desde el nivel 30, rompe fuentes de luz hasta recoger un trébol dorado. Con Amimic Apollo al nivel 3 eres invulnerable mientras dura la fiebre del oro.",
+    "Sigue recogiendo oro para alargar la fiebre hasta los 30 segundos."
    ],
    "spoiler": false,
    "verification": {
-    "status": "partial",
-    "gaps": [
-     "Las fuentes no dicen con qué objetos se encadenan los 30 segundos."
-    ]
+    "status": "verified",
+    "gaps": []
    },
    "sources": [
     "steam:achievements",
@@ -36463,12 +36750,26 @@
      {
       "_tag": "entity",
       "id": "character:ghost-lino"
+     },
+     {
+      "_tag": "entity",
+      "id": "relic:randomazzo"
+     },
+     {
+      "_tag": "entity",
+      "id": "arcana:sarabande-of-healing"
      }
     ]
    },
    "run": {
     "characters": [
      "character:ghost-lino"
+    ],
+    "modes": [
+     "arcanas"
+    ],
+    "arcanas": [
+     "arcana:sarabande-of-healing"
     ],
     "cumulative": {
      "metric": "defeat",
@@ -36479,14 +36780,14 @@
    "luck": "none",
    "steps": [
     "Elige personaje: Fantasma Lino.",
-    "Consigue que un enemigo muera durante la partida."
+    "Activa: Arcanos.",
+    "Equipa al empezar: VI: Zarabanda de curación.",
+    "Lino no hace daño con sus armas. Con el arcano activo, cada cura de su Escáner médico hiere a los enemigos cercanos: quédate junto a uno hasta que muera."
    ],
    "spoiler": false,
    "verification": {
-    "status": "partial",
-    "gaps": [
-     "Lino no hace daño directo. Las fuentes no dicen qué arma o efecto cuenta como suyo."
-    ]
+    "status": "verified",
+    "gaps": []
    },
    "sources": [
     "steam:achievements",
@@ -37980,23 +38281,24 @@
    "run": {
     "stages": [
      "stage:neo-galuga"
-    ]
+    ],
+    "minMinute": 27
    },
    "luck": "none",
    "steps": [
     "Elige fase: Neogaluga.",
-    "Encuentra a Big Fuzz y derrótalo."
+    "Aguanta hasta el minuto 27.",
+    "Desde el minuto 27, ve a la esquina superior derecha de la ciudad y pisa la placa roja: aparece Big Fuzz. Derrótalo."
    ],
    "spoiler": false,
    "verification": {
-    "status": "partial",
-    "gaps": [
-     "Las fuentes no dicen dónde ni cuándo aparece Big Fuzz."
-    ]
+    "status": "verified",
+    "gaps": []
    },
    "sources": [
     "steam:achievements",
-    "wiki:Achievements"
+    "wiki:Achievements",
+    "wiki:Big Fuzz"
    ]
   },
   {
@@ -38368,14 +38670,12 @@
    "steps": [
     "Elige personaje: Leon Belmont.",
     "Elige fase: Oda a Castlevania.",
-    "Encuentra a la cabeza de medusa gigante y derrótala."
+    "Entra en el castillo por la puerta principal y derrota a la cabeza de medusa gigante, al final del pasillo."
    ],
    "spoiler": false,
    "verification": {
-    "status": "partial",
-    "gaps": [
-     "Las fuentes no dicen dónde está este jefe ni si hace falta algún portón."
-    ]
+    "status": "verified",
+    "gaps": []
    },
    "sources": [
     "steam:achievements",
@@ -38403,6 +38703,10 @@
     "of": [
      {
       "_tag": "entity",
+      "id": "relic:stallion-gate"
+     },
+     {
+      "_tag": "entity",
       "id": "character:grant-danasty"
      },
      {
@@ -38423,14 +38727,12 @@
    "steps": [
     "Elige personaje: Grant Danasty.",
     "Elige fase: Oda a Castlevania.",
-    "Encuentra a Slogra y Gaibon y derrótalos."
+    "Ve al oeste del castillo, al pasillo a la izquierda del primer portal. Pisa la placa de la calavera y derrota a Gaibon; vuelve a pisarla y derrota a Slogra."
    ],
    "spoiler": false,
    "verification": {
-    "status": "partial",
-    "gaps": [
-     "Las fuentes no dicen dónde está este jefe ni si hace falta algún portón."
-    ]
+    "status": "verified",
+    "gaps": []
    },
    "sources": [
     "steam:achievements",
@@ -38509,6 +38811,10 @@
     "of": [
      {
       "_tag": "entity",
+      "id": "relic:stallion-gate"
+     },
+     {
+      "_tag": "entity",
       "id": "character:trevor-belmont"
      },
      {
@@ -38533,10 +38839,8 @@
    ],
    "spoiler": false,
    "verification": {
-    "status": "partial",
-    "gaps": [
-     "Las fuentes no dicen si hace falta algún portón para llegar a la galería."
-    ]
+    "status": "verified",
+    "gaps": []
    },
    "sources": [
     "steam:achievements",
@@ -38769,6 +39073,10 @@
     "of": [
      {
       "_tag": "entity",
+      "id": "relic:scorpion-gate"
+     },
+     {
+      "_tag": "entity",
       "id": "stage:ode-to-castlevania"
      }
     ]
@@ -38781,14 +39089,12 @@
    "luck": "none",
    "steps": [
     "Elige fase: Oda a Castlevania.",
-    "Entra en la biblioteca, al noreste del inicio, busca la sala oculta y abre el ataúd."
+    "Entra en la biblioteca, al noreste del inicio, y ve hasta el final. La grieta roja de la pared oeste da a la sala oculta: abre el ataúd."
    ],
    "spoiler": false,
    "verification": {
-    "status": "partial",
-    "gaps": [
-     "Las fuentes no dicen si hace falta algún portón para llegar a la biblioteca."
-    ]
+    "status": "verified",
+    "gaps": []
    },
    "sources": [
     "steam:achievements",
@@ -39223,7 +39529,11 @@
      "character:shanoa",
      "character:juste-belmont"
     ],
-    "minMinute": 30
+    "minMinute": 30,
+    "cumulative": {
+     "metric": "complete",
+     "target": 2
+    }
    },
    "luck": "none",
    "steps": [
@@ -39233,10 +39543,8 @@
    ],
    "spoiler": false,
    "verification": {
-    "status": "partial",
-    "gaps": [
-     "Hay que completar una fase con cada uno. La ruta solo muestra una de las dos partidas."
-    ]
+    "status": "verified",
+    "gaps": []
    },
    "sources": [
     "steam:achievements",
@@ -46010,14 +46318,13 @@
    "luck": "some",
    "steps": [
     "Elige personaje: Diva N.º 5.",
-    "Elige el aspecto «Virginia» y sigue jugando hasta vislumbrar 11 técnicas."
+    "Elige el aspecto «Virginia» y juega hasta vislumbrar 11 técnicas.",
+    "Para ir más rápido, deja que tu vida baje a nivel crítico: mientras dura Showstopper, cada activación vislumbra."
    ],
    "spoiler": false,
    "verification": {
-    "status": "partial",
-    "gaps": [
-     "Las fuentes no dicen cómo acelerar las técnicas."
-    ]
+    "status": "verified",
+    "gaps": []
    },
    "sources": [
     "steam:achievements",
@@ -46054,14 +46361,13 @@
    "luck": "some",
    "steps": [
     "Elige personaje: Diva N.º 5.",
-    "Elige el aspecto «Retrocápsula» y sigue jugando hasta vislumbrar 7 técnicas."
+    "Elige el aspecto «Retrocápsula» y juega hasta vislumbrar 7 técnicas.",
+    "Para ir más rápido, deja que tu vida baje a nivel crítico: mientras dura Showstopper, cada activación vislumbra."
    ],
    "spoiler": false,
    "verification": {
-    "status": "partial",
-    "gaps": [
-     "Las fuentes no dicen cómo acelerar las técnicas."
-    ]
+    "status": "verified",
+    "gaps": []
    },
    "sources": [
     "steam:achievements",
@@ -46106,14 +46412,12 @@
    "steps": [
     "Elige personaje: Diva N.º 5.",
     "Elige fase: Diorama esmeralda.",
-    "Pasa por los seis portales de The Junction y derrota al jefe de cada mundo en la misma partida."
+    "Pasa por los seis portales de The Junction y derrota al jefe de cada mundo en la misma partida. El del centro y el del minuto 25 no cuentan."
    ],
    "spoiler": false,
    "verification": {
-    "status": "partial",
-    "gaps": [
-     "Las fuentes no dicen si también cuentan los jefes de The Junction y del minuto 25."
-    ]
+    "status": "verified",
+    "gaps": []
    },
    "sources": [
     "steam:achievements",
@@ -46166,14 +46470,12 @@
     "Elige personaje: Diva N.º 5.",
     "Elige fase: Diorama esmeralda.",
     "Activa: Reflejo (Inverse).",
-    "Pasa por los seis portales de The Junction y derrota al jefe de cada mundo en la misma partida."
+    "Pasa por los seis portales de The Junction y derrota al jefe de cada mundo en la misma partida. El del centro y el del minuto 25 no cuentan."
    ],
    "spoiler": false,
    "verification": {
-    "status": "partial",
-    "gaps": [
-     "Las fuentes no dicen si también cuentan los jefes de The Junction y del minuto 25."
-    ]
+    "status": "verified",
+    "gaps": []
    },
    "sources": [
     "steam:achievements",
@@ -46202,6 +46504,55 @@
     "_tag": "all",
     "of": [
      {
+      "_tag": "any",
+      "of": [
+       {
+        "_tag": "entity",
+        "id": "character:gyoruntin"
+       },
+       {
+        "_tag": "entity",
+        "id": "character:chaos"
+       },
+       {
+        "_tag": "entity",
+        "id": "character:stone-skull"
+       },
+       {
+        "_tag": "entity",
+        "id": "character:guardian-pina"
+       },
+       {
+        "_tag": "entity",
+        "id": "character:megalo-sargon"
+       },
+       {
+        "_tag": "entity",
+        "id": "character:baalthamut"
+       },
+       {
+        "_tag": "entity",
+        "id": "character:alamaric-sniper"
+       },
+       {
+        "_tag": "entity",
+        "id": "character:carmilla"
+       },
+       {
+        "_tag": "entity",
+        "id": "character:ferryman"
+       },
+       {
+        "_tag": "entity",
+        "id": "character:malphas"
+       },
+       {
+        "_tag": "entity",
+        "id": "character:ruler-sword"
+       }
+      ]
+     },
+     {
       "_tag": "entity",
       "id": "stage:emerald-diorama"
      },
@@ -46212,6 +46563,19 @@
     ]
    },
    "run": {
+    "characters": [
+     "character:gyoruntin",
+     "character:chaos",
+     "character:stone-skull",
+     "character:guardian-pina",
+     "character:megalo-sargon",
+     "character:baalthamut",
+     "character:alamaric-sniper",
+     "character:carmilla",
+     "character:ferryman",
+     "character:malphas",
+     "character:ruler-sword"
+    ],
     "stages": [
      "stage:emerald-diorama"
     ],
@@ -46222,16 +46586,15 @@
    },
    "luck": "none",
    "steps": [
+    "Elige personaje: Gyoruntin, Chaos, Stone Skull, Guardián Pina u otra opción de la lista.",
     "Elige fase: Diorama esmeralda.",
-    "Con un personaje que vuele, llega a The Junction y derrota al Psychic Ogre: suelta esta arma.",
+    "Vuela hasta el Psychic Ogre, el jefe de The Junction, y derrótalo: suelta esta arma.",
     "Sube Arrebato esmeralda al máximo, lleva Corona al máximo y abre un cofre de jefe desde el minuto 10 para obtener Emerald Wave."
    ],
    "spoiler": false,
    "verification": {
-    "status": "partial",
-    "gaps": [
-     "El catálogo no sabe qué personajes pueden volar hasta The Junction."
-    ]
+    "status": "verified",
+    "gaps": []
    },
    "sources": [
     "steam:achievements",
@@ -53611,7 +53974,8 @@
    },
    "menu": {
     "action": "buy-character",
-    "target": "character:she-moon-eeta"
+    "target": "character:she-moon-eeta",
+    "price": 500
    },
    "luck": "none",
    "steps": [
@@ -53619,10 +53983,8 @@
    ],
    "spoiler": false,
    "verification": {
-    "status": "partial",
-    "gaps": [
-     "La fuente no da el precio."
-    ]
+    "status": "verified",
+    "gaps": []
    },
    "sources": [
     "wiki:Characters",
@@ -62199,6 +62561,9 @@
    "id": "collection:weapon-road-to-heaven",
    "name": "Road to Heaven",
    "pack": "bloodmoon",
+   "alsoPacks": [
+    "moonspell"
+   ],
    "facets": [
     "collection"
    ],
@@ -69714,26 +70079,52 @@
    ],
    "requires": {
     "_tag": "all",
-    "of": []
+    "of": [
+     {
+      "_tag": "entity",
+      "id": "weapon:clock-lancet"
+     },
+     {
+      "_tag": "entity",
+      "id": "passive:silver-ring"
+     },
+     {
+      "_tag": "entity",
+      "id": "passive:gold-ring"
+     },
+     {
+      "_tag": "entity",
+      "id": "passive:metaglio-left"
+     },
+     {
+      "_tag": "entity",
+      "id": "passive:metaglio-right"
+     }
+    ]
    },
    "run": {
-    "minMinute": 30
+    "minMinute": 30,
+    "evolve": [
+     "weapon:infinite-corridor",
+     "weapon:crimson-shroud"
+    ]
    },
    "luck": "none",
    "steps": [
+    "Sube Lanceta temporal al máximo, lleva Silver Ring al máximo, Gold Ring al máximo y abre un cofre de jefe desde el minuto 10 para obtener Infinite Corridor.",
+    "Sube Laurel al máximo, lleva Metaglio Left al máximo, Metaglio Right al máximo y abre un cofre de jefe desde el minuto 10 para obtener Crimson Shroud.",
     "Aguanta hasta el minuto 30.",
-    "Minuto 30: aparece la Muerte. Derrótala."
+    "Minuto 30: aparece la Muerte. Crimson Shroud limita cada golpe a 10 de daño e Infinite Corridor le va quitando la mitad de la vida. Aguanta a su lado hasta que caiga."
    ],
    "spoiler": true,
    "verification": {
-    "status": "partial",
-    "gaps": [
-     "La fuente no da una combinación concreta para derrotar a la Muerte."
-    ]
+    "status": "verified",
+    "gaps": []
    },
    "sources": [
     "wiki:Secrets",
-    "wiki:Mask of the Red Death"
+    "wiki:Mask of the Red Death",
+    "wiki:The Reaper"
    ]
   },
   {
@@ -69827,14 +70218,13 @@
    ],
    "spoiler": true,
    "verification": {
-    "status": "partial",
-    "gaps": [
-     "La lista de armas que matan al instante no está confirmada."
-    ]
+    "status": "verified",
+    "gaps": []
    },
    "sources": [
     "wiki:Secrets",
-    "wiki:Toastie"
+    "wiki:Toastie",
+    "wiki:The Trickster"
    ]
   },
   {
@@ -70861,6 +71251,51 @@
       "id": "relic:pile-of-secrets"
      },
      {
+      "_tag": "any",
+      "of": [
+       {
+        "_tag": "entity",
+        "id": "character:gyoruntin"
+       },
+       {
+        "_tag": "entity",
+        "id": "character:chaos"
+       },
+       {
+        "_tag": "entity",
+        "id": "character:stone-skull"
+       },
+       {
+        "_tag": "entity",
+        "id": "character:guardian-pina"
+       },
+       {
+        "_tag": "entity",
+        "id": "character:megalo-sargon"
+       },
+       {
+        "_tag": "entity",
+        "id": "character:baalthamut"
+       },
+       {
+        "_tag": "entity",
+        "id": "character:alamaric-sniper"
+       },
+       {
+        "_tag": "entity",
+        "id": "character:carmilla"
+       },
+       {
+        "_tag": "entity",
+        "id": "character:malphas"
+       },
+       {
+        "_tag": "entity",
+        "id": "character:ruler-sword"
+       }
+      ]
+     },
+     {
       "_tag": "entity",
       "id": "stage:ode-to-castlevania"
      },
@@ -70875,6 +71310,18 @@
     ]
    },
    "run": {
+    "characters": [
+     "character:gyoruntin",
+     "character:chaos",
+     "character:stone-skull",
+     "character:guardian-pina",
+     "character:megalo-sargon",
+     "character:baalthamut",
+     "character:alamaric-sniper",
+     "character:carmilla",
+     "character:malphas",
+     "character:ruler-sword"
+    ],
     "stages": [
      "stage:ode-to-castlevania"
     ],
@@ -70885,16 +71332,15 @@
    },
    "luck": "none",
    "steps": [
+    "Elige personaje: Gyoruntin, Chaos, Stone Skull, Guardián Pina u otra opción de la lista.",
     "Elige fase: Oda a Castlevania.",
     "Sube Impulso sónico al máximo, lleva Alas al máximo y abre un cofre de jefe desde el minuto 10 para obtener Rapidus Fio.",
-    "Con Rapidus Fio activa y sin dejar de moverte, cruza el foso justo al sur del puente del castillo. Hace falta poder atravesar muros, por ejemplo volando."
+    "Con Rapidus Fio activa y sin dejar de moverte, cruza el foso justo al sur del puente del castillo. Estos personajes vuelan y pueden atravesarlo."
    ],
    "spoiler": true,
    "verification": {
-    "status": "partial",
-    "gaps": [
-     "El catálogo no sabe qué personajes pueden volar."
-    ]
+    "status": "verified",
+    "gaps": []
    },
    "sources": [
     "wiki:Secrets",
@@ -71356,14 +71802,13 @@
    ],
    "spoiler": true,
    "verification": {
-    "status": "partial",
-    "gaps": [
-     "La fuente no lista qué armas cuentan como de fuego. La ruta usa solo Raging Fire."
-    ]
+    "status": "verified",
+    "gaps": []
    },
    "sources": [
     "wiki:Secrets",
-    "wiki:Dario Bossi"
+    "wiki:Dario Bossi",
+    "wiki:Template:FireWeaponsList"
    ]
   },
   {
@@ -73544,6 +73989,18 @@
      {
       "_tag": "entity",
       "id": "stage:cappella-magna"
+     },
+     {
+      "_tag": "entity",
+      "id": "relic:randomazzo"
+     },
+     {
+      "_tag": "entity",
+      "id": "arcana:awake"
+     },
+     {
+      "_tag": "entity",
+      "id": "passive:tirajisu"
      }
     ]
    },
@@ -73553,6 +74010,18 @@
     ],
     "stages": [
      "stage:cappella-magna"
+    ],
+    "modes": [
+     "arcanas"
+    ],
+    "items": [
+     {
+      "item": "passive:tirajisu",
+      "level": 2
+     }
+    ],
+    "arcanas": [
+     "arcana:awake"
     ],
     "cumulative": {
      "metric": "deaths",
@@ -73564,18 +74033,21 @@
    "steps": [
     "Elige personaje: Elizabeth Bartley.",
     "Elige fase: Cappella Magna.",
-    "Muere siete veces en la misma partida. Suma resurrecciones antes: tirajisú, arcanos y PowerUps."
+    "Activa: Arcanos.",
+    "Equipa al empezar: IV: Despertar.",
+    "Sube Tiramisurrección al nivel 2.",
+    "Compra antes el PowerUp de resurrección: da 1. El arcano da 3 y el tirajisú, que está en el suelo de esta fase, da 2.",
+    "Con las 6 resurrecciones, déjate matar siete veces en la misma partida."
    ],
    "spoiler": true,
    "verification": {
-    "status": "partial",
-    "gaps": [
-     "La fuente no dice cómo reunir las resurrecciones necesarias."
-    ]
+    "status": "verified",
+    "gaps": []
    },
    "sources": [
     "wiki:Secrets",
-    "wiki:Drolta Tzuentes"
+    "wiki:Drolta Tzuentes",
+    "wiki:Revival"
    ]
   },
   {
@@ -90704,12 +91176,14 @@
   {
    "id": "collection-total",
    "scope": "collection",
-   "description": "La introducción de la wiki habla de 512 entradas de Colección, pero sus tablas suman 529. Se usan las tablas."
+   "description": "La introducción de la wiki habla de 512 entradas de Colección, pero sus tablas suman 529. Se usan las tablas.",
+   "blocksCertification": true
   },
   {
    "id": "save-ids",
    "scope": "bindings",
-   "description": "Los identificadores del guardado salen de la wiki y no se han comprobado contra un guardado real."
+   "description": "Los identificadores del guardado salen de la wiki y no se han comprobado contra un guardado real.",
+   "blocksCertification": true
   },
   {
    "id": "maxed-catalysts",
@@ -90720,11 +91194,6 @@
    "id": "out-of-scope",
    "scope": "objectives",
    "description": "Quedan fuera los PowerUps y las Aventuras, salvo las cuatro que dan un logro."
-  },
-  {
-   "id": "cross-pack",
-   "scope": "collection:weapon-road-to-heaven",
-   "description": "Road to Heaven se cuenta en Legacy of the Bloodmoon, pero une un arma de ese contenido con otra de Legacy of the Moonspell. Sin los dos no hay ruta."
   },
   {
    "id": "future-dlc",
@@ -90749,7 +91218,8 @@
   {
    "id": "enemy-ids",
    "scope": "bindings",
-   "description": "Los totales del guardado que cuentan para cada objetivo salen de la wiki y no se han comprobado contra un guardado real. Murciélagos, enemigos que disparan y enemigos que explotan no tienen enlace: ninguna fuente dice cuáles cuentan."
+   "description": "Los totales del guardado que cuentan para cada objetivo salen de la wiki y no se han comprobado contra un guardado real. Murciélagos, enemigos que disparan y enemigos que explotan no tienen enlace: ninguna fuente dice cuáles cuentan.",
+   "blocksCertification": true
   },
   {
    "id": "pickup-ids",
