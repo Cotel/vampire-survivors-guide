@@ -22,7 +22,7 @@ export const inStage = (
 
 /** The boss that unlocks the hyper mode of its own stage. */
 export const hyperBoss = (stage: Catalog.EntityId, name: string): Draft =>
-  inStage(stage, [`Minuto 25: derrota a ${name} en cuanto aparezca.`], {
+  inStage(stage, [`Minute 25: defeat ${name} as soon as it appears.`], {
     minMinute: 25,
   });
 
@@ -36,7 +36,7 @@ export const spell = (word: string): Draft => ({
   menu: { action: "cast-spell", spell: word },
   needs: [SCROLLS],
   steps: [
-    `Abre los Pergaminos prohibidos de Morbane en el menú principal y escribe «${word}».`,
+    `Open the Forbidden Scrolls of Morbane in the main menu and type "${word}".`,
   ],
 });
 
@@ -47,6 +47,6 @@ export const adventure = (
   menu: { action: "play-adventure" },
   needs,
   steps: [
-    `Abre el menú Aventuras y completa «${name}» una vez. Tiene su propio progreso, aparte del de la partida normal.`,
+    `Open the Adventures menu and complete "${name}" once. It has its own progress, separate from the main game.`,
   ],
 });

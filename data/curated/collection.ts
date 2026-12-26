@@ -13,7 +13,7 @@ const anywhere = (step: string, rest: Omit<Draft, "steps"> = {}): Draft => ({
 });
 
 const light = (rest: Omit<Draft, "steps"> = {}): Draft =>
-  anywhere("Rompe fuentes de luz hasta que lo suelten y recógelo.", {
+  anywhere("Break light sources until they drop it, then pick it up.", {
     luck: "some",
     ...rest,
   });
@@ -35,13 +35,13 @@ export const COLLECTION: Readonly<Record<Catalog.EntityId, Draft>> = {
   "pickup:barrier": gunsDrop,
   "pickup:coin-bag": light(),
   "pickup:experience-gem": anywhere(
-    "Derrota a un enemigo y recoge la gema que suelta."
+    "Defeat an enemy and pick up the gem it drops."
   ),
   "pickup:floor-chicken": light(),
   "pickup:friendship-amulet": anywhere(
-    "Juega en cooperativo con otra persona. Desde el nivel 30 puede salir al subir de nivel: elígelo.",
+    "Play in co-op with another person. From level 30 it can show up when you level up: choose it.",
     {
-      gaps: ["El catálogo no modela el modo cooperativo, que es obligatorio."],
+      gaps: ["The catalog does not model co-op mode, which is required."],
       luck: "some",
       run: { minLevel: 30 },
     }
@@ -49,10 +49,10 @@ export const COLLECTION: Readonly<Record<Catalog.EntityId, Draft>> = {
   "pickup:gilded-clover": light({ run: { minLevel: 30 } }),
   "pickup:gold-coin": light(),
   "pickup:gold-finger": inStage("stage:astral-stair", [
-    "Recoge cualquiera de los cinco dedos dorados del mapa.",
+    "Pick up any of the five Gold Fingers on the map.",
   ]),
   "pickup:golden-egg": anywhere(
-    "Compra un huevo dorado al Mercader por 10.000 monedas.",
+    "Buy a Golden Egg from the Merchant for 10,000 coins.",
     { needs: [YELLOW_SIGN], run: { stages: ["stage:mad-forest"] } }
   ),
   "pickup:grenade": gunsDrop,
@@ -68,31 +68,31 @@ export const COLLECTION: Readonly<Record<Catalog.EntityId, Draft>> = {
   "pickup:rich-coin-bag": light(),
   "pickup:rosary": light(),
   "pickup:sorbetto": anywhere(
-    "Congela enemigos hasta que aparezca un sorbete y recógelo.",
+    "Freeze enemies until a Sorbetto appears, then pick it up.",
     { luck: "some", run: { arcanas: ["arcana:out-of-bounds"] } }
   ),
   "pickup:treasure-chest": anywhere(
-    "Derrota a un jefe, abre el cofre que suelta y recógelo."
+    "Defeat a boss, open the chest it drops and collect it."
   ),
   "pickup:vacuum": light(),
   "pickup:wall-chicken": castleDrop(),
   "relic:biggus-discus-map": inStage(
     "stage:biggus-discus",
-    ["Compra el mapa en el distrito comercial, junto al inicio de la fase."],
+    ["Buy the map in the shopping district, next to the start of the stage."],
     {},
-    { gaps: ["La fuente no da el precio."] }
+    { gaps: ["The source does not give the price."] }
   ),
   "relic:chaos-jet": inStage(
     "stage:biggus-discus",
     [
-      "Ve al sur del Muro de la Avaricia y derrota al dragón murciélago: suelta el azabache del caos.",
+      "Go south of the Wall of Greed and defeat the Bat Dragon: it drops the Chaos Jet.",
     ],
     {},
     { needs: [done("secret:ThorTrestteste")] }
   ),
   "relic:enemahs": inStage(
     "stage:the-lycaeum",
-    ["Reúne 180.000 monedas y compra Enemahs a Big Troubler."],
+    ["Collect 180,000 coins and buy Enemahs from Big Troubler."],
     {},
     { needs: [done("secret:IAmBlocked")] }
   ),

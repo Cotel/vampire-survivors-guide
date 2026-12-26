@@ -30,27 +30,27 @@ export const FLIERS: readonly Catalog.EntityId[] = [
 const gemini = (base: Catalog.EntityId, name: string): ItemRoute => ({
   arcanas: ["arcana:gemini"],
   holding: base,
-  steps: [`Con el arcano Géminis activo, ${name} aparece junto a su pareja.`],
+  steps: [
+    `With the Gemini arcana active, ${name} appears next to its counterpart.`,
+  ],
 });
 
 const exotic = (name: string): ItemRoute => ({
   holding: "passive:amimic",
   steps: [
-    `Sube el Amimic al nivel 3: desde entonces ${name} puede salir al subir de nivel.`,
+    `Level the Amimic up to level 3: from then on, ${name} can show up when you level up.`,
   ],
 });
 
 const overhealing = (name: string): ItemRoute => ({
   characters: ["character:spiritoso"],
-  steps: [
-    `Cúrate 64 puntos por encima de tu salud máxima para recibir ${name}.`,
-  ],
+  steps: [`Heal 64 points above your Max Health to receive ${name}.`],
 });
 
 const tuna = (name: string, evolutions: number): ItemRoute => ({
   holding: "weapon:penshin-fatcha",
   steps: [
-    `Evoluciona Penshin Fatcha y elige siempre la forma nueva: la número ${evolutions + 1} es ${name}. Cada forma evoluciona al nivel 6, sin pasivo. Las formas ya abiertas se conservan entre partidas.`,
+    `Evolve Penshin Fatcha and always choose the new form: number ${evolutions + 1} is ${name}. Each form evolves at level 6, with no passive item. Unlocked forms carry over between runs.`,
   ],
 });
 
@@ -65,33 +65,33 @@ export const ITEM_ROUTES: Readonly<Record<Catalog.EntityId, ItemRoute>> = {
   "weapon:arma-dio": {
     stages: ["stage:laborratory"],
     steps: [
-      "Avanza hacia el norte por las salas y golpea las palancas hasta que aparezca un Arma Dio. Recógelo.",
+      "Go north through the rooms and hit the levers until an Arma Dio appears. Pick it up.",
     ],
   },
   "weapon:gale-force": bossSpell(
-    "Derrota a Zephyr en el centro de la Torre del Reloj: suelta Gale Force.",
+    "Defeat Zephyr in the center of the Clock Tower: it drops Gale Force.",
     "relic:capra-gate"
   ),
   "weapon:hex": bossSpell(
-    "Derrota a la Momia cerca de la salida este del Laberinto: suelta Hex.",
+    "Defeat the Mummy near the east exit of the Maze: it drops Hex.",
     "relic:serpent-gate"
   ),
   "weapon:ice-fang": bossSpell(
-    "Derrota a Brachyura en la zona de la escalera: suelta Ice Fang."
+    "Defeat Brachyura in the stairway area: it drops Ice Fang."
   ),
   "weapon:keremet-bubbles": bossSpell(
-    "En el noroeste del castillo, activa la runa de Keremet y derrótalo: suelta Keremet Bubbles."
+    "In the northwest of the castle, activate Keremet's rune and defeat it: it drops Keremet Bubbles."
   ),
   "weapon:refectio": bossSpell(
-    "Derrota a Jiang Shi en lo alto de la Catedral, junto a la Torre del Reloj: suelta Refectio.",
+    "Defeat Jiang Shi at the top of the Cathedral, next to the Clock Tower: it drops Refectio.",
     "relic:beast-gate"
   ),
   "weapon:rock-riot": bossSpell(
-    "Derrota a Behemoth al norte de la zona inicial: suelta Rock Riot."
+    "Defeat Behemoth north of the starting area: it drops Rock Riot."
   ),
   "passive:amimic": {
     stages: ["stage:biggus-discus"],
-    steps: ["Derrota a Chest'Ello para que suelte el Amimic y recógelo."],
+    steps: ["Defeat Chest'Ello so that it drops the Amimic, then pick it up."],
   },
   "passive:amimic-apollo": exotic("Amimic Apollo"),
   "passive:amimic-hephaestus": exotic("Amimic Hephaestus"),
@@ -100,26 +100,26 @@ export const ITEM_ROUTES: Readonly<Record<Catalog.EntityId, ItemRoute>> = {
   "weapon:chaos-rune": {
     needs: ["relic:forbidden-scrolls-of-morbane"],
     steps: [
-      "Antes de empezar, lanza el hechizo «guinigigi» en los Pergaminos prohibidos: desbloquea Chaos Rune.",
+      'Before you start, cast the spell "guinigigi" in the Forbidden Scrolls: it unlocks Chaos Rune.',
     ],
   },
   "weapon:descent-into-misery": {
     stages: ["stage:red-moon-manor"],
-    steps: ["Recoge Descent Into Misery del suelo del mapa."],
+    steps: ["Pick up Descent Into Misery from the floor of the map."],
   },
   "weapon:emerald-rapture": {
     characters: FLIERS,
     stages: ["stage:emerald-diorama"],
     steps: [
-      "Vuela hasta el Psychic Ogre, el jefe de The Junction, y derrótalo: suelta esta arma.",
+      "Fly to the Psychic Ogre, the boss of The Junction, and defeat it: it drops this weapon.",
     ],
   },
   "weapon:lifesign-scan": {
     stages: ["stage:polus-replica"],
-    steps: ["Recoge el Escáner médico del suelo del mapa."],
+    steps: ["Pick up the Lifesign Scan from the floor of the map."],
   },
-  "weapon:lunarbight": overhealing("la Bahía lunar"),
-  "weapon:lunarsight": overhealing("la Visión lunar"),
+  "weapon:lunarbight": overhealing("the LunarBight"),
+  "weapon:lunarsight": overhealing("the LunarSight"),
   "weapon:cygnus": gemini("weapon:peachone", "Cygnus"),
   "weapon:flock-destroyer": gemini("weapon:gatti-amari", "Flock Destroyer"),
   "weapon:horse-cartridge": gemini("weapon:ammo-appalate", "Horse Cartridge"),
@@ -150,7 +150,7 @@ export const ITEM_ROUTES: Readonly<Record<Catalog.EntityId, ItemRoute>> = {
   "weapon:speculo-rock-riot": gemini("weapon:rock-riot", "Speculo Rock Riot"),
   "weapon:penshin-fatcha": {
     stages: ["stage:the-lycaeum"],
-    steps: ["Recoge Penshin Fatcha del suelo del mapa."],
+    steps: ["Pick up Penshin Fatcha from the floor of the map."],
   },
   "weapon:tonnado": tuna("Tonnado", 1),
   "weapon:tonne": tuna("Tonne", 4),

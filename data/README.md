@@ -21,7 +21,7 @@ Las descargas quedan en `data/.cache`, fuera de git. `sources.lock.json` fija la
 | vampire.survivors.wiki | Entidades, recetas, recompensas, secretos y Colección |
 | Hoja de Bioness, 1 de julio de 2025 | Builds y valoraciones |
 
-De la wiki solo se guardan datos, con la revisión de la que salen. Los pasos están escritos aquí, en español.
+De la wiki solo se guardan datos, con la revisión de la que salen. Los pasos están escritos aquí. Todo el texto del catálogo está en inglés, como el juego.
 
 ## Carpetas
 

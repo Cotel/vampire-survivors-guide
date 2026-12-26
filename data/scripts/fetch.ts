@@ -21,7 +21,7 @@ import { unzipText } from "./lib/Zip.ts";
 
 const AGENT = "Mozilla/5.0 (compatible; catalog-fetch/1.0)";
 const WIKI_API = "https://vampire.survivors.wiki/api.php";
-const STEAM = "https://steamcommunity.com/achievements/1794680/?l=";
+const STEAM = "https://steamcommunity.com/achievements/1794680/?l=english";
 const BIONESS =
   "https://docs.google.com/spreadsheets/d/1GBF7kuzq9PDLiHbXDSHfSLM6xqDqqMYYjBCsRCZcF-A/export?format=xlsx";
 const TOKENS = [
@@ -217,15 +217,14 @@ const steamGroups = (html: string) => {
     .replaceAll(String.raw`\\`, "\\");
 };
 
-const steam = (language: string) =>
-  pipe(
-    request(STEAM + language),
-    Effect.flatMap((body) =>
-      Schema.decodeEffect(Schema.fromJsonString(SteamFile))(
-        steamGroups(body.toString("utf-8"))
-      )
+const steam = pipe(
+  request(STEAM),
+  Effect.flatMap((body) =>
+    Schema.decodeEffect(Schema.fromJsonString(SteamFile))(
+      steamGroups(body.toString("utf-8"))
     )
-  );
+  )
+);
 
 const unescapeXml = (text: string) =>
   text
@@ -347,11 +346,10 @@ const program = Effect.gen(function* () {
       );
 
   // Each source is a different server, so they are asked at the same time.
-  const [pages, english, spanish, sheet, scripts] = yield* Effect.all(
+  const [pages, english, sheet, scripts] = yield* Effect.all(
     [
       wantedPages,
-      steam("english"),
-      steam("spanish"),
+      steam,
       request(BIONESS),
       Effect.forEach(TOKENS, (url) => request(url)),
     ],
@@ -364,7 +362,6 @@ const program = Effect.gen(function* () {
   );
   yield* save(`${CACHE_DIR}wiki.json`, WikiFile, pages);
   yield* save(`${CACHE_DIR}steam.en.json`, SteamFile, english);
-  yield* save(`${CACHE_DIR}steam.es.json`, SteamFile, spanish);
   yield* save(`${CACHE_DIR}bioness.json`, BionessFile, bioness(sheet));
   yield* save(`${CACHE_DIR}tokens.json`, TokensFile, names);
 

@@ -40,7 +40,7 @@ const morph = (
     result,
     base,
     [relic],
-    `Solo ocurre jugando con ${character}, al llegar al nivel 80.`
+    `Only happens when playing as ${character}, on reaching level 80.`
   );
 
 export const RECIPES: readonly Catalog.Recipe[] = [
@@ -50,7 +50,7 @@ export const RECIPES: readonly Catalog.Recipe[] = [
     "weapon:alucard-shield",
     "weapon:alucard-swords",
     [],
-    "Lleva al menos seis armas evolucionadas, incluidas las Alucard Swords, y seis pasivos al máximo."
+    "Carry at least six evolved weapons, including Alucard Swords, and six maxed passive items."
   ),
   recipe(
     "evolution",
@@ -83,7 +83,7 @@ export const RECIPES: readonly Catalog.Recipe[] = [
     "weapon:rings-of-calamity",
     "weapon:spirit-rings",
     [],
-    "Lleva cinco pasivos cualesquiera al nivel máximo."
+    "Carry any five passive items at max level."
   ),
   recipe(
     "evolution",
@@ -91,7 +91,7 @@ export const RECIPES: readonly Catalog.Recipe[] = [
     "weapon:miracle-of-multiplication",
     "weapon:penshin-fatcha",
     [],
-    "Evoluciona Penshin Fatcha seis o más veces en la misma partida y elígelo en la siguiente."
+    "Evolve Penshin Fatcha six or more times in a single run and choose it in the next one."
   ),
   recipe(
     "gift",

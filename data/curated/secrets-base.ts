@@ -7,7 +7,7 @@ export const BASE_SECRETS: Readonly<Record<string, Draft>> = {
   BeAGoodBoy: inStage(
     "stage:il-molise",
     [
-      "Riega las plantas con Celestial Dusting hasta curarlas 100.000 puntos en total. Este arma no hace daño: las cura.",
+      "Water the plants with Celestial Dusting until you heal them for 100,000 points in total. This weapon deals no damage to them: it heals them.",
     ],
     {
       characters: ["character:osole-meeo"],
@@ -17,28 +17,28 @@ export const BASE_SECRETS: Readonly<Record<string, Draft>> = {
   BossRashBoss: inStage(
     "stage:boss-rash",
     [
-      "No elijas más armas: termina con la inicial.",
-      "Minuto 15: derrota a Gyorunton.",
+      "Do not choose more weapons: finish with the starting one.",
+      "Minute 15: defeat Gyorunton.",
     ],
     { maxWeapons: 1, minMinute: 15 }
   ),
   BreakSpaceBounds: inStage(
     "stage:space-54",
     [
-      "Antes del minuto 11, entra en el pilar con una pummarola que late, justo al sureste del inicio.",
+      "Before minute 11, enter the pillar with a beating Pummarola, just southeast of the start.",
     ],
     {},
     { needs: [usable("character:space-dude")] }
   ),
   BringMeBackThere: inStage("stage:gallo-tower", [
-    "Baja unas 43 casillas hacia el sur del inicio y derrota a Leda.",
+    "Go down about 43 tiles south of the start and defeat Leda.",
   ]),
   CastThiefSpell: spell("x-x1viiq"),
   CheeseAccident: inStage(
     "stage:dairy-plant",
     [
-      "Busca el queso, que en el mapa sale como un pollo en el suelo, y recógelo.",
-      "Derrota a los siete hombres lobo que aparecen.",
+      "Find the cheese, which shows on the map as a Floor Chicken, and pick it up.",
+      "Defeat the seven werewolves that appear.",
     ],
     {},
     { needs: [YELLOW_SIGN] }
@@ -46,8 +46,8 @@ export const BASE_SECRETS: Readonly<Record<string, Draft>> = {
   EdgeOfTheWorld: inStage(
     "stage:green-acres",
     [
-      "Ve al suroeste, unas 10 pantallas, hasta que aparezcan murciélagos dorados.",
-      "Derrota a 128 murciélagos dorados.",
+      "Go southwest, about 10 screens, until golden bats appear.",
+      "Defeat 128 golden bats.",
     ],
     { modes: ["hyper", "hurry"] },
     { needs: [YELLOW_SIGN] }
@@ -55,7 +55,7 @@ export const BASE_SECRETS: Readonly<Record<string, Draft>> = {
   GetRingOfRings: inStage(
     "stage:bat-country",
     [
-      "Ve al noreste del inicio y recoge los nueve anillos dorados. Solo están si ya cogiste la apoplejía y la malaquita del caos en partidas anteriores.",
+      "Go northeast from the start and pick up the nine gold rings. They are only there if you already took the Apoplexy and the Chaos Malachite in earlier runs.",
     ],
     {},
     {
@@ -63,13 +63,13 @@ export const BASE_SECRETS: Readonly<Record<string, Draft>> = {
     }
   ),
   HearTheThunder: inStage("stage:tiny-bridge", [
-    "Avanza unas 20 casillas a la derecha y derrota a Scorej-Oni.",
+    "Go about 20 tiles to the right and defeat Scorej-Oni.",
   ]),
   IAmBlocked: inStage(
     "stage:il-molise",
     [
-      "Derrota al dragón murciélago de Il Molise. Hacen falta dos distintos: el otro es el del Bosque demente.",
-      "Vuelve después al Lycaeum: Big Troubler ya vende Enemahs por 180.000 monedas.",
+      "Defeat the Bat Dragon in Il Molise. You need two different ones: the other is in Mad Forest.",
+      "Then return to The Lycaeum: Big Troubler now sells Enemahs for 180,000 coins.",
     ],
     {},
     {
@@ -86,49 +86,47 @@ export const BASE_SECRETS: Readonly<Record<string, Draft>> = {
       minMinute: 30,
     },
     steps: [
-      "Minuto 30: aparece la Muerte. Crimson Shroud limita cada golpe a 10 de daño e Infinite Corridor le va quitando la mitad de la vida. Aguanta a su lado hasta que caiga.",
+      "Minute 30: the Reaper appears. Crimson Shroud caps each hit at 10 damage and Infinite Corridor keeps halving its health. Hold on next to it until it falls.",
     ],
   },
   KissMe: inStage(
     "stage:mad-forest",
     [
-      "Recoge del suelo la calavera y la pummarola.",
-      "Sigue el rastro de tartas hacia la izquierda y derrota a Boon Marrabbio.",
+      "Pick up the skull and the Pummarola from the floor.",
+      "Follow the trail of pies to the left and defeat Boon Marrabbio.",
     ],
     {},
     { needs: [YELLOW_SIGN] }
   ),
   LostInTheMaize: inStage(
     "stage:the-coop",
-    [
-      "Ve al extremo izquierdo, hasta el círculo de maíz, y entra con Ebony Wings.",
-    ],
+    ["Go to the far left, to the corn circle, and enter it with Ebony Wings."],
     { items: [{ item: "weapon:ebony-wings", level: 1 }] }
   ),
   MaFaiPianooo: inStage(
     "stage:inlaid-library",
     [
-      "Ve al extremo derecho, más allá del anillo dorado, y derrota a la Trickster.",
-      "Toca en el piano estas teclas, en orden: re, la, la sostenido, sol, do sostenido.",
-      "Entra en la zona oscura y derrota a Avatar Infernas.",
+      "Go to the far right, past the Gold Ring, and defeat The Trickster.",
+      "Play these keys on the piano, in order: D, A, A sharp, G, C sharp.",
+      "Enter the dark area and defeat Avatar Infernas.",
     ],
     { modes: ["inverse"] },
     { needs: [usable("weapon:greatest-jubilee")] }
   ),
   Master16: inStage("stage:moongolow", [
-    "Recoge los 16 pasivos del suelo y súbelos todos al máximo.",
-    "Sal de la partida desde el menú. No vale morir.",
+    "Pick up the 16 passive items from the floor and level all of them up to the maximum.",
+    "Quit the run from the menu. Dying does not count.",
   ]),
   PrincessShadow: inStage("stage:astral-stair", [
-    "Cruza 46 puertas. La cuenta se guarda entre partidas.",
-    "Abre el ataúd que aparece.",
+    "Go through 46 doors. The count carries over between runs.",
+    "Open the coffin that appears.",
   ]),
   PureHeart: inStage(
     "stage:cappella-magna",
     [
-      "Usa un personaje sin huevos dorados.",
-      "Lleva Peachone y Ebony Wings sin unirlas.",
-      "Ve al norte, más allá de la corona y del tirajisú, cómete la nduja del balcón y acércate a Cosmo.",
+      "Use a character without Golden Eggs.",
+      "Carry Peachone and Ebony Wings without uniting them.",
+      "Go north, past the Crown and the Tirajisú, eat the Nduja on the balcony and approach Cosmo.",
     ],
     {
       items: [
@@ -139,27 +137,27 @@ export const BASE_SECRETS: Readonly<Record<string, Draft>> = {
     { needs: [YELLOW_SIGN, usable("character:ziassunta-belpaese")] }
   ),
   SlumsFlowers: inStage("stage:the-bone-zone", [
-    "Ve al norte, un poco más allá del anillo plateado, y quédate 10 segundos dentro del círculo de flores.",
+    "Go north, a little past the Silver Ring, and stay inside the flower circle for 10 seconds.",
   ]),
   SpamSpamSpam: {
     needs: [usable("character:exdash-exiviiq"), usable("character:toastie")],
     run: {},
     steps: [
-      "En el menú principal, escribe «spam» y pulsa Intro. Tienes 30 segundos para los dos pasos siguientes.",
-      "En la selección de personaje, escribe «spam» y pulsa Intro.",
-      "En la selección de fase, escribe «spam» y pulsa Intro.",
-      "Ya en la partida, después de elegir arcano, escribe «humbug» y pulsa Intro. Sal de la partida.",
+      'In the main menu, type "spam" and press Enter. You have 30 seconds for the next two steps.',
+      'On the character selection screen, type "spam" and press Enter.',
+      'On the stage selection screen, type "spam" and press Enter.',
+      'Once in the run, after choosing an arcana, type "humbug" and press Enter. Quit the run.',
     ],
   },
   ThorTrestteste: inStage("stage:biggus-discus", [
-    "Derrota a Sir Tristevere en la arena de combate.",
-    "Gana la carrera de Cicova, junto a la fuente de la suerte. Tienes 45 segundos.",
-    "Abre el ataúd.",
+    "Defeat Sir Tristevere in the Battle Area.",
+    "Win Cicova's race, next to the fountain of luck. You have 45 seconds.",
+    "Open the coffin.",
   ]),
   UnderTheCoffin: inStage(
     "stage:mad-forest",
     [
-      "Vuelve a abrir el ataúd de la fase. Antes tienes que haber abierto los cinco de las fases normales.",
+      "Open the coffin of the stage again. You must have opened the five coffins of the normal stages first.",
     ],
     {},
     {
@@ -175,8 +173,8 @@ export const BASE_SECRETS: Readonly<Record<string, Draft>> = {
   UppercutReaper: inStage(
     "stage:inlaid-library",
     [
-      "Ve al extremo derecho, más allá del anillo dorado, y golpea a la Trickster con algo que mate al instante, por ejemplo un rosario. No morirá, pero cuenta igual.",
-      "Toastie asoma medio segundo abajo a la derecha: pulsa a la vez flecha abajo e Intro. La tecla S no vale.",
+      "Go to the far right, past the Gold Ring, and hit The Trickster with something that kills instantly, such as a Rosary. It will not die, but it still counts.",
+      "Toastie peeks out at the bottom right for half a second: press the down arrow and Enter at the same time. The S key does not work.",
     ],
     { modes: ["inverse"] },
     {
@@ -189,19 +187,19 @@ export const BASE_SECRETS: Readonly<Record<string, Draft>> = {
     }
   ),
   WanderingColossus: inStage("stage:mazerella", [
-    "Ve justo al norte y busca al coloso número 17.",
-    "Bájale la vida al 90 %, sin pasar del 75 %, y deja de atacarlo.",
-    "Síguelo hasta que cruce el borde sur del mapa.",
+    "Go directly north and find Colossus number 17.",
+    "Bring its health down to 90%, never below 75%, and stop attacking it.",
+    "Follow it until it crosses the south edge of the map.",
   ]),
   WestwoodsPreorder: inStage(
     "stage:westwoods",
-    ["Reúne 49.999 monedas y compra «Preorder Me!» a Giocare."],
+    ['Collect 49,999 coins and buy "Preorder Me!" from Giocare.'],
     {},
     {
       needs: [usable("relic:masquerade"), usable("character:chula-reh")],
     }
   ),
   WinCarloCart: inStage("stage:carlo-cart", [
-    "Avanza hacia la izquierda, contra el movimiento de la fase, hasta el ataúd rodeado por seis Tri-Anchors, y ábrelo.",
+    "Go left, against the movement of the stage, to the coffin surrounded by six Tri-Anchors, and open it.",
   ]),
 };
