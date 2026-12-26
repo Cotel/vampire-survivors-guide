@@ -45,7 +45,10 @@ const countersIn = (
 
   return {
     counters: {
-      ...(kills && { defeated: Number.sumAll(Record.values(kills)) }),
+      ...(kills && {
+        defeated: Number.sumAll(Record.values(kills)),
+        defeatedBy: kills,
+      }),
       found: found ?? {},
     },
   };

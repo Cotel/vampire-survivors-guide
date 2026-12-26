@@ -36,9 +36,9 @@ Los tipos están en `src/contracts/progress.ts` (`import { Progress } from "#con
 
 ### Contadores totales
 
-`progress.counters` trae los totales del último guardado importado: `defeated` (enemigos, suma de `KillCount`) y `found` (objetos por `gameId`, de `PickupCount`). Steam no los da. Ausente significa «no se sabe», no cero. Deshacer la importación devuelve los anteriores.
+`progress.counters` trae los totales del último guardado importado: `defeated` (enemigos, suma de `KillCount`), `defeatedBy` (por enemigo, solo los que nombra algún `Binding.counts`) y `found` (objetos por `gameId`, de `PickupCount`). Steam no los da. Ausente significa «no se sabe», no cero. Deshacer la importación devuelve los anteriores.
 
-`remainingOf(progress.counters, catalog)` da el `remaining` de `PlanRequest`. Solo incluye los objetivos cuya única condición es el acumulado y cuyo contador se puede enlazar. Las partidas jugadas después del guardado no cuentan, así que puede sobrar, nunca faltar.
+`remainingOf(progress.counters, catalog)` da el `remaining` de `PlanRequest`. Solo incluye los objetivos cuyo contador se puede enlazar. `minMinute` no estorba. `stages` solo se acepta si el catálogo enlaza el objetivo con `Binding.counts`, que afirma que cuenta lo conseguido en cualquier sitio. Con cualquier otra condición, como un personaje, el objetivo se queda fuera. Las partidas jugadas después del guardado no cuentan, así que puede sobrar, nunca faltar.
 
 Las claves salen de la [página SaveData del wiki](https://vampire.survivors.wiki/w/SaveData) y de un [editor de guardados](https://github.com/benediktwerner/vampire-survivors-save-editor/blob/master/index.html). Falta probarlas con un guardado real.
 
