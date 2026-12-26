@@ -27,6 +27,7 @@ Cada carpeta se importa desde fuera por su `index.ts` y su alias: `import { Cata
 - `pnpm check`: formato, lint, tipos, pruebas y reglas de Traits en paralelo.
 - `pnpm test:e2e`: navegador, en escritorio y móvil.
 - `pnpm test:cloudflare`: la web y el servidor juntos en el motor de Cloudflare, en este equipo y sin cuenta. Tarda más de un minuto. Ejecútala si tocas `src/server`, `src/domain` o `alchemy.run.ts`.
+- `pnpm test:restart`: el progreso sigue ahí después de parar y volver a arrancar el servidor. Ejecútala en los mismos casos, pero nunca a la vez que la anterior.
 - `pnpm test:hook`: demuestra que el pre-commit bloquea infracciones conocidas.
 
 Nunca uses `--no-verify` ni `LEFTHOOK=0`. Si una regla está equivocada, se cambia en `oxlint.config.ts` con su motivo.
