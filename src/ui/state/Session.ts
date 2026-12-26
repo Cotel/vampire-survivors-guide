@@ -49,10 +49,15 @@ export interface Session {
   readonly phase: RunPhase;
   readonly maybeLocalGuide: Option.Option<LocalGuide>;
   readonly maybeFailure: Option.Option<string>;
+  /** Sent, and the server has not answered yet. */
+  readonly maybeEnding: Option.Option<Ending>;
+  /** The fact being saved: the profile takes a moment to show it. */
+  readonly maybeAnswering: Option.Option<string>;
 }
 
+export type Ending = "Finish" | "Discard";
 export type VetoKind = keyof Planner.Vetoes;
-export type RunAction = "Start" | "Save" | "Finish" | "Discard";
+export type RunAction = "Start" | "Save" | Ending;
 
 export type Message = Data.TaggedEnum<{
   ReceivedProgress: { readonly progress: Progress.Progress };
@@ -115,6 +120,8 @@ const noVetoes: Planner.Vetoes = { characters: [], items: [], stages: [] };
 
 export const initial: Session = {
   lastRequestId: 0,
+  maybeAnswering: Option.none(),
+  maybeEnding: Option.none(),
   maybeFailure: Option.none(),
   maybeLocalGuide: Option.none(),
   maybePlan: Option.none(),
@@ -156,11 +163,12 @@ const planRequest = (
   vetoes: session.vetoes,
 });
 
+/** With a run in progress it still tells the progress and what blocks each goal. */
 const recalculate = (session: Session): Update =>
   Option.match(session.maybeProgress, {
     onNone: (): Update => [session, []],
     onSome: (progress): Update => {
-      if (progress.setup === null || Option.isSome(activeRun(session))) {
+      if (progress.setup === null || RunPhase.$is("Adapting")(session.phase)) {
         return [session, []];
       }
 
@@ -203,15 +211,16 @@ const receiveProgress = (
     activeRun(session),
     ({ runId }) => runId !== savedRunId && Option.isNone(nextLocalGuide)
   );
+  const nothingNew = Option.exists(session.maybeProgress, (before) =>
+    sameFacts(before, progress)
+  );
   const nextSession: Session = {
     ...session,
+    maybeAnswering: nothingNew ? session.maybeAnswering : Option.none(),
     maybeLocalGuide: nextLocalGuide,
     maybeProgress: Option.some(progress),
     phase: runChanged ? RunPhase.Following() : session.phase,
   };
-  const nothingNew = Option.exists(session.maybeProgress, (before) =>
-    sameFacts(before, progress)
-  );
 
   return nothingNew ? [nextSession, []] : recalculate(nextSession);
 };
@@ -307,9 +316,14 @@ const receivePlan = (session: Session, plan: Planner.Plan): Update => {
 
   const { impossibleId } = session.phase;
 
-  return editGuide({ ...readySession, phase: RunPhase.Following() }, (guide) =>
-    Guide.adapt(guide, { impossibleId, plan })
+  const [nextSession, saving] = editGuide(
+    { ...readySession, phase: RunPhase.Following() },
+    (guide) => Guide.adapt(guide, { impossibleId, plan })
   );
+  // This plan only covers the rest of the run, and may have replaced a full one.
+  const [recalculated, calculating] = recalculate(nextSession);
+
+  return [recalculated, [...saving, ...calculating]];
 };
 
 const finishSave = (session: Session): Session => ({
@@ -330,7 +344,7 @@ export const update = (session: Session, message: Message): Update =>
         findings: Array.dedupe([...findings, entryId]),
       })),
     AnsweredQuestion: ({ factId, owned }): Update => [
-      session,
+      { ...session, maybeAnswering: Option.some(factId) },
       [
         Command.MarkEntries({
           entryIds: [factId],
@@ -351,7 +365,7 @@ export const update = (session: Session, message: Message): Update =>
         onSome: ({ runId }): Update =>
           RunPhase.$is("Closing")(session.phase)
             ? [
-                session,
+                { ...session, maybeEnding: Option.some("Finish") },
                 [
                   Command.FinishRun({
                     achieved: session.phase.achieved,
@@ -372,7 +386,10 @@ export const update = (session: Session, message: Message): Update =>
         ),
         {
           onNone: (): Update => [session, []],
-          onSome: (runId): Update => [session, [Command.DiscardRun({ runId })]],
+          onSome: (runId): Update => [
+            { ...session, maybeEnding: Option.some("Discard") },
+            [Command.DiscardRun({ runId })],
+          ],
         }
       ),
     DismissedFailure: (): Update => [
@@ -380,7 +397,11 @@ export const update = (session: Session, message: Message): Update =>
       [],
     ],
     FailedAnswer: ({ reason }): Update => [
-      { ...session, maybeFailure: Option.some(reason) },
+      {
+        ...session,
+        maybeAnswering: Option.none(),
+        maybeFailure: Option.some(reason),
+      },
       [],
     ],
     FailedPlan: ({ reason, requestId }): Update =>
@@ -478,6 +499,7 @@ const finishSucceededAction = (session: Session, action: RunAction): Update =>
     ? [finishSave(session), []]
     : recalculate({
         ...session,
+        maybeEnding: Option.none(),
         maybeLocalGuide: Option.none(),
         maybeProgress: Option.map(session.maybeProgress, (progress) => ({
           ...progress,
@@ -492,5 +514,7 @@ const finishFailedAction = (session: Session, action: RunAction): Session => {
     return { ...session, maybeLocalGuide: Option.none() };
   }
 
-  return isSaving(action) ? finishSave(session) : session;
+  return isSaving(action)
+    ? finishSave(session)
+    : { ...session, maybeEnding: Option.none() };
 };

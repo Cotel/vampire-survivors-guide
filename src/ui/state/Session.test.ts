@@ -239,6 +239,90 @@ describe("jugar la run", () => {
   });
 });
 
+describe("progreso con una run en curso", () => {
+  const withRun: Progress.Progress = {
+    ...progress,
+    activeRun: {
+      guide: Guide.start(run),
+      objectives: [],
+      runId,
+      startedAt: "2026-12-26T12:00:00Z",
+    },
+  };
+
+  it("se recalcula aunque la app se abra con la run ya empezada", () => {
+    const [, commands] = play([
+      Message.ReceivedProgress({ progress: withRun }),
+    ]);
+
+    expect(commands).toMatchObject([{ _tag: "CalculatePlan" }]);
+  });
+
+  it("no pisa la adaptación, y se recalcula al terminarla", () => {
+    const [adapting] = play(
+      [Message.ReportedImpossible({ id: "weapon:fire-wand", minute: 3 })],
+      playing
+    );
+    const [waiting, commands] = play(
+      [Message.ReceivedProgress({ progress: { ...withRun, revision: 2 } })],
+      adapting
+    );
+
+    expect(commands).toStrictEqual([]);
+
+    const [, nextCommands] = play(
+      [Message.ReceivedPlan({ plan, requestId: waiting.lastRequestId })],
+      waiting
+    );
+
+    expect(nextCommands).toMatchObject([
+      { _tag: "SaveGuide" },
+      { _tag: "CalculatePlan", requestId: waiting.lastRequestId + 1 },
+    ]);
+  });
+});
+
+describe("avisar de que se está guardando", () => {
+  const answered = Message.AnsweredQuestion({
+    factId: "weapon:cross",
+    owned: true,
+  });
+
+  it("dura hasta que el perfil trae la respuesta", () => {
+    const [saving] = play([received, answered]);
+    const [repeated] = play([received], saving);
+    const [saved] = play(
+      [Message.ReceivedProgress({ progress: { ...progress, revision: 2 } })],
+      saving
+    );
+
+    expect(saving.maybeAnswering).toStrictEqual(Option.some("weapon:cross"));
+    expect(repeated.maybeAnswering).toStrictEqual(Option.some("weapon:cross"));
+    expect(Option.isNone(saved.maybeAnswering)).toBeTruthy();
+  });
+
+  it("deja volver a intentarlo si falla", () => {
+    const [failedAnswer] = play([
+      received,
+      answered,
+      Message.FailedAnswer({ reason: "offline" }),
+    ]);
+    const [closing] = play(
+      [Message.OpenedClosing(), Message.ConfirmedResult()],
+      playing
+    );
+    const [failedClosing] = play(
+      [Message.FailedRunAction({ action: "Finish", reason: "offline", runId })],
+      closing
+    );
+
+    expect(Option.isNone(failedAnswer.maybeAnswering)).toBeTruthy();
+    expect(closing.maybeEnding).toStrictEqual(Option.some("Finish"));
+    expect(Option.isNone(failedClosing.maybeEnding)).toBeTruthy();
+    expect(failedClosing.phase).toMatchObject({ _tag: "Closing" });
+  });
+});
+
 describe("cerrar la run", () => {
   it("empieza sin marcar nada, aunque se marcara durante la partida", () => {
     const [session] = play(
