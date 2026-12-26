@@ -93,9 +93,11 @@ const importCommandAtom: Atom.Writable<unknown, Import.Command> =
         const client = yield* GuideApi.Client;
         const maybeProfileId = yield* get.result(accountAtom);
         const profileId = yield* Effect.fromOption(maybeProfileId);
+        // `get.set` does nothing once a newer command starts: its answer would be lost.
+        const { registry } = get;
         const dispatch = (message: Import.Message) =>
           Effect.sync(() => {
-            get.set(importAtom, message);
+            registry.set(importAtom, message);
           });
         const read = Effect.fnUntraced(function* (
           source: Progress.ImportSource,
