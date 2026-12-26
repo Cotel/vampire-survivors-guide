@@ -16,6 +16,13 @@ const preview: Progress.ImportPreview = {
   unmapped: [],
 };
 
+const observation: Progress.Observation = {
+  covered: ["achievement:arca", "secret:x", "character:arca"],
+  present: ["achievement:arca", "character:arca"],
+  source: "steam",
+  unmapped: [],
+};
+
 const play = (messages: readonly Import.Message[]) =>
   Array.reduce(
     messages,
@@ -29,7 +36,7 @@ const play = (messages: readonly Import.Message[]) =>
 
 const reviewing = [
   Message.RequestedImport({ source: "steam" }),
-  Message.ReceivedPreview({ expectedRevision: 3, preview }),
+  Message.ReceivedPreview({ expectedRevision: 3, observation, preview }),
 ];
 
 describe("importar", () => {
@@ -42,6 +49,7 @@ describe("importar", () => {
 
     expect(commands.at(-1)).toMatchObject({
       expectedRevision: 3,
+      present: observation.present,
       resolutions: [
         { entryId: "secret:x", keep: "mine" },
         { entryId: "character:arca", keep: "import" },
@@ -85,9 +93,19 @@ describe("importar", () => {
     const [state] = play([
       Message.RequestedImport({ source: "steam" }),
       Message.CancelledImport(),
-      Message.ReceivedPreview({ expectedRevision: 3, preview }),
+      Message.ReceivedPreview({ expectedRevision: 3, observation, preview }),
     ]);
 
     expect(state).toMatchObject({ _tag: "Idle" });
+  });
+
+  it("descarta los logros de Steam si ya se eligió leer el guardado", () => {
+    const [state] = play([
+      Message.RequestedImport({ source: "steam" }),
+      Message.RequestedImport({ source: "save" }),
+      Message.ReceivedPreview({ expectedRevision: 3, observation, preview }),
+    ]);
+
+    expect(state).toMatchObject({ _tag: "Reading", source: "save" });
   });
 });

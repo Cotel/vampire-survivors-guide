@@ -9,19 +9,19 @@ export type Import = Data.TaggedEnum<{
   Idle: Empty;
   Reading: { readonly source: Progress.ImportSource };
   Reviewing: {
-    readonly source: Progress.ImportSource;
+    readonly observation: Progress.Observation;
     readonly preview: Progress.ImportPreview;
     readonly expectedRevision: number;
     readonly accepted: readonly string[];
     readonly maybeFailure: Option.Option<string>;
   };
   Applying: {
-    readonly source: Progress.ImportSource;
+    readonly observation: Progress.Observation;
     readonly preview: Progress.ImportPreview;
     readonly expectedRevision: number;
     readonly accepted: readonly string[];
   };
-  Applied: { readonly added: number };
+  Applied: { readonly changed: number };
   Failed: { readonly source: Progress.ImportSource; readonly reason: string };
 }>;
 export const Import = Data.taggedEnum<Import>();
@@ -29,6 +29,7 @@ export const Import = Data.taggedEnum<Import>();
 export type Message = Data.TaggedEnum<{
   RequestedImport: { readonly source: Progress.ImportSource };
   ReceivedPreview: {
+    readonly observation: Progress.Observation;
     readonly preview: Progress.ImportPreview;
     readonly expectedRevision: number;
   };
@@ -46,6 +47,7 @@ export const Message = Data.taggedEnum<Message>();
 export type Command = Data.TaggedEnum<{
   Read: { readonly source: Progress.ImportSource };
   Apply: {
+    readonly present: Progress.Observation["present"];
     readonly source: Progress.ImportSource;
     readonly expectedRevision: number;
     readonly resolutions: readonly Progress.Resolution[];
@@ -83,14 +85,15 @@ export const update = (state: Import, message: Message): Update =>
             Import.Applying({
               accepted: state.accepted,
               expectedRevision: state.expectedRevision,
+              observation: state.observation,
               preview: state.preview,
-              source: state.source,
             }),
             [
               Command.Apply({
                 expectedRevision: state.expectedRevision,
+                present: state.observation.present,
                 resolutions: resolutions(state),
-                source: state.source,
+                source: state.observation.source,
               }),
             ],
           ]
@@ -102,8 +105,8 @@ export const update = (state: Import, message: Message): Update =>
               accepted: state.accepted,
               expectedRevision: state.expectedRevision,
               maybeFailure: Option.some(reason),
+              observation: state.observation,
               preview: state.preview,
-              source: state.source,
             }),
             [],
           ]
@@ -115,19 +118,19 @@ export const update = (state: Import, message: Message): Update =>
     FoundStaleRevision: (): Update =>
       Import.$is("Applying")(state)
         ? [
-            Import.Reading({ source: state.source }),
-            [Command.Read({ source: state.source })],
+            Import.Reading({ source: state.observation.source }),
+            [Command.Read({ source: state.observation.source })],
           ]
         : [state, []],
-    ReceivedPreview: ({ expectedRevision, preview }): Update =>
-      Import.$is("Reading")(state)
+    ReceivedPreview: ({ expectedRevision, observation, preview }): Update =>
+      Import.$is("Reading")(state) && state.source === observation.source
         ? [
             Import.Reviewing({
               accepted: [],
               expectedRevision,
               maybeFailure: Option.none(),
+              observation,
               preview,
-              source: state.source,
             }),
             [],
           ]
@@ -140,7 +143,7 @@ export const update = (state: Import, message: Message): Update =>
       Import.$is("Applying")(state)
         ? [
             Import.Applied({
-              added: state.preview.additions.length + state.accepted.length,
+              changed: state.preview.additions.length + state.accepted.length,
             }),
             [],
           ]
