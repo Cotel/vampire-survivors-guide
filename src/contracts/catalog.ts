@@ -359,6 +359,17 @@ export const Binding = Schema.Struct({
       id: Schema.String,
     })
   ),
+  /**
+   * The lifetime totals in SaveData that add up to this entry's `cumulative`.
+   * Only when they count towards it wherever they were earned: then its
+   * `stages` say where to go, not a condition. Leave out doubtful ids.
+   */
+  counts: Schema.optionalKey(
+    Schema.Struct({
+      list: Schema.Literals(["KillCount", "PickupCount"]),
+      ids: Schema.NonEmptyArray(Schema.String),
+    })
+  ),
 });
 export type Binding = typeof Binding.Type;
 
