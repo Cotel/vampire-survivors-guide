@@ -5,7 +5,7 @@ import { RunId } from "./ids.ts";
 
 const MAX_ENTRIES = 5000;
 const MAX_GUIDE_CHARACTERS = 64 * 1024;
-const MAX_COUNTED_PICKUPS = 500;
+const MAX_COUNTED = 500;
 
 export const EntryIds = Schema.Array(EntryId).check(
   Schema.isMaxLength(MAX_ENTRIES)
@@ -81,9 +81,15 @@ const Count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 export const Counters = Schema.Struct({
   /** Enemies defeated, of any kind. Absent = the save does not say. */
   defeated: Schema.optionalKey(Count),
+  /** Only the enemies some `Binding.counts` names, by the game's own id. */
+  defeatedBy: Schema.optionalKey(
+    Schema.Record(Schema.String, Count).check(
+      Schema.isMaxProperties(MAX_COUNTED)
+    )
+  ),
   /** Pickups found, by the game's own id (`Entity.gameId`). */
   found: Schema.Record(Schema.String, Count).check(
-    Schema.isMaxProperties(MAX_COUNTED_PICKUPS)
+    Schema.isMaxProperties(MAX_COUNTED)
   ),
 });
 export type Counters = typeof Counters.Type;
