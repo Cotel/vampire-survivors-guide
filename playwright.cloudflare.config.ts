@@ -33,7 +33,8 @@ export default defineConfig({
     gracefulShutdown: { signal: "SIGINT", timeout: 15_000 },
     reuseExistingServer: false,
     timeout: 180_000,
-    url: baseURL,
+    // The web answers before the server does: this is a 503 until both are up.
+    url: `${baseURL}/api/session`,
   },
   workers: 2,
 });
