@@ -74,6 +74,14 @@ export default defineConfig({
     ),
     ...traitExemptions,
     {
+      // The search is a hot loop over native arrays: plain TypeScript by design.
+      files: ["src/planner/**"],
+      rules: {
+        "effect/prefer-effect-array-helpers": "off",
+        "effecttsgo/prefer-effect-array": "off",
+      },
+    },
+    {
       // Playwright names its files .spec.ts.
       files: ["e2e/**"],
       plugins: ["vitest"],
@@ -96,6 +104,8 @@ export default defineConfig({
     "oxc/no-barrel-file": "off",
     // Effect.gen(function* () {}) has no name to give.
     "func-names": "off",
+    // Mistakes Effect's Array.map(items, f) for a native call with thisArg.
+    "unicorn/no-array-method-this-argument": "off",
     // Domain keeps a command with its events and rejections in one file.
     "max-classes-per-file": "off",
     // A schema and its type share a name; the compiler reports real clashes.

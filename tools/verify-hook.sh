@@ -5,7 +5,7 @@ set -euo pipefail
 
 root=$(git rev-parse --show-toplevel)
 sandbox=$(mktemp -d)
-trap 'git -C "$root" worktree remove --force "$sandbox/repo" >/dev/null 2>&1 || true; rm -rf "$sandbox"' EXIT
+trap 'cd "$root"; git -C "$root" worktree remove --force "$sandbox/repo" >/dev/null 2>&1 || true; rm -rf "$sandbox"' EXIT
 
 git -C "$root" worktree add --quiet --detach "$sandbox/repo" HEAD
 ln -s "$root/node_modules" "$sandbox/repo/node_modules"
