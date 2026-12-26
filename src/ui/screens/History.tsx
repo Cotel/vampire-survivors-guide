@@ -60,7 +60,7 @@ export const History = ({
     Array.isReadonlyArrayNonEmpty(operations) && (
       <section aria-label="Latest changes" className="panel grey">
         <h2>Latest changes</h2>
-        {hasFailed && (
+        {hasFailed && sentId !== "" && (
           <p role="alert">
             {Option.match(AsyncResult.error(undoing), {
               onNone: () => "We couldn't undo it. Try again.",

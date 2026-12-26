@@ -43,11 +43,14 @@ export const startOverWhenSignedOut = <
 ): Effect.Effect<Success, Error, Requirements> =>
   Effect.tapError(effect, startOverIfSignedOut);
 
-export const signOutAtom = runtime.fn(
-  Effect.fn("Account.signOut")(function* () {
-    const client = yield* HttpClient.HttpClient;
-    const response = yield* client.del("/api/session");
-    yield* HttpClientResponse.filterStatusOk(response);
-    yield* startOver;
-  })
+/** Kept alive: leaving the screen must not leave the player signed in. */
+export const signOutAtom = Atom.keepAlive(
+  runtime.fn(
+    Effect.fn("Account.signOut")(function* () {
+      const client = yield* HttpClient.HttpClient;
+      const response = yield* client.del("/api/session");
+      yield* HttpClientResponse.filterStatusOk(response);
+      yield* startOver;
+    })
+  )
 );
