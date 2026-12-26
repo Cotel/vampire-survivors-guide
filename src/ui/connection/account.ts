@@ -4,14 +4,13 @@ import { Atom } from "effect/reactivity";
 
 import { Ids } from "#contracts";
 
-import { runtime } from "./client.ts";
+import { getPatiently, runtime } from "./client.ts";
 import type * as Failure from "./Failure.ts";
 
 const Account = Schema.Struct({ profileId: Ids.ProfileId });
 
-const readAccount = Effect.gen(function* () {
-  const client = yield* HttpClient.HttpClient;
-  const response = yield* client.get("/api/session");
+const readAccount = Effect.fnUntraced(function* (get: Atom.AtomContext) {
+  const response = yield* getPatiently(get, "/api/session");
 
   if (response.status === 401) {
     return Option.none<Ids.ProfileId>();

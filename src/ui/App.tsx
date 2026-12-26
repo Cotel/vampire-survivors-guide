@@ -9,6 +9,7 @@ import {
   catalogAtom,
   configureProfileAtom,
   importAtom,
+  isWaitingAtom,
   liveProgressAtom,
   saveFileAtom,
   sessionAtom,
@@ -274,9 +275,40 @@ const NextRun = ({ catalog }: { readonly catalog: Catalog.Catalog }) => {
   return <PlanView catalog={catalog} plan={maybePlan.value} />;
 };
 
+const Loading = ({ text }: { readonly text: string }) => {
+  const isWaiting = useAtomValue(isWaitingAtom);
+
+  return (
+    <output>
+      {isWaiting ? "No hemos podido conectar. Reintentando…" : text}
+    </output>
+  );
+};
+
+const Guide = () => {
+  const catalog = useAtomValue(catalogAtom);
+
+  if (AsyncResult.isSuccess(catalog)) {
+    return (
+      <>
+        <NextRun catalog={catalog.value} />
+        <ImportSave />
+      </>
+    );
+  }
+
+  return AsyncResult.isFailure(catalog) ? (
+    <p role="alert">
+      No hemos podido cargar la guía. Recarga la página para intentarlo otra
+      vez.
+    </p>
+  ) : (
+    <Loading text="Cargando la guía…" />
+  );
+};
+
 const SignedIn = () => {
   useAtomMount(liveProgressAtom);
-  const catalog = useAtomValue(catalogAtom);
   const signOut = useAtomSet(signOutAtom);
 
   return (
@@ -289,14 +321,7 @@ const SignedIn = () => {
       >
         Salir
       </button>
-      {AsyncResult.isSuccess(catalog) ? (
-        <>
-          <NextRun catalog={catalog.value} />
-          <ImportSave />
-        </>
-      ) : (
-        <p>Cargando la guía…</p>
-      )}
+      <Guide />
     </>
   );
 };
@@ -306,7 +331,7 @@ const Content = () => {
 
   return AsyncResult.match(account, {
     onFailure: () => <p>No hemos podido conectar.</p>,
-    onInitial: () => <p>Cargando…</p>,
+    onInitial: () => <Loading text="Cargando…" />,
     onSuccess: ({ value }) =>
       Option.isSome(value) ? (
         <SignedIn />
