@@ -178,11 +178,34 @@ describe("un perfil nuevo", () => {
 });
 
 describe("una fase completada con cada personaje", () => {
-  it("Maria avanza en la run, pero no se promete", () => {
-    const id = "achievement:TP_Maria_unlock";
-    const { run } = planFor(["castlevania"], allBut(["castlevania"], [id]));
+  const MARIA = "achievement:TP_Maria_unlock";
+  const base = allBut(["castlevania"], [MARIA]);
 
-    expect(run).toMatchObject({ goals: [{ id }], kind: "progress" });
+  it("sin historial, Maria se queda en un paso y se pregunta por él", () => {
+    const { next, question, run } = planFor(["castlevania"], base);
+
+    expect(next).toBe("question");
+    expect(run?.kind).toBe("progress");
+    expect(Array.map(run?.goals ?? [], ({ id }) => id)).toStrictEqual([
+      question?.fact,
+    ]);
+  });
+
+  it.each([
+    ["completed:shanoa", "character:juste-belmont"],
+    ["completed:juste-belmont", "character:shanoa"],
+  ])("con %s, la promete con %s", (step, character) => {
+    const { next, run } = planFor(["castlevania"], {
+      ...base,
+      [step]: { status: "confirmed" },
+    });
+
+    expect(next).toBe("run");
+    expect(run).toMatchObject({
+      character,
+      goals: [{ id: MARIA }],
+      kind: "complete",
+    });
   });
 });
 
