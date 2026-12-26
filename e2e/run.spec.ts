@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import type { Page, WebSocketRoute } from "@playwright/test";
 
+import { catalog, confirmAllBut } from "./profile.ts";
+
 /** One profile per test and device: the local server keeps them all in memory. */
 const signIn = async (page: Page, profile: string) => {
   await page.goto(`/api/test-session?profileId=${profile}`);
@@ -17,7 +19,7 @@ test("un perfil nuevo recibe su próxima run", async ({ page }, { project }) => 
 
   const run = page.getByRole("region", { name: "Próxima run" });
 
-  await expect(run.getByRole("heading")).toBeVisible();
+  await expect(run.getByRole("heading", { level: 2 })).toBeVisible();
 
   await expect(run.getByRole("listitem").first()).toBeVisible();
 });
@@ -107,4 +109,25 @@ test("lo que falta según el guardado llega al motor", async ({ page }, {
       },
       type: "plan",
     });
+});
+
+test("avisa de lo que no está confirmado y dice qué falta por saber", async ({
+  page,
+}, { project }) => {
+  const goal = "achievement:Defeat5000Enemies";
+  const gap = catalog.objectives.find(({ id }) => id === goal)?.verification
+    .gaps[0];
+  await signIn(page, profileFor(6, project.name));
+  await confirmAllBut(page, goal);
+  await page.getByRole("button", { name: "Solo tengo el juego base" }).click();
+
+  const run = page.getByRole("region", { name: "Próxima run" });
+
+  await expect(run.getByRole("note")).toContainText("algo sin confirmar");
+  await expect(run.getByText(`Sin confirmar: ${gap}`)).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: "Pendientes con algo sin confirmar (1)" })
+      .getByRole("listitem")
+  ).toHaveCount(1);
 });
