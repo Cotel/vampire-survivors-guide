@@ -2,6 +2,10 @@ import type { Catalog } from "#contracts";
 
 /** A route before its requirements and preparation steps are worked out. */
 export interface Draft {
+  /** Collection entries that must be recorded before; any run will do. */
+  readonly collected?: readonly Catalog.EntityId[];
+  /** Same, for a whole set that the wiki defines. */
+  readonly collectedSet?: "first-evolutions" | "first-version";
   readonly collects?: Catalog.EntityId;
   readonly gaps?: readonly string[];
   readonly luck?: Catalog.Objective["luck"];

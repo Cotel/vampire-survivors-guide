@@ -39,7 +39,41 @@ const tuna = (name: string, evolutions: number): ItemRoute => ({
   ],
 });
 
+/** Spells that a castle boss drops, so nobody has to start with them. */
+const bossSpell = (step: string, gate?: Catalog.EntityId): ItemRoute => ({
+  ...(gate !== undefined && { needs: [gate] }),
+  stages: ["stage:ode-to-castlevania"],
+  steps: [step],
+});
+
 export const ITEM_ROUTES: Readonly<Record<Catalog.EntityId, ItemRoute>> = {
+  "weapon:arma-dio": {
+    stages: ["stage:laborratory"],
+    steps: [
+      "Avanza hacia el norte por las salas y golpea las palancas hasta que aparezca un Arma Dio. Recógelo.",
+    ],
+  },
+  "weapon:gale-force": bossSpell(
+    "Derrota a Zephyr en el centro de la Torre del Reloj: suelta Gale Force.",
+    "relic:capra-gate"
+  ),
+  "weapon:hex": bossSpell(
+    "Derrota a la Momia cerca de la salida este del Laberinto: suelta Hex.",
+    "relic:serpent-gate"
+  ),
+  "weapon:ice-fang": bossSpell(
+    "Derrota a Brachyura en la zona de la escalera: suelta Ice Fang."
+  ),
+  "weapon:keremet-bubbles": bossSpell(
+    "En el noroeste del castillo, activa la runa de Keremet y derrótalo: suelta Keremet Bubbles."
+  ),
+  "weapon:refectio": bossSpell(
+    "Derrota a Jiang Shi en lo alto de la Catedral, junto a la Torre del Reloj: suelta Refectio.",
+    "relic:beast-gate"
+  ),
+  "weapon:rock-riot": bossSpell(
+    "Derrota a Behemoth al norte de la zona inicial: suelta Rock Riot."
+  ),
   "passive:amimic": {
     stages: ["stage:biggus-discus"],
     steps: ["Derrota a Chest'Ello para que suelte el Amimic y recógelo."],
