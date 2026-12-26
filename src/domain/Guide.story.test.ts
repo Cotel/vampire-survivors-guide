@@ -1,0 +1,555 @@
+import { Story } from "@alchemy.run/domain/Story";
+import { assert, describe, it } from "@effect/vitest";
+import { Array, Layer } from "effect";
+
+import type { Catalog, Progress as Contract } from "#contracts";
+
+import { CurrentActor } from "./CurrentActor.context.ts";
+import { Guide, GuideHandlers } from "./Guide.model.ts";
+import { AdaptRun, RunAdapted } from "./Profile/AdaptRun.command.ts";
+import {
+  ApplyImport,
+  ImportApplied,
+  StalePreview,
+} from "./Profile/ApplyImport.command.ts";
+import {
+  ConfigureProfile,
+  ProfileConfigured,
+} from "./Profile/ConfigureProfile.command.ts";
+import { DiscardRun, RunDiscarded } from "./Profile/DiscardRun.command.ts";
+import { FinishRun, RunFinished } from "./Profile/FinishRun.command.ts";
+import { EntriesMarked, MarkEntries } from "./Profile/MarkEntries.command.ts";
+import { NotOwner } from "./Profile/NotOwner.rejection.ts";
+import type { Change, StoredOperation } from "./Profile/Operation.ts";
+import { Profile } from "./Profile/Profile.aggregate.ts";
+import { Progress } from "./Profile/Progress.view.ts";
+import {
+  RunAlreadyFinished,
+  RunInProgress,
+  RunNotActive,
+} from "./Profile/Run.rejection.ts";
+import { RunStarted, StartRun } from "./Profile/StartRun.command.ts";
+import {
+  OperationNotFound,
+  OperationUndone,
+  UndoOperation,
+} from "./Profile/UndoOperation.command.ts";
+import { SteamAchievements } from "./Steam/SteamAchievements.query.ts";
+import {
+  arca,
+  garlic,
+  hollowHeart,
+  otherRunId,
+  player,
+  runId,
+  secret,
+  setup,
+  steamAnswers,
+  stranger,
+} from "./testing/fixtures.ts";
+
+const achievements = { achieved: ["GARLIC"], tracked: ["GARLIC"] };
+
+const story = Story.make(Guide, {
+  layer: GuideHandlers.pipe(Layer.provide(steamAnswers(achievements))),
+});
+
+/** Under another name, or the linter takes it for a promise. */
+const committed = Story.then;
+
+const profile = Profile.ref(player);
+const signedIn = Story.provide(CurrentActor, { profileId: player });
+const at = "2026-01-01T00:00:00.000Z";
+
+const mark = (
+  entryId: Catalog.EntryId,
+  status: Contract.ManualMark["status"] = "confirmed"
+) => new MarkEntries({ marks: [{ entryId, status }], profileId: player });
+
+const start = (id = runId) =>
+  new StartRun({
+    guide: { step: 1 },
+    objectives: [garlic, hollowHeart],
+    profileId: player,
+    runId: id,
+  });
+
+const finish = (
+  achieved: readonly Catalog.EntryId[],
+  findings: readonly Catalog.EntryId[] = []
+) => new FinishRun({ achieved, findings, profileId: player, runId });
+
+const importing = (
+  options: Partial<
+    Pick<ApplyImport, "expectedRevision" | "present" | "resolutions">
+  >
+) =>
+  new ApplyImport({
+    expectedRevision: 0,
+    present: [],
+    profileId: player,
+    resolutions: [],
+    source: "save",
+    ...options,
+  });
+
+const undo = (operationId: string) =>
+  new UndoOperation({ operationId, profileId: player });
+
+const confirmedBy = (...sources: Contract.Source[]): Contract.Mark => ({
+  sources,
+  status: "confirmed",
+});
+
+const denied: Contract.Mark = { sources: ["manual"], status: "denied" };
+
+/** The operation that takes the progress to `revision`, and what it leaves. */
+const recorded = (
+  revision: number,
+  options: {
+    readonly changes: readonly Change[];
+    readonly kind?: Contract.Operation["kind"];
+    readonly marks: readonly (Contract.Mark | null)[];
+    readonly run?: StoredOperation["run"];
+    readonly summary?: Partial<Contract.Summary>;
+  }
+) => ({
+  operation: {
+    at,
+    changes: options.changes,
+    kind: options.kind ?? "manual",
+    operationId: `operation-${revision}`,
+    run: options.run ?? null,
+    summary: { cleared: 0, confirmed: 0, denied: 0, ...options.summary },
+    undone: false,
+  },
+  updates: Array.map(options.changes, ({ entryId }, index) => ({
+    entryId,
+    mark: options.marks[index] ?? null,
+  })),
+});
+
+const change = (
+  entryId: Catalog.EntryId,
+  source: Contract.Source,
+  status: Change["status"] = "confirmed"
+): Change => ({ entryId, source, status });
+
+const markedByHand = (revision: number, entryId: Catalog.EntryId) =>
+  new EntriesMarked(
+    recorded(revision, {
+      changes: [change(entryId, "manual")],
+      marks: [confirmedBy("manual")],
+      summary: { confirmed: 1 },
+    })
+  );
+
+const deniedByHand = (revision: number, entryId: Catalog.EntryId) =>
+  new EntriesMarked(
+    recorded(revision, {
+      changes: [change(entryId, "manual", "denied")],
+      marks: [denied],
+      summary: { denied: 1 },
+    })
+  );
+
+const imported = (revision: number, entryId: Catalog.EntryId) =>
+  new ImportApplied(
+    recorded(revision, {
+      changes: [change(entryId, "save")],
+      kind: "import",
+      marks: [confirmedBy("save")],
+      summary: { confirmed: 1 },
+    })
+  );
+
+const runStarted = (id = runId) =>
+  new RunStarted({
+    run: {
+      guide: { step: 1 },
+      objectives: [garlic, hollowHeart],
+      runId: id,
+      startedAt: at,
+    },
+  });
+
+const runFinished = (revision: number, entryId: Catalog.EntryId) =>
+  new RunFinished(
+    recorded(revision, {
+      changes: [change(entryId, "run")],
+      kind: "run",
+      marks: [confirmedBy("run")],
+      run: { confirmed: [entryId], runId },
+      summary: { confirmed: 1 },
+    })
+  );
+
+const marksAre = (marks: Contract.Marks) =>
+  Story.view(Progress, profile, (progress) => {
+    assert.deepStrictEqual(progress?.marks, marks);
+  });
+
+describe("game setup", () => {
+  it.effect("changing the version keeps what was completed", () =>
+    story(
+      signedIn,
+      Story.when(new ConfigureProfile({ profileId: player, setup })),
+      committed(profile, new ProfileConfigured({ setup })),
+      Story.when(mark(secret)),
+      committed(profile, markedByHand(1, secret)),
+      Story.when(
+        new ConfigureProfile({
+          profileId: player,
+          setup: { ...setup, gameVersion: "1.14" },
+        })
+      ),
+      committed(
+        profile,
+        new ProfileConfigured({ setup: { ...setup, gameVersion: "1.14" } })
+      ),
+      marksAre({ [secret]: confirmedBy("manual") })
+    )
+  );
+});
+
+describe("marks by hand", () => {
+  it.effect("saying the same twice changes nothing", () =>
+    story(
+      signedIn,
+      Story.when(mark(secret)),
+      committed(profile, markedByHand(1, secret)),
+      Story.when(mark(secret)),
+      committed(profile)
+    )
+  );
+
+  it.effect("unknown withdraws a denial", () =>
+    story(
+      Story.given(profile, deniedByHand(1, secret)),
+      signedIn,
+      marksAre({ [secret]: denied }),
+      Story.when(mark(secret, "unknown")),
+      committed(
+        profile,
+        new EntriesMarked(
+          recorded(2, {
+            changes: [change(secret, "manual", "unknown")],
+            marks: [null],
+            summary: { cleared: 1 },
+          })
+        )
+      ),
+      marksAre({})
+    )
+  );
+});
+
+describe("imports", () => {
+  it.effect("an old save and an undone run keep a secret marked by hand", () =>
+    story(
+      Story.given(
+        profile,
+        markedByHand(1, secret),
+        runStarted(),
+        runFinished(2, garlic)
+      ),
+      signedIn,
+      Story.when(importing({ expectedRevision: 2, present: [arca] })),
+      committed(profile, imported(3, arca)),
+      Story.when(undo("operation-2")),
+      committed(
+        profile,
+        new OperationUndone({
+          operationId: "operation-2",
+          updates: [{ entryId: garlic, mark: null }],
+        })
+      ),
+      marksAre({
+        [arca]: confirmedBy("save"),
+        [secret]: confirmedBy("manual"),
+      })
+    )
+  );
+
+  it.effect("the same import twice is applied once", () =>
+    story(
+      signedIn,
+      Story.when(importing({ present: [arca] })),
+      committed(profile, imported(1, arca)),
+      Story.when(importing({ expectedRevision: 1, present: [arca] })),
+      committed(profile)
+    )
+  );
+
+  it.effect(
+    "only an explicit choice removes a mark, and undo restores it",
+    () =>
+      story(
+        Story.given(profile, markedByHand(1, secret)),
+        signedIn,
+        Story.when(
+          importing({
+            expectedRevision: 1,
+            resolutions: [{ entryId: secret, keep: "mine" }],
+          })
+        ),
+        committed(profile),
+        Story.when(
+          importing({
+            expectedRevision: 1,
+            resolutions: [{ entryId: secret, keep: "import" }],
+          })
+        ),
+        committed(
+          profile,
+          new ImportApplied(
+            recorded(2, {
+              changes: [change(secret, "save", "unknown")],
+              kind: "import",
+              marks: [null],
+              summary: { cleared: 1 },
+            })
+          )
+        ),
+        marksAre({}),
+        Story.when(undo("operation-2")),
+        committed(
+          profile,
+          new OperationUndone({
+            operationId: "operation-2",
+            updates: [{ entryId: secret, mark: confirmedBy("manual") }],
+          })
+        ),
+        marksAre({ [secret]: confirmedBy("manual") })
+      )
+  );
+
+  it.effect("a denial by hand wins until the player accepts the import", () =>
+    story(
+      Story.given(profile, deniedByHand(1, arca)),
+      signedIn,
+      Story.when(importing({ expectedRevision: 1, present: [arca] })),
+      committed(profile),
+      Story.when(
+        importing({
+          expectedRevision: 1,
+          present: [arca],
+          resolutions: [{ entryId: arca, keep: "import" }],
+        })
+      ),
+      committed(profile, imported(2, arca)),
+      marksAre({ [arca]: confirmedBy("save") })
+    )
+  );
+
+  it.effect("differences reviewed on old progress are refused", () =>
+    story(
+      Story.given(profile, markedByHand(1, secret)),
+      signedIn,
+      Story.when(importing({ expectedRevision: 0, present: [arca] })),
+      Story.rejected(new StalePreview({ revision: 1 }))
+    )
+  );
+});
+
+describe("runs", () => {
+  it.effect(
+    "confirms what was achieved and found, never what was planned",
+    () =>
+      story(
+        signedIn,
+        Story.when(start()),
+        committed(profile, runStarted()),
+        Story.when(finish([garlic], [secret])),
+        committed(
+          profile,
+          new RunFinished(
+            recorded(1, {
+              changes: [change(garlic, "run"), change(secret, "run")],
+              kind: "run",
+              marks: [confirmedBy("run"), confirmedBy("run")],
+              run: { confirmed: [garlic, secret], runId },
+              summary: { confirmed: 2 },
+            })
+          )
+        ),
+        marksAre({
+          [garlic]: confirmedBy("run"),
+          [secret]: confirmedBy("run"),
+        }),
+        Story.view(Progress, profile, { activeRun: null, revision: 1 })
+      )
+  );
+
+  it.effect("the same run confirmed on two devices counts once", () =>
+    story(
+      Story.given(profile, runStarted(), runFinished(1, garlic)),
+      signedIn,
+      Story.when(finish([garlic])),
+      committed(profile),
+      Story.when(finish([garlic, hollowHeart])),
+      Story.rejected(new RunAlreadyFinished({ operationId: "operation-1" }))
+    )
+  );
+
+  it.effect("a late confirmation does not bring back an undone run", () =>
+    story(
+      Story.given(profile, runStarted(), runFinished(1, garlic)),
+      signedIn,
+      Story.when(undo("operation-1")),
+      committed(
+        profile,
+        new OperationUndone({
+          operationId: "operation-1",
+          updates: [{ entryId: garlic, mark: null }],
+        })
+      ),
+      Story.when(finish([garlic])),
+      Story.rejected(new RunAlreadyFinished({ operationId: "operation-1" })),
+      Story.when(start()),
+      Story.rejected(new RunAlreadyFinished({ operationId: "operation-1" })),
+      Story.when(new DiscardRun({ profileId: player, runId })),
+      Story.rejected(new RunAlreadyFinished({ operationId: "operation-1" }))
+    )
+  );
+
+  it.effect(
+    "there is one run at a time, and starting it again is a retry",
+    () =>
+      story(
+        Story.given(profile, runStarted()),
+        signedIn,
+        Story.when(start()),
+        committed(profile),
+        Story.when(start(otherRunId)),
+        Story.rejected(new RunInProgress({ runId }))
+      )
+  );
+
+  it.effect("the guide can be adapted while the run is open", () =>
+    story(
+      Story.given(profile, runStarted()),
+      signedIn,
+      Story.when(
+        new AdaptRun({
+          guide: { step: 2 },
+          objectives: [garlic],
+          profileId: player,
+          runId,
+        })
+      ),
+      committed(
+        profile,
+        new RunAdapted({ guide: { step: 2 }, objectives: [garlic] })
+      ),
+      Story.view(Progress, profile, (progress) => {
+        assert.deepStrictEqual(progress?.activeRun?.guide, { step: 2 });
+      }),
+      Story.when(
+        new AdaptRun({
+          guide: {},
+          objectives: [],
+          profileId: player,
+          runId: otherRunId,
+        })
+      ),
+      Story.rejected(new RunNotActive())
+    )
+  );
+
+  it.effect("a discarded run confirms nothing", () =>
+    story(
+      Story.given(profile, runStarted()),
+      signedIn,
+      Story.when(new DiscardRun({ profileId: player, runId })),
+      committed(profile, new RunDiscarded({ runId })),
+      Story.when(new DiscardRun({ profileId: player, runId })),
+      committed(profile),
+      Story.when(finish([garlic])),
+      Story.rejected(new RunNotActive()),
+      marksAre({})
+    )
+  );
+});
+
+describe("undo", () => {
+  it.effect("keeps what another source also confirmed", () =>
+    story(
+      Story.given(
+        profile,
+        runStarted(),
+        runFinished(1, garlic),
+        new ImportApplied(
+          recorded(2, {
+            changes: [change(garlic, "steam")],
+            kind: "import",
+            marks: [confirmedBy("steam", "run")],
+          })
+        )
+      ),
+      signedIn,
+      Story.when(undo("operation-1")),
+      committed(
+        profile,
+        new OperationUndone({
+          operationId: "operation-1",
+          updates: [{ entryId: garlic, mark: confirmedBy("steam") }],
+        })
+      ),
+      marksAre({ [garlic]: confirmedBy("steam") })
+    )
+  );
+
+  it.effect("undoing twice is undoing once", () =>
+    story(
+      Story.given(
+        profile,
+        markedByHand(1, secret),
+        new OperationUndone({
+          operationId: "operation-1",
+          updates: [{ entryId: secret, mark: null }],
+        })
+      ),
+      signedIn,
+      Story.when(undo("operation-1")),
+      committed(profile),
+      Story.when(undo("operation-9")),
+      Story.rejected(new OperationNotFound())
+    )
+  );
+});
+
+describe("privacy", () => {
+  const asStranger = Story.provide(CurrentActor, { profileId: stranger });
+  const commands = [
+    new ConfigureProfile({ profileId: player, setup }),
+    mark(secret),
+    importing({ present: [arca] }),
+    start(),
+    new AdaptRun({ guide: {}, objectives: [], profileId: player, runId }),
+    finish([garlic]),
+    new DiscardRun({ profileId: player, runId }),
+    undo("operation-1"),
+  ] as const;
+
+  for (const command of commands) {
+    it.effect(`refuses ${command._tag} from another player`, () =>
+      story(
+        asStranger,
+        Story.when(command),
+        Story.rejected(new NotOwner()),
+        committed(profile)
+      )
+    );
+  }
+
+  it.effect("answers a Steam query only about oneself", () =>
+    story(
+      signedIn,
+      Story.query(SteamAchievements, { profileId: player }, achievements),
+      asStranger,
+      Story.query(SteamAchievements, { profileId: player }),
+      Story.rejected(new NotOwner())
+    )
+  );
+});

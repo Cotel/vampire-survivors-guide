@@ -54,6 +54,16 @@ export const PlanRequest = Schema.Struct({
   ),
   /** Omit when unknown: purchases then ask for confirmation. */
   gold: Schema.optionalKey(Schema.Finite),
+  /**
+   * What is left of a cumulative goal before the run, by objective id. Omit
+   * the unknown ones. A goal counts when this fits in its `perRun`.
+   */
+  remaining: Schema.optionalKey(
+    Schema.Record(
+      Schema.String,
+      Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
+    )
+  ),
   vetoes: Vetoes,
   /** Questions answered with "no lo sé": not asked again. */
   skippedQuestions: Ids,
@@ -108,7 +118,10 @@ export const Run = Schema.Struct({
   arcanas: Schema.Array(Piece),
   /** In the order to do them. */
   goals: Schema.Array(RunGoal),
-  /** Fit in this run but are not counted: cumulative ones and rare luck. */
+  /**
+   * Fit in this run but are not counted: rare luck, and cumulative ones that
+   * are not known to end in it.
+   */
   extras: Schema.Array(
     Schema.Struct({
       id: EntryId,
@@ -174,7 +187,7 @@ export const Plan = Schema.Struct({
   /** What to show first. */
   next: Schema.Literals(["run", "menu", "question", "blocked", "complete"]),
   run: Schema.NullOr(Run),
-  /** False when the search hit its limit: the run is good, maybe not the best. */
+  /** No other run finishes more goals. False when the search hit its limit. */
   proven: Schema.Boolean,
   alternatives: Schema.Array(Alternative),
   menu: Schema.Array(MenuAction),
