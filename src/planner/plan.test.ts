@@ -91,6 +91,62 @@ describe("elegir la run", () => {
     expect(plan.run?.openEnded).toBeTruthy();
   });
 
+  describe("con un acumulado de 100 000 y runs que suman 20 000", () => {
+    const grind = goal("kills", {
+      run: {
+        cumulative: { metric: "defeat", perRun: 20_000, target: 100_000 },
+      },
+    });
+    const planWith = (
+      remaining: Planner.PlanRequest["remaining"],
+      kills = grind
+    ) =>
+      makePlanner(makeCatalog(world, [goal("sure", { run: {} }), kills]))(
+        makeRequest([], remaining === undefined ? {} : { remaining })
+      );
+    const both = ["achievement:sure", "achievement:kills"];
+
+    it("cuenta si se sabe que lo que falta cabe en una run", () => {
+      const plan = planWith({ "achievement:kills": 20_000 });
+
+      expect(goalsOf(plan)?.toSorted()).toStrictEqual(both.toSorted());
+      expect(plan.run?.extras).toStrictEqual([]);
+      expect(plan.proven).toBeTruthy();
+    });
+
+    it.each([
+      ["falta más de lo que da una run", { "achievement:kills": 20_001 }],
+      ["no se sabe cuánto falta", undefined],
+    ])("sigue como extra si %s", (_, remaining) => {
+      const plan = planWith(remaining);
+
+      expect(goalsOf(plan)).toStrictEqual(["achievement:sure"]);
+      expect(plan.run?.extras).toStrictEqual([
+        { id: "achievement:kills", reason: "progress" },
+      ]);
+    });
+
+    it("sigue como extra si el catálogo no dice cuánto da una run", () => {
+      const plan = planWith(
+        { "achievement:kills": 1 },
+        goal("kills", {
+          run: { cumulative: { metric: "defeat", target: 100_000 } },
+        })
+      );
+
+      expect(goalsOf(plan)).toStrictEqual(["achievement:sure"]);
+    });
+
+    it("no cuenta si además depende de una suerte excepcional", () => {
+      const plan = planWith(
+        { "achievement:kills": 1 },
+        { ...grind, luck: "exceptional" }
+      );
+
+      expect(goalsOf(plan)).toStrictEqual(["achievement:sure"]);
+    });
+  });
+
   it("encadena objetivos solo si el primero sirve en la misma run", () => {
     expect(planChain(true).run?.goals).toStrictEqual([
       { after: [], id: "achievement:first", minute: 10 },

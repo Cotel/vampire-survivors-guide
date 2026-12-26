@@ -64,6 +64,20 @@ const factsWith = (
   return facts;
 };
 
+/** What is left is known and one run is enough: this time it can be promised. */
+const withRemaining = (goal: Goal, remaining: Request["remaining"]): Goal => {
+  const left = remaining?.[goal.id];
+  const perRun = goal.objective.run?.cumulative?.perRun;
+  return left === undefined || perRun === undefined || left > perRun
+    ? goal
+    : {
+        ...goal,
+        routes: goal.routes.map((route) =>
+          route.tier === "progress" ? { ...route, tier: "reliable" } : route
+        ),
+      };
+};
+
 const profileOf = (
   model: Model,
   request: Request,
@@ -79,7 +93,9 @@ const profileOf = (
   return {
     banned,
     has: (id) => facts.has(id),
-    pending: [...model.goals.values()].filter(({ id }) => !facts.has(id)),
+    pending: [...model.goals.values()]
+      .filter(({ id }) => !facts.has(id))
+      .map((goal) => withRemaining(goal, request.remaining)),
     unknown: (id) => !(facts.has(id) || id in request.marks),
   };
 };

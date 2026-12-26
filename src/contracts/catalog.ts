@@ -200,6 +200,12 @@ export const Cumulative = Schema.Struct({
   target: Schema.Int,
   /** The whole target fits in one run. Absent = only progress is promised. */
   oneRun: Schema.optionalKey(Schema.Boolean),
+  /**
+   * What one run adds for sure, with evidence, whichever listed character and
+   * stage is used: by `minMinute`, or by the end when that is absent. Absent =
+   * unknown.
+   */
+  perRun: Schema.optionalKey(Schema.Int),
 });
 export type Cumulative = typeof Cumulative.Type;
 

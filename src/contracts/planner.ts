@@ -54,6 +54,16 @@ export const PlanRequest = Schema.Struct({
   ),
   /** Omit when unknown: purchases then ask for confirmation. */
   gold: Schema.optionalKey(Schema.Finite),
+  /**
+   * What is left of a cumulative goal before the run, by objective id. Omit
+   * the unknown ones. A goal counts when this fits in its `perRun`.
+   */
+  remaining: Schema.optionalKey(
+    Schema.Record(
+      Schema.String,
+      Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
+    )
+  ),
   vetoes: Vetoes,
   /** Questions answered with "no lo sé": not asked again. */
   skippedQuestions: Ids,
@@ -108,7 +118,10 @@ export const Run = Schema.Struct({
   arcanas: Schema.Array(Piece),
   /** In the order to do them. */
   goals: Schema.Array(RunGoal),
-  /** Fit in this run but are not counted: cumulative ones and rare luck. */
+  /**
+   * Fit in this run but are not counted: rare luck, and cumulative ones that
+   * are not known to end in it.
+   */
   extras: Schema.Array(
     Schema.Struct({
       id: EntryId,
