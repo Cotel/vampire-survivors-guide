@@ -1,0 +1,44 @@
+import { readFileSync } from "node:fs";
+
+import { Array, Option, Schema } from "effect";
+import { describe, expect, it } from "vitest";
+
+import { Catalog } from "#contracts";
+
+import * as Excluded from "./Excluded.ts";
+
+const catalog = Schema.decodeSync(Schema.fromJsonString(Catalog.Catalog))(
+  readFileSync("data/catalog.json", "utf-8")
+);
+
+describe("objetivos que no cuentan por falta de DLC", () => {
+  it("dice qué DLC falta por su nombre", () => {
+    expect(
+      Excluded.textOf(catalog, {
+        goal: "collection:weapon-road-to-heaven",
+        missing: ["moonspell"],
+      })
+    ).toBe(
+      "Road to Heaven no cuenta en tu total: también necesita Legacy of the Moonspell."
+    );
+  });
+
+  it("los enumera cuando faltan varios", () => {
+    expect(
+      Excluded.textOf(catalog, {
+        goal: "collection:weapon-road-to-heaven",
+        missing: ["moonspell", "foscari"],
+      })
+    ).toContain("Legacy of the Moonspell y Tides of the Foscari");
+  });
+
+  it("no revela el nombre de un secreto", () => {
+    const { id } = Option.getOrThrow(
+      Array.findFirst(catalog.objectives, ({ spoiler }) => spoiler)
+    );
+
+    expect(
+      Excluded.textOf(catalog, { goal: id, missing: ["foscari"] })
+    ).toMatch(/^Un secreto no cuenta/u);
+  });
+});
