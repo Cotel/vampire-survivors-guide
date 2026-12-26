@@ -1,5 +1,5 @@
 import * as Domain from "@alchemy.run/domain";
-import { Array, DateTime, Effect, Option, Schema } from "effect";
+import { Array, DateTime, Effect, Equal, Option, Schema } from "effect";
 
 import { Ids, Progress } from "#contracts";
 import type { Catalog } from "#contracts";
@@ -21,6 +21,7 @@ import { mustOwn } from "./NotOwner.rejection.ts";
 import {
   applyChanges,
   foldOperations,
+  latestCounters,
   Ledger,
   markUpdates,
   MAX_OPERATIONS,
@@ -44,6 +45,7 @@ export const ProfileState = Schema.Struct({
   activeRun: Schema.NullOr(Progress.ActiveRun),
   /** What the operations too old to undo left behind. */
   baseline: Ledger,
+  baselineCounters: Schema.optionalKey(Progress.Counters),
   operations: Schema.Array(StoredOperation),
   revision: Schema.Int,
   setup: Schema.NullOr(Progress.Setup),
@@ -52,6 +54,9 @@ export type ProfileState = typeof ProfileState.Type;
 
 const ledgerOf = (state: ProfileState) =>
   foldOperations(state.baseline, state.operations);
+
+const countersOf = (state: ProfileState) =>
+  latestCounters(state.baselineCounters, state.operations);
 
 /** Only the changes that would leave the ledger different. */
 const effective = (ledger: Ledger, changes: readonly Change[]) =>
@@ -73,6 +78,7 @@ const record = (
   state: ProfileState,
   options: {
     readonly changes: readonly Change[];
+    readonly counters?: Progress.Counters | undefined;
     readonly kind: Progress.Operation["kind"];
     readonly now: DateTime.Utc;
     readonly run: StoredOperation["run"];
@@ -87,6 +93,7 @@ const record = (
     operation: {
       at: DateTime.formatIso(options.now),
       changes: options.changes,
+      ...(options.counters && { counters: options.counters }),
       kind: options.kind,
       operationId: `operation-${state.revision + 1}`,
       run: options.run,
@@ -151,9 +158,12 @@ const append = (state: ProfileState, operation: StoredOperation) => {
     operations.length - MAX_OPERATIONS
   );
 
+  const baselineCounters = latestCounters(state.baselineCounters, settled);
+
   return {
     ...state,
     baseline: foldOperations(state.baseline, settled),
+    ...(baselineCounters && { baselineCounters }),
     operations: recent,
     revision: state.revision + 1,
   };
@@ -193,11 +203,20 @@ export class Profile extends Domain.Aggregate("Profile", {
       }
 
       const changes = importChanges(ledgerOf(state), command);
+      const counters = Equal.equals(command.counters, countersOf(state))
+        ? undefined
+        : command.counters;
 
-      return Array.isReadonlyArrayNonEmpty(changes)
+      return Array.isReadonlyArrayNonEmpty(changes) || counters
         ? [
             new ImportApplied(
-              record(state, { changes, kind: "import", now, run: null })
+              record(state, {
+                changes,
+                counters,
+                kind: "import",
+                now,
+                run: null,
+              })
             ),
           ]
         : [];
@@ -332,16 +351,16 @@ export class Profile extends Domain.Aggregate("Profile", {
         return [];
       }
 
-      const ledger = foldOperations(
-        state.baseline,
-        Array.filter(
-          state.operations,
-          ({ operationId }) => operationId !== command.operationId
-        )
+      const others = Array.filter(
+        state.operations,
+        ({ operationId }) => operationId !== command.operationId
       );
+      const ledger = foldOperations(state.baseline, others);
+      const counters = latestCounters(state.baselineCounters, others);
 
       return [
         new OperationUndone({
+          ...(counters && { counters }),
           operationId: command.operationId,
           updates: markUpdates(
             ledger,

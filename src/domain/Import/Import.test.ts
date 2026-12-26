@@ -6,11 +6,14 @@ import type { Progress } from "#contracts";
 import {
   arca,
   bindings,
+  entity,
   garlic,
   hollowHeart,
+  objective,
   secret,
 } from "../testing/fixtures.ts";
 import { diffImport, observe } from "./Observation.ts";
+import { remainingOf } from "./Remaining.ts";
 import { parseSave } from "./SaveFile.ts";
 
 const confirmed: Progress.Mark = { sources: ["manual"], status: "confirmed" };
@@ -29,6 +32,41 @@ describe(parseSave, () => {
 
       assert.deepStrictEqual(save, {
         lists: { BoughtCharacters: ["ARCA"] },
+        source: "save",
+      });
+    })
+  );
+
+  it.effect("adds up the enemies and keeps each pickup's total", () =>
+    Effect.gen(function* () {
+      const save = yield* parseSave(
+        JSON.stringify({
+          KillCount: { BAT1: 40, GHOST: 2 },
+          PickupCount: { ROAST: 7, VACUUM: 0 },
+          Secrets: [],
+        })
+      );
+
+      assert.deepStrictEqual(observe(save, bindings).counters, {
+        defeated: 42,
+        found: { ROAST: 7, VACUUM: 0 },
+      });
+    })
+  );
+
+  it.effect("imports the lists even if the counters are damaged", () =>
+    Effect.gen(function* () {
+      const save = yield* parseSave(
+        JSON.stringify({
+          KillCount: "broken",
+          PickupCount: { COIN: null, GEM: -3, ROAST: 7 },
+          Secrets: ["EXDASH"],
+        })
+      );
+
+      assert.deepStrictEqual(save, {
+        counters: { found: { ROAST: 7 } },
+        lists: { Secrets: ["EXDASH"] },
         source: "save",
       });
     })
@@ -116,5 +154,40 @@ describe(diffImport, () => {
     );
 
     assert.deepStrictEqual(preview.discrepancies, []);
+  });
+});
+
+describe(remainingOf, () => {
+  const catalog = {
+    entities: [entity("pickup:chicken", "ROAST"), entity("pickup:pie")],
+    objectives: [
+      objective("any-enemy", { metric: "defeat", target: 100 }),
+      objective("chickens", {
+        metric: "find",
+        subject: "pickup:chicken",
+        target: 5,
+      }),
+      objective("pies", { metric: "find", subject: "pickup:pie", target: 5 }),
+      objective("bats", { metric: "defeat", subject: "bats", target: 100 }),
+      objective(
+        "with-sigma",
+        { metric: "defeat", target: 100 },
+        { characters: ["character:sigma"] }
+      ),
+    ],
+  };
+
+  it("only answers for the goals the totals really count", () => {
+    const remaining = remainingOf(
+      { defeated: 40, found: { ROAST: 7 } },
+      catalog
+    );
+
+    assert.deepStrictEqual(remaining, { "any-enemy": 60, chickens: 0 });
+  });
+
+  it("leaves out what the save does not say", () => {
+    assert.deepStrictEqual(remainingOf({ found: {} }, catalog), {});
+    assert.deepStrictEqual(remainingOf(undefined, catalog), {});
   });
 });
