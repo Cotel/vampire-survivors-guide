@@ -195,6 +195,8 @@ export const Cumulative = Schema.Struct({
     "damage",
     "deaths",
     "destroy",
+    /** Stages completed, one with EACH of the listed characters. */
+    "complete",
   ]),
   /** Enemy, pickup or weapon being counted. Absent = any. */
   subject: Schema.optionalKey(Schema.String),
@@ -282,6 +284,11 @@ export const Objective = Schema.Struct({
   /** Official Steam localisation when there is one. */
   nameEs: Schema.optionalKey(Schema.String),
   pack: PackId,
+  /**
+   * Other DLCs it cannot be done without. It counts only for players who have
+   * them all, besides `pack`.
+   */
+  alsoPacks: Schema.optionalKey(Schema.NonEmptyArray(PackId)),
   /** Counters this milestone adds to. The global total counts it once. */
   facets: Schema.NonEmptyArray(Facet),
   /** Position in the game's own list, for a stable order. */
@@ -378,6 +385,8 @@ export const Gap = Schema.Struct({
   id: Schema.String,
   scope: Schema.String,
   description: Schema.String,
+  /** While it is open nobody can certify a real 100 %. Absent = just a note. */
+  blocksCertification: Schema.optionalKey(Schema.Boolean),
 });
 export type Gap = typeof Gap.Type;
 
