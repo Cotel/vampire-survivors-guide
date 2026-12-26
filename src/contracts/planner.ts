@@ -174,7 +174,7 @@ export const Plan = Schema.Struct({
   /** What to show first. */
   next: Schema.Literals(["run", "menu", "question", "blocked", "complete"]),
   run: Schema.NullOr(Run),
-  /** False when the search hit its limit: the run is good, maybe not the best. */
+  /** No other run finishes more goals. False when the search hit its limit. */
   proven: Schema.Boolean,
   alternatives: Schema.Array(Alternative),
   menu: Schema.Array(MenuAction),
