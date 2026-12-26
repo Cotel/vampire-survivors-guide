@@ -26,6 +26,16 @@ Los tipos están en `src/contracts/progress.ts` (`import { Progress } from "#con
 - `unknown` en `MarkEntries` retira lo dicho a mano. Si Steam, el guardado o una run lo confirmaron, sigue confirmado.
 - Para leer lo que acabas de escribir: `{ commandId, consistency: "strong" }`.
 
+### Objetivos que piden una run con cada personaje
+
+Maria se desbloquea al completar una fase con Shanoa y otra con Juste Belmont. Haber completado una fase con un personaje es una marca más: `Catalog.completedWith("character:shanoa")`, que da `completed:shanoa`.
+
+- El motor la propone como meta de la run, así que llega en `achieved` como cualquier otra. La run que da el último paso lleva el objetivo, no el paso.
+- La run cerrada no guarda con qué personaje se jugó. Si nadie confirma el paso, no se sabe.
+- Deshacer, reintentar y ver el cambio en otro dispositivo funcionan como con cualquier marca. También se puede marcar a mano con `MarkEntries`.
+- No es un logro ni cuenta en ningún total. `summary.confirmed` sí la incluye, porque cuenta marcas.
+- Las importaciones no traen estas marcas ni las quitan.
+
 ## Importar
 
 1. Steam: `client.SteamAchievements({ profileId })`. Guardado: `parseSave(text)` en el navegador; el archivo no se sube.
