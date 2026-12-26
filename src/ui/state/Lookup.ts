@@ -5,10 +5,9 @@ import type { Catalog } from "#contracts";
 
 interface Named {
   readonly name: string;
-  readonly nameEs?: string | undefined;
 }
 
-export const nameOf = ({ name, nameEs }: Named): string => nameEs ?? name;
+export const nameOf = ({ name }: Named): string => name;
 
 export const findEntity = (
   { entities }: Pick<Catalog.Catalog, "entities">,

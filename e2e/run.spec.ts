@@ -7,7 +7,7 @@ import { catalog, confirmAllBut } from "./profile.ts";
 const signIn = async (page: Page, profile: string) => {
   await page.goto(`/api/test-session?profileId=${profile}`);
 
-  await expect(page.getByRole("button", { name: "Salir" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 };
 
 const profileFor = (id: number, project: string) =>
@@ -15,9 +15,9 @@ const profileFor = (id: number, project: string) =>
 
 test("un perfil nuevo recibe su próxima run", async ({ page }, { project }) => {
   await signIn(page, profileFor(1, project.name));
-  await page.getByRole("button", { name: "Solo tengo el juego base" }).click();
+  await page.getByRole("button", { name: "I only have the base game" }).click();
 
-  const run = page.getByRole("region", { name: "Próxima run" });
+  const run = page.getByRole("region", { name: "Next run" });
 
   await expect(run.getByRole("heading", { level: 2 })).toBeVisible();
 
@@ -28,20 +28,20 @@ test("al cambiar de cuenta no queda nada de la anterior", async ({ page }, {
   project,
 }) => {
   await signIn(page, profileFor(2, project.name));
-  await page.getByRole("button", { name: "Solo tengo el juego base" }).click();
+  await page.getByRole("button", { name: "I only have the base game" }).click();
 
-  await expect(page.getByRole("region", { name: "Próxima run" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Next run" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Salir" }).click();
+  await page.getByRole("button", { name: "Sign out" }).click();
 
   await expect(
-    page.getByRole("link", { name: "Entrar con Steam" })
+    page.getByRole("link", { name: "Sign in with Steam" })
   ).toBeVisible();
 
   await signIn(page, profileFor(3, project.name));
 
   await expect(
-    page.getByRole("button", { name: "Solo tengo el juego base" })
+    page.getByRole("button", { name: "I only have the base game" })
   ).toBeVisible();
 });
 
@@ -57,16 +57,18 @@ test("recupera por una sola conexión lo que cambió mientras estaba cortada", a
   await signIn(page, profileFor(4, project.name));
 
   await expect(
-    page.getByRole("button", { name: "Solo tengo el juego base" })
+    page.getByRole("button", { name: "I only have the base game" })
   ).toBeVisible();
   expect(live).toHaveLength(1);
 
   await live[0]?.close({ code: 1012 });
   const phone = await context.newPage();
   await phone.goto("/");
-  await phone.getByRole("button", { name: "Solo tengo el juego base" }).click();
+  await phone
+    .getByRole("button", { name: "I only have the base game" })
+    .click();
 
-  await expect(page.getByRole("region", { name: "Próxima run" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Next run" })).toBeVisible();
   expect(live).toHaveLength(2);
 });
 
@@ -86,17 +88,17 @@ test("lo que falta según el guardado llega al motor", async ({ page }, {
 }) => {
   await page.addInitScript({ content: recordWorkerMessages });
   await signIn(page, profileFor(5, project.name));
-  await page.getByRole("button", { name: "Solo tengo el juego base" }).click();
-  await page.getByLabel("Partida guardada").setInputFiles({
+  await page.getByRole("button", { name: "I only have the base game" }).click();
+  await page.getByLabel("Save file").setInputFiles({
     buffer: Buffer.from(
       JSON.stringify({ KillCount: { BAT1: 40_000 }, UnlockedWeapons: [] })
     ),
     mimeType: "application/json",
     name: "SaveData",
   });
-  await page.getByRole("button", { name: "Guardar cambios" }).click();
+  await page.getByRole("button", { name: "Save changes" }).click();
 
-  await expect(page.getByText("Partida importada.")).toBeVisible();
+  await expect(page.getByText("Progress imported.")).toBeVisible();
   await expect
     // Only the last one: an earlier message carries the whole catalog.
     .poll(async () => await page.evaluate<unknown>("requests.at(-1)"))
@@ -117,13 +119,15 @@ test("avisa de lo que no está confirmado y dice qué falta por saber", async ({
   await signIn(page, profileFor(6, project.name));
   await confirmAllBut(page, goal);
 
-  const run = page.getByRole("region", { name: "Próxima run" });
+  const run = page.getByRole("region", { name: "Next run" });
 
-  await expect(run.getByRole("note")).toContainText("algo sin confirmar");
-  await expect(run.getByText(`Sin confirmar: ${gap}`)).toBeVisible();
+  await expect(run.getByRole("note")).toContainText("something unconfirmed");
+  await expect(run.getByText(`Not confirmed: ${gap}`)).toBeVisible();
   await expect(
     page
-      .getByRole("region", { name: "Pendientes con algo sin confirmar (1)" })
+      .getByRole("region", {
+        name: "Pending goals with something unconfirmed (1)",
+      })
       .getByRole("listitem")
   ).toHaveCount(1);
 });
@@ -138,18 +142,18 @@ test("pregunta por el paso hecho y propone el que falta", async ({ page }, {
     "moonspell",
   ]);
 
-  const question = page.getByRole("region", { name: "Pregunta" });
+  const question = page.getByRole("region", { name: "Question" });
   const goals = page
-    .getByRole("region", { name: "Próxima run" })
-    .getByRole("region", { name: "Objetivos" });
+    .getByRole("region", { name: "Next run" })
+    .getByRole("region", { name: "Goals" });
 
-  await expect(question).toContainText("¿Has completado ya alguna fase con");
-  await expect(goals).toContainText("(paso para «Maria Renard»)");
+  await expect(question).toContainText("Have you completed any stage with");
+  await expect(goals).toContainText("(step towards “Maria Renard”)");
   await expect(
-    page.getByRole("region", { name: "Fuera de tu total" })
+    page.getByRole("region", { name: "Outside your total" })
   ).toContainText("Legacy of the Bloodmoon");
 
-  await question.getByRole("button", { exact: true, name: "Sí" }).click();
+  await question.getByRole("button", { exact: true, name: "Yes" }).click();
 
   await expect(question).toBeHidden();
   await expect(goals.getByRole("listitem")).toHaveText(["Maria Renard"]);
@@ -174,12 +178,12 @@ for (const [index, { address, what }] of outages.entries()) {
     });
     await page.reload();
 
-    await expect(page.getByRole("status")).toContainText("Reintentando");
+    await expect(page.getByRole("status")).toContainText("Retrying");
 
     isDown = false;
 
     await expect(
-      page.getByRole("button", { name: "Solo tengo el juego base" })
+      page.getByRole("button", { name: "I only have the base game" })
     ).toBeVisible();
     expect(requests).toBeGreaterThan(1);
   });

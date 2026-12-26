@@ -20,16 +20,16 @@ describe("motivos de un objetivo bloqueado", () => {
         Blocked.textOf(catalog, { fact, reason })
       )
     ).toStrictEqual([
-      "Antes necesitas Cruz.",
-      "No sabemos si ya tienes Cruz.",
-      "Necesita Cruz, que es de un DLC que no tienes.",
+      "You need Cross first.",
+      "We don't know whether you have Cross.",
+      "It needs Cross, from a DLC you don't own.",
     ]);
   });
 
   it("no enseña un identificador que el catálogo no conoce", () => {
     expect(
       Blocked.textOf(catalog, { fact: "weapon:gone", reason: "dlc" })
-    ).toBe("Necesita algo de un DLC que no tienes.");
+    ).toBe("It needs something from a DLC you don't own.");
   });
 
   it("no revela el nombre de un secreto", () => {
@@ -38,7 +38,7 @@ describe("motivos de un objetivo bloqueado", () => {
     );
 
     expect(Blocked.textOf(catalog, { fact: id, reason: "requirement" })).toBe(
-      "Antes tienes que conseguir otra cosa en el juego."
+      "Something else in the game comes first."
     );
   });
 });

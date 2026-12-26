@@ -12,22 +12,22 @@ interface Text {
 }
 
 const texts: Readonly<Record<Reason, Text>> = {
-  catalog: { general: "La guía aún no sabe cómo se consigue." },
+  catalog: { general: "The guide doesn't know how to get it yet." },
   dlc: {
-    general: "Necesita algo de un DLC que no tienes.",
-    naming: (name) => `Necesita ${name}, que es de un DLC que no tienes.`,
+    general: "It needs something from a DLC you don't own.",
+    naming: (name) => `It needs ${name}, from a DLC you don't own.`,
   },
-  later: { general: "Puedes conseguirlo ya, pero no en esta run." },
-  luck: { general: "Depende de una suerte excepcional." },
+  later: { general: "You can get it now, just not in this run." },
+  luck: { general: "It takes exceptional luck." },
   profile: {
-    general: "Falta un dato de tu perfil para saber si puedes conseguirlo.",
-    naming: (name) => `No sabemos si ya tienes ${name}.`,
+    general: "Your profile is missing something we need to know.",
+    naming: (name) => `We don't know whether you have ${name}.`,
   },
   requirement: {
-    general: "Antes tienes que conseguir otra cosa en el juego.",
-    naming: (name) => `Antes necesitas ${name}.`,
+    general: "Something else in the game comes first.",
+    naming: (name) => `You need ${name} first.`,
   },
-  vetoed: { general: "Lo impide algo que has descartado para esta run." },
+  vetoed: { general: "Something you skipped for this run prevents it." },
 };
 
 /** A secret keeps its name until the player opens its card. */

@@ -14,18 +14,18 @@ export const textOf = (
     Step.find(catalog, fact),
     Option.map(
       ({ character }) =>
-        `¿Has completado ya alguna fase con ${Lookup.nameOf(character)}?`
+        `Have you completed any stage with ${Lookup.nameOf(character)}?`
     ),
     Option.orElse(() =>
       Option.map(
         Lookup.findEntity(catalog, fact),
-        (entity) => `¿Tienes ya ${Lookup.nameOf(entity)}?`
+        (entity) => `Do you have ${Lookup.nameOf(entity)} yet?`
       )
     ),
     Option.orElse(() =>
       Option.map(
         Lookup.findObjective(catalog, fact),
-        (objective) => `¿Has conseguido ya «${Lookup.nameOf(objective)}»?`
+        (objective) => `Have you already done “${Lookup.nameOf(objective)}”?`
       )
     )
   );

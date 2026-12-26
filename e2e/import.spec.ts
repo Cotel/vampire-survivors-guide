@@ -10,7 +10,7 @@ const arca = "purchase:arca-ladonna";
 const ariana = "purchase:ariana";
 
 const chooseSave = async (page: Page, bought: readonly string[]) => {
-  await page.getByLabel("Partida guardada").setInputFiles({
+  await page.getByLabel("Save file").setInputFiles({
     buffer: Buffer.from(JSON.stringify({ BoughtCharacters: bought })),
     mimeType: "application/json",
     name: "SaveData",
@@ -41,9 +41,9 @@ test("importar otra vez con una copia antigua no pierde lo que cambió en otro d
   await page.goto(
     `/api/test-session?profileId=7656119${String(Date.now()).slice(-7)}${suffix}`
   );
-  const save = page.getByRole("button", { name: "Guardar cambios" });
-  const done = page.getByText("Partida importada.");
-  await page.getByRole("button", { name: "Solo tengo el juego base" }).click();
+  const save = page.getByRole("button", { name: "Save changes" });
+  const done = page.getByText("Progress imported.");
+  await page.getByRole("button", { name: "I only have the base game" }).click();
   await chooseSave(page, ["CIRO"]);
   await save.click();
 

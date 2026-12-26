@@ -29,4 +29,4 @@ export const find = (catalog: Known, id: string): Option.Option<Step> =>
   );
 
 export const textOf = ({ character, objective }: Step): string =>
-  `Completa una fase con ${Lookup.nameOf(character)} (paso para «${Lookup.nameOf(objective)}»)`;
+  `Complete a stage with ${Lookup.nameOf(character)} (step towards “${Lookup.nameOf(objective)}”)`;

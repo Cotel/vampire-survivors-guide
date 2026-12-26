@@ -19,7 +19,7 @@ describe("objetivos que no cuentan por falta de DLC", () => {
         missing: ["moonspell"],
       })
     ).toBe(
-      "Road to Heaven no cuenta en tu total: también necesita Legacy of the Moonspell."
+      "Road to Heaven doesn't count towards your total: it also needs Legacy of the Moonspell."
     );
   });
 
@@ -29,7 +29,7 @@ describe("objetivos que no cuentan por falta de DLC", () => {
         goal: "collection:weapon-road-to-heaven",
         missing: ["moonspell", "foscari"],
       })
-    ).toContain("Legacy of the Moonspell y Tides of the Foscari");
+    ).toContain("Legacy of the Moonspell and Tides of the Foscari");
   });
 
   it("no revela el nombre de un secreto", () => {
@@ -39,6 +39,6 @@ describe("objetivos que no cuentan por falta de DLC", () => {
 
     expect(
       Excluded.textOf(catalog, { goal: id, missing: ["foscari"] })
-    ).toMatch(/^Un secreto no cuenta/u);
+    ).toMatch(/^A secret doesn't count/u);
   });
 });
