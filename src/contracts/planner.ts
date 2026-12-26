@@ -65,7 +65,7 @@ export const PlanRequest = Schema.Struct({
     )
   ),
   vetoes: Vetoes,
-  /** Questions answered with "no lo sé": not asked again. */
+  /** Questions answered with "I don't know": not asked again. */
   skippedQuestions: Ids,
   inProgress: Schema.optionalKey(InProgress),
 });
