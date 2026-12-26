@@ -442,12 +442,21 @@ const menuActions = (
     );
 };
 
+const isVerified = ({ objective }: Goal) =>
+  objective.verification.status === "verified";
+
 /** How many goals away each fact is, and which goal gives it. */
-const reachFrom = (model: Model, has: Has) => {
+const reachFrom = (
+  model: Model,
+  has: Has,
+  counts: (goal: Goal) => boolean = () => true
+) => {
   const level = new Map<string, number>();
   const giver = new Map<string, Goal>();
   const reached: Has = (id) => has(id) || level.has(id);
-  let waiting = [...model.goals.values()].filter(({ id }) => !has(id));
+  let waiting = [...model.goals.values()].filter(
+    (goal) => !has(goal.id) && counts(goal)
+  );
   for (let depth = 1; ; depth += 1) {
     const ready = waiting.filter((goal) => canDo(goal, reached));
     if (ready.length === 0) {
@@ -466,15 +475,25 @@ const reachFrom = (model: Model, has: Has) => {
   }
 };
 
-/** Goals of these packs that no sequence of runs and menu actions completes. */
-export const unreachableGoals = (
+/**
+ * How far a new profile with these packs can get. `verified`: every step has
+ * confirmed data. `attempt`: it, or something it needs, has a gap. `blocked`:
+ * no sequence of runs and menu actions completes it.
+ */
+export const coverageOf = (
   catalog: Catalog.Catalog,
   dlcs: readonly string[]
-): readonly string[] => {
+): Readonly<Record<"verified" | "attempt" | "blocked", readonly string[]>> => {
   const model = makeModel(catalog, dlcs);
   const has: Has = (id) => model.initial.has(id);
-  const { level } = reachFrom(model, has);
-  return [...model.goals.keys()].filter((id) => !level.has(id));
+  const sure = reachFrom(model, has, isVerified).level;
+  const possible = reachFrom(model, has).level;
+  const ids = [...model.goals.keys()];
+  return {
+    attempt: ids.filter((id) => possible.has(id) && !sure.has(id)),
+    blocked: ids.filter((id) => !possible.has(id)),
+    verified: ids.filter((id) => sure.has(id)),
+  };
 };
 
 const blockersFor = (
@@ -507,6 +526,9 @@ const blockersFor = (
   return pending
     .filter(({ id }) => !handled.has(id))
     .map((goal): Planner.Blocker => {
+      if (goal.foreign !== null && !level.has(goal.id)) {
+        return { fact: goal.foreign, goal: goal.id, reason: "dlc" };
+      }
       if (conditionsOf(goal).length === 0) {
         return { goal: goal.id, reason: "catalog" };
       }
@@ -580,6 +602,7 @@ const progressOf = (
   profile: Profile
 ): Planner.Plan["progress"] => {
   const goals = [...model.goals.values()];
+  const { level } = reachFrom(model, profile.has, isVerified);
   const count = (list: readonly Goal[]) => ({
     done: list.filter(({ id }) => profile.has(id)).length,
     total: list.length,
@@ -589,8 +612,8 @@ const progressOf = (
   return {
     achievement: facet("achievement"),
     certified:
-      model.catalog.gaps.length === 0 &&
-      goals.every((goal) => conditionsOf(goal).length > 0),
+      !model.catalog.gaps.some((gap) => gap.blocksCertification === true) &&
+      goals.every(({ id }) => profile.has(id) || level.has(id)),
     collection: facet("collection"),
     secret: facet("secret"),
     unique: count(goals),
@@ -768,7 +791,11 @@ const planWith = (
     best === null ? null : toRun(best.setup, profile, best.found, best.kind);
   const menu = menuActions(request, profile);
 
-  const useful = menu.filter(({ opens }) => opens.length > 0);
+  // What comes after is a promise too: only confirmed actions back it.
+  const useful = menu.filter(({ goal: id, opens }) => {
+    const goal = model.goals.get(id);
+    return opens.length > 0 && goal !== undefined && isVerified(goal);
+  });
   const counted = run?.kind === "complete" ? run.goals.length : 0;
   let afterMenu: number | null = null;
   if (useful.length > 0) {
