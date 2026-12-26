@@ -20,7 +20,7 @@ export const HAUNTS: Readonly<
     step: "Los kappa salen en esta fase.",
   },
   "Lion Heads": {
-    stages: ["stage:inlaid-library", "stage:boss-rash", "stage:mazerella"],
+    stages: ["stage:inlaid-library"],
     step: "En el Archivo antiguo, las cabezas de león salen en los minutos 10, 11, 18, 20 a 23 y 29.",
   },
   "Milk Elementals": {
