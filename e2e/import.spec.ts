@@ -143,3 +143,37 @@ test("el recuento que llega tarde no se come el toque en Save changes", async ({
     status: "confirmed",
   });
 });
+
+// The local server plays Steam: it answers by the last digit of the profile.
+const steamFailures = [
+  {
+    lastDigit: 8,
+    text: "Your Steam profile hides your achievements. In Steam's privacy settings, set “My profile” and “Game details” to public and try again.",
+    title: "un perfil de Steam privado explica qué hacer público",
+  },
+  {
+    lastDigit: 9,
+    text: "Steam isn't responding right now. Your saved progress hasn't changed.",
+    title: "si Steam no responde, dice que el progreso sigue igual",
+  },
+];
+
+for (const { lastDigit, text, title } of steamFailures) {
+  test(title, async ({ page }, { project }) => {
+    await signIn(
+      page,
+      `${profileFor(29, project.name).slice(0, -2)}${project.name === "móvil" ? 1 : 2}${lastDigit}`
+    );
+    await page
+      .getByRole("button", { name: "I only have the base game" })
+      .click();
+
+    await expect(page.getByRole("alert")).toHaveText(text);
+    await expect(
+      page.getByRole("button", { name: "Update from Steam" })
+    ).toBeEnabled();
+    await expect(
+      page.getByRole("button", { name: "Save changes" })
+    ).toBeHidden();
+  });
+}
