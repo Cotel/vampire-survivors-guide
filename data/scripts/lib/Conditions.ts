@@ -192,8 +192,8 @@ const defeating = (groups: Groups, words: Vocabulary): Draft | undefined => {
         steps: [
           ...(haunt === undefined ? [] : [haunt.step]),
           isAny
-            ? "Derrota tantos enemigos como puedas: la cuenta se guarda entre partidas."
-            : `${haunt === undefined ? "Busca a estos enemigos en el Bestiario para ver en qué fases salen. " : ""}La cuenta se guarda entre partidas.`,
+            ? "Defeat as many enemies as you can: the count carries over between runs."
+            : `${haunt === undefined ? "Look these enemies up in the Bestiary to see which stages they appear in. " : ""}The count carries over between runs.`,
         ],
       };
 };
@@ -231,7 +231,7 @@ const RULES: readonly Rule[] = [
         : {
             ...draft,
             steps: [
-              "Minuto 30: aparece la Muerte y te mata de un golpe. Congélala con el reloj y guarda el escudo del laurel por si te alcanza. Aguanta un minuto; derrotarla también vale.",
+              "Minute 30: the Reaper appears and kills you in one hit. Freeze it with Clock Lancet and save the Laurel shield in case it reaches you. Hold on for one minute; defeating it also works.",
             ],
             luck: "some",
             pages: ["The Reaper"],
@@ -285,7 +285,7 @@ const RULES: readonly Rule[] = [
         : {
             ...draft,
             steps: [
-              "Ve hasta el ataúd del mapa, derrota a los enemigos que lo guardan y ábrelo.",
+              "Go to the coffin on the map, defeat the enemies guarding it and open it.",
             ],
           };
     },
@@ -310,7 +310,7 @@ const RULES: readonly Rule[] = [
         : {
             ...draft,
             steps: [
-              "Todas las muertes cuentan solo en esta partida: monta cuanto antes una combinación que limpie la pantalla y mantén muchos enemigos vivos con maldición.",
+              "Only defeats from this run count: get a screen-clearing build going as early as possible and keep many enemies alive with Curse.",
             ],
           };
     },
@@ -337,7 +337,7 @@ const RULES: readonly Rule[] = [
               cumulative: { metric: "find", subject: item, target: goal },
             },
             steps: [
-              "Rompe fuentes de luz durante toda la partida: de ahí salen estos objetos. La cuenta se guarda entre partidas.",
+              "Break light sources throughout the run: they drop these items. The count carries over between runs.",
             ],
           };
     },
@@ -358,7 +358,7 @@ const RULES: readonly Rule[] = [
               },
               items: [{ item, level: 1 }],
             },
-            steps: ["El daño se suma entre partidas."],
+            steps: ["Damage adds up across runs."],
           };
     },
   },
@@ -368,7 +368,7 @@ const RULES: readonly Rule[] = [
       menu: { action: "other" },
       needs: [count("collection", integer(target))],
       steps: [
-        `Llega a ${integer(target)} objetos descubiertos en la Colección: se concede solo.`,
+        `Discover ${integer(target)} items in the Collection: it is granted automatically.`,
       ],
     }),
   },

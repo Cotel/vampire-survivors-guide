@@ -18,10 +18,9 @@ import {
   WikiFile,
 } from "./lib/Cache.ts";
 import { entitiesOf, lookupIn, readPages } from "./lib/Entities.ts";
-import { loose } from "./lib/Names.ts";
 import { listAchievements, objectivesOf } from "./lib/Objectives.ts";
 import { recipesOf } from "./lib/Recipes.ts";
-import { officialName, rewardsIn } from "./lib/Rewards.ts";
+import { rewardsIn } from "./lib/Rewards.ts";
 
 /** Builds `data/catalog.json` from the pinned downloads and curated files. */
 
@@ -39,9 +38,6 @@ const PACKS: readonly Catalog.Pack[] = [
   { id: "bloodmoon", name: "Legacy of the Bloodmoon", steamAppId: 4_781_330 },
 ];
 
-/** Steam still shows the old name of this achievement in Spanish. */
-const STALE_NAMES: ReadonlySet<string> = new Set(["Spiritoso"]);
-
 const read = async <
   S extends Schema.Top & { readonly DecodingServices: never },
 >(
@@ -50,43 +46,18 @@ const read = async <
 ): Promise<S["Type"]> =>
   Schema.decodeUnknownSync(schema)(JSON.parse(await readFile(path, "utf-8")));
 
-const [wiki, english, spanish, bioness, tokens, lock] = await Promise.all([
+const [wiki, english, bioness, tokens, lock] = await Promise.all([
   read(WikiFile, `${CACHE_DIR}wiki.json`),
   read(SteamFile, `${CACHE_DIR}steam.en.json`),
-  read(SteamFile, `${CACHE_DIR}steam.es.json`),
   read(BionessFile, `${CACHE_DIR}bioness.json`),
   read(TokensFile, `${CACHE_DIR}tokens.json`),
   read(Lock, `${DATA_DIR}sources.lock.json`),
 ]);
 
-const achievements = listAchievements(english, spanish);
-
-/** Official names: an achievement called like the thing, or like its hyper. */
-const spanishNames = new Map(
-  pipe(
-    achievements,
-    Array.filter(({ name }) => !STALE_NAMES.has(name)),
-    Array.flatMap(({ es, name }) => {
-      const from = officialName(name);
-      const to = officialName(es.name).replace(/^(?<n>[XVI\d]+) - /u, "$<n>: ");
-      const isHyper = from.startsWith("Hyper ");
-      return isHyper
-        ? ([[loose(from.slice(6)), to.replace(/ difícil$/u, "")]] as const)
-        : ([[loose(from.replace(/^[XVI\d]+ - /u, "")), to]] as const);
-    })
-  )
-);
+const achievements = listAchievements(english);
 
 const pages = readPages(wiki);
-const entities = pipe(
-  entitiesOf(pages),
-  Array.map((entity) => {
-    const nameEs = spanishNames.get(loose(entity.name));
-    return nameEs === undefined || nameEs === entity.name
-      ? entity
-      : { ...entity, nameEs };
-  })
-);
+const entities = entitiesOf(pages);
 const lookup = lookupIn(entities, ALIASES);
 
 const [firstCollection = ""] = (wiki.Collection?.text ?? "").split("==EXTRA==");
@@ -121,13 +92,13 @@ const sources: readonly Catalog.Source[] = [
   {
     id: "steam:achievements",
     retrievedAt,
-    title: "Logros de Vampire Survivors en Steam",
-    url: "https://steamcommunity.com/stats/1794680/achievements/?l=spanish",
+    title: "Vampire Survivors achievements on Steam",
+    url: "https://steamcommunity.com/stats/1794680/achievements/?l=english",
   },
   {
     id: BIONESS_SOURCE,
     retrievedAt,
-    title: "Vampire Survivors Comprehensive Tier List, de Bioness",
+    title: "Vampire Survivors Comprehensive Tier List, by Bioness",
     updatedAt: bionessUpdatedAt,
     url: "https://docs.google.com/spreadsheets/d/1GBF7kuzq9PDLiHbXDSHfSLM6xqDqqMYYjBCsRCZcF-A",
   },
@@ -207,8 +178,8 @@ const count = (status: Catalog.Verification["status"]) =>
     Array.filter(({ verification }) => verification.status === status)
   ).length;
 console.log(
-  `${objectives.length} objetivos: ${count("verified")} verificados, ${count("partial")} parciales, ${count("unverified")} sin ruta`
+  `${objectives.length} objectives: ${count("verified")} verified, ${count("partial")} partial, ${count("unverified")} without a route`
 );
 console.log(
-  `${builds.length} builds y ${ratings.length} valoraciones. Sin entidad: ${pipe(unknown, Array.join(", "))}`
+  `${builds.length} builds and ${ratings.length} ratings. Without entity: ${pipe(unknown, Array.join(", "))}`
 );

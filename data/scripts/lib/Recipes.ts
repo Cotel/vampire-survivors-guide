@@ -83,7 +83,7 @@ export const recipesOf = (
         Array.map((name) => {
           const id = lookup(name, ["weapon", "passive", "relic"]);
           if (id === undefined) {
-            throw new Error(`Receta de ${entity.name}: no existe ${name}`);
+            throw new Error(`Recipe of ${entity.name}: unknown item ${name}`);
           }
           return id;
         })
@@ -120,11 +120,11 @@ export const recipesOf = (
           sources: [`wiki:${page.title}`, "wiki:Evolution"],
           type: TYPES[page.box.fields.type ?? ""] ?? "evolution",
           ...(Array.isReadonlyArrayNonEmpty(techs) && {
-            note: `Necesita destellar la técnica ${pipe(
+            note: `Requires glimmering the ${pipe(
               techs,
-              Array.map((tech) => `«${tech.slice(0, -TECH.length)}»`),
-              Array.join(" y ")
-            )} durante la partida.`,
+              Array.map((tech) => `"${tech.slice(0, -TECH.length)}"`),
+              Array.join(" and ")
+            )} ${techs.length > 1 ? "techs" : "tech"} during the run.`,
           }),
         },
       ];

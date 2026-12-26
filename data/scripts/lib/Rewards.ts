@@ -18,7 +18,7 @@ const NOT_AN_ITEM =
   /skin|starting weapon|gold coins|PowerUp|Reroll|Skip|Banish/u;
 
 export const officialName = (name: string): string =>
-  name.replace(/^(?:EXTRA|ADICIONAL): /u, "").trim();
+  name.replace(/^EXTRA: /u, "").trim();
 
 interface Row {
   readonly condition: string;

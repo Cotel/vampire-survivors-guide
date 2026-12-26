@@ -53,7 +53,7 @@ const RUN_MINUTES = 30;
 
 /** Said in the objective itself: no source states that the total fits. */
 const DEDUCED =
-  "Que quepa en una partida de 30 minutos es una deducción. Las fuentes no lo dicen.";
+  "That it fits in a 30-minute run is a deduction. The sources do not say so.";
 
 /** Marks the totals that fit in one run, with the time they take. */
 const withinRun = (run: Catalog.RunSpec): Catalog.RunSpec => {
@@ -213,9 +213,9 @@ export const resolver = ({
   const nameOf = (id: Catalog.EntityId): string => {
     const entity = entities.get(id);
     if (entity === undefined) {
-      throw new Error(`No existe la entidad ${id}`);
+      throw new Error(`Unknown entity ${id}`);
     }
-    return entity.nameEs ?? entity.name;
+    return entity.name;
   };
 
   const isInitial = (id: Catalog.EntityId): boolean =>
@@ -269,11 +269,11 @@ export const resolver = ({
         ? {
             ...NOTHING,
             stages: [stages],
-            steps: [`Recoge ${nameOf(item)} del suelo del mapa.`],
+            steps: [`Pick up ${nameOf(item)} from the floor of the map.`],
           }
         : {
             ...NOTHING,
-            gaps: [`No consta dónde se consigue ${nameOf(item)}.`],
+            gaps: [`The sources do not say where to get ${nameOf(item)}.`],
           };
     }
     if (recipes.has(item)) {
@@ -285,7 +285,7 @@ export const resolver = ({
     }
     return {
       ...NOTHING,
-      gaps: [`No consta cómo conseguir ${nameOf(item)}.`],
+      gaps: [`The sources do not say how to get ${nameOf(item)}.`],
     };
   };
 
@@ -294,27 +294,27 @@ export const resolver = ({
     if (recipe === undefined) {
       return {
         ...NOTHING,
-        gaps: [`No consta la receta de ${nameOf(result)}.`],
+        gaps: [`The sources do not give the recipe for ${nameOf(result)}.`],
       };
     }
     const bases = pipe(
       recipe.bases,
       Array.map(({ item }) => nameOf(item)),
-      Array.join(" y ")
+      Array.join(" and ")
     );
     const catalysts = pipe(
       recipe.catalysts,
       Array.map(
-        ({ item, maxed }) => `${nameOf(item)}${maxed ? " al máximo" : ""}`
+        ({ item, maxed }) => `${nameOf(item)}${maxed ? " at max level" : ""}`
       ),
       Array.join(", ")
     );
-    const carry = catalysts === "" ? "" : `, lleva ${catalysts}`;
+    const carry = catalysts === "" ? "" : `, carry ${catalysts}`;
     const verb = {
-      evolution: `Sube ${bases} al máximo${carry} y abre un cofre de jefe desde el minuto 10 para obtener ${nameOf(result)}.`,
-      gift: `Sube ${bases} al máximo${carry} y abre un cofre de jefe: recibirás además ${nameOf(result)}.`,
-      morph: `Con ${bases}${carry}, llega al nivel 80: se convierte en ${nameOf(result)}.`,
-      union: `Sube ${bases} al máximo${carry} y abre un cofre de jefe desde el minuto 10: se unen en ${nameOf(result)}.`,
+      evolution: `Max out ${bases}${carry} and open a boss chest from minute 10 to get ${nameOf(result)}.`,
+      gift: `Max out ${bases}${carry} and open a boss chest: you also receive ${nameOf(result)}.`,
+      morph: `Take ${bases}${carry} and reach level 80: it turns into ${nameOf(result)}.`,
+      union: `Max out ${bases}${carry} and open a boss chest from minute 10: they unite into ${nameOf(result)}.`,
     }[recipe.type];
     return merge([
       ...pipe(
@@ -379,29 +379,29 @@ export const resolver = ({
   }: Catalog.RunSpec): readonly string[] => {
     const names = (ids: readonly Catalog.EntityId[]) =>
       ids.length > 4
-        ? `${pipe(ids, Array.take(4), Array.map(nameOf), Array.join(", "))} u otra opción de la lista`
-        : pipe(ids, Array.map(nameOf), Array.join(" o "));
+        ? `${pipe(ids, Array.take(4), Array.map(nameOf), Array.join(", "))} or another option from the list`
+        : pipe(ids, Array.map(nameOf), Array.join(" or "));
     const labels = {
-      arcanas: "Arcanos",
+      arcanas: "Arcanas",
       darkanas: "Darkanas",
-      endless: "Infinito (Endless)",
-      hurry: "Rápido (Hurry)",
-      hyper: "Difícil (Hyper)",
-      inverse: "Reflejo (Inverse)",
+      endless: "Endless",
+      hurry: "Hurry",
+      hyper: "Hyper",
+      inverse: "Inverse",
       "limit-break": "Limit Break",
-      "random-events": "Eventos aleatorios",
-      "random-level-ups": "Subidas de nivel aleatorias",
+      "random-events": "Random Events",
+      "random-level-ups": "Random LevelUps",
     } satisfies Record<Catalog.Mode, string>;
     return [
       ...(Array.isReadonlyArrayNonEmpty(characters)
-        ? [`Elige personaje: ${names(characters)}.`]
+        ? [`Choose character: ${names(characters)}.`]
         : []),
       ...(Array.isReadonlyArrayNonEmpty(stages)
-        ? [`Elige fase: ${names(stages)}.`]
+        ? [`Choose stage: ${names(stages)}.`]
         : []),
       ...(Array.isReadonlyArrayNonEmpty(modes)
         ? [
-            `Activa: ${pipe(
+            `Turn on: ${pipe(
               modes,
               Array.map((mode) => labels[mode]),
               Array.join(", ")
@@ -410,7 +410,7 @@ export const resolver = ({
         : []),
       ...(Array.isReadonlyArrayNonEmpty(arcanas)
         ? [
-            `Equipa al empezar: ${pipe(arcanas, Array.map(nameOf), Array.join(", "))}.`,
+            `Equip at the start: ${pipe(arcanas, Array.map(nameOf), Array.join(", "))}.`,
           ]
         : []),
     ];
@@ -425,20 +425,20 @@ export const resolver = ({
       items,
       Array.map(({ item, level }) =>
         level > 1
-          ? `Sube ${nameOf(item)} al nivel ${level}.`
-          : `Consigue ${nameOf(item)}.`
+          ? `Level ${nameOf(item)} up to level ${level}.`
+          : `Get ${nameOf(item)}.`
       )
     ),
-    ...(minLevel === undefined ? [] : [`Alcanza el nivel ${minLevel}.`]),
+    ...(minLevel === undefined ? [] : [`Reach level ${minLevel}.`]),
     ...(minMinute === undefined || minMinute > 30
       ? []
-      : [`Aguanta hasta el minuto ${minMinute}.`]),
+      : [`Survive until minute ${minMinute}.`]),
   ];
 
   const recorded = (id: Catalog.EntityId): Catalog.Requirement => {
     const objective = collectors.get(id);
     if (objective === undefined) {
-      throw new Error(`Ningún objetivo registra ${id}`);
+      throw new Error(`No objective records ${id}`);
     }
     return done(objective);
   };
@@ -510,8 +510,8 @@ export const resolver = ({
         ...(draft.gaps ?? []),
         ...deducedGaps(draft.run, run),
         ...need.gaps,
-        ...clash(wanted, "Ningún personaje reúne a la vez las armas que pide."),
-        ...clash(places, "Ninguna fase reúne a la vez los objetos que pide."),
+        ...clash(wanted, "No single character has all the required weapons."),
+        ...clash(places, "No single stage has all the required items."),
       ],
       requires: all(...unique),
       run: spec,

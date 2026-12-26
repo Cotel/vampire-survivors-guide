@@ -2,7 +2,11 @@ import { Array, Option, pipe } from "effect";
 
 import type { Catalog } from "#contracts";
 
-import { ACHIEVEMENTS, EXTRA_NEEDS } from "../../curated/achievements.ts";
+import {
+  ACHIEVEMENTS,
+  EXTRA_NEEDS,
+  WHOLE_DESCRIPTIONS,
+} from "../../curated/achievements.ts";
 import { ALSO_PACKS, COLLECTION } from "../../curated/collection.ts";
 import { SECRET_UNLOCKS, SECRETS } from "../../curated/secrets.ts";
 import type { SteamAchievement, SteamFile, WikiFile } from "./Cache.ts";
@@ -17,7 +21,7 @@ import type { Reward } from "./Rewards.ts";
 import { officialName } from "./Rewards.ts";
 import { plain, tables } from "./Wiki.ts";
 
-const PENDING = "Ruta pendiente de documentar.";
+const PENDING = "Route not documented yet.";
 
 /** App of each Steam group, to know which pack an achievement belongs to. */
 const PACK_OF_GROUP: Readonly<Record<number, Catalog.PackId>> = {
@@ -34,7 +38,6 @@ const PACK_OF_GROUP: Readonly<Record<number, Catalog.PackId>> = {
 };
 
 export interface Listed extends SteamAchievement {
-  readonly es: SteamAchievement;
   readonly order: number;
   readonly pack: Catalog.PackId;
 }
@@ -46,31 +49,21 @@ const pagesOf = ({ pages = [] }: Draft) =>
   );
 
 export const listAchievements = (
-  english: typeof SteamFile.Type,
-  spanish: typeof SteamFile.Type
-): readonly Listed[] => {
-  const translated = new Map(
-    pipe(
-      spanish,
-      Array.flatMap(({ achievements }) => achievements),
-      Array.map((achievement) => [achievement.api_name, achievement])
-    )
-  );
-  return pipe(
+  english: typeof SteamFile.Type
+): readonly Listed[] =>
+  pipe(
     english,
     Array.flatMap(({ achievements, id }) =>
       pipe(
         achievements,
         Array.map((achievement) => ({
           ...achievement,
-          es: translated.get(achievement.api_name) ?? achievement,
           pack: PACK_OF_GROUP[id] ?? "base",
         }))
       )
     ),
     Array.map((achievement, order) => ({ ...achievement, order }))
   );
-};
 
 /** Entries of the Collection, in the order of the game. */
 export const collectionOf = (
@@ -106,7 +99,9 @@ export const collectionOf = (
         Option.getOrUndefined
       );
       if (id === undefined) {
-        throw new Error(`Colección: no existe ${name} | ${page} | ${label}`);
+        throw new Error(
+          `Collection: unknown entry ${name} | ${page} | ${label}`
+        );
       }
       return id;
     })
@@ -242,7 +237,7 @@ const secretRows = (
     Array.flatMap(([heading, pack]) => {
       const start = page.indexOf(heading);
       if (start === -1) {
-        throw new Error(`Secretos: falta la sección ${heading}`);
+        throw new Error(`Secrets: missing section ${heading}`);
       }
       const next = page.indexOf("\n==", start + heading.length);
       return pipe(
@@ -365,8 +360,17 @@ export const objectivesOf = (
   const fromSteam = pipe(
     drafts,
     Array.map((item): Catalog.Objective => {
-      const { api_name, collects, draft, es, id, name, order, pack, reward } =
-        item;
+      const {
+        api_name,
+        collects,
+        description,
+        draft,
+        id,
+        name,
+        order,
+        pack,
+        reward,
+      } = item;
       const route = resolve(draft, id);
       const isEntry =
         collects !== undefined &&
@@ -388,7 +392,6 @@ export const objectivesOf = (
         luck: draft.luck ?? "none",
         ...(route.menu !== undefined && { menu: route.menu }),
         name: officialName(name),
-        nameEs: officialName(es.name),
         order,
         pack,
         requires: route.requires,
@@ -398,7 +401,7 @@ export const objectivesOf = (
         spoiler: false,
         steamApiName: api_name,
         steps: route.steps,
-        trigger: draft.trigger ?? es.description,
+        trigger: draft.trigger ?? WHOLE_DESCRIPTIONS[api_name] ?? description,
         verification: {
           gaps: route.gaps,
           status: statusOf(route, draft.unverified === true),
@@ -407,18 +410,12 @@ export const objectivesOf = (
     })
   );
 
-  const nameOf = (id: Catalog.EntityId) => {
-    const entity = byId.get(id);
-    return entity?.nameEs ?? entity?.name ?? id;
-  };
-
   const purchases = pipe(
     entities,
     Array.filter(({ initial, kind }) => kind === "character" && !initial),
     Array.map((entity, index): Catalog.Objective => {
-      const { id, name, nameEs, pack, price, sources } = entity;
+      const { id, name, pack, price, sources } = entity;
       const from = pipe(revealers.get(id) ?? [], Array.map(done));
-      const label = nameEs ?? name;
       return {
         facets: ["unlock"],
         grants: [id],
@@ -430,7 +427,6 @@ export const objectivesOf = (
           ...(price !== undefined && { price }),
         },
         name,
-        ...(nameEs !== undefined && { nameEs }),
         order: 1000 + index,
         pack,
         requires: from.length > 1 ? any(...from) : { _tag: "all", of: from },
@@ -442,10 +438,11 @@ export const objectivesOf = (
             "id" in rest ? rest.id.startsWith("secret:") : false
           )
         ),
-        steps: [`Compra a ${label} en la pantalla de selección de personaje.`],
-        trigger: `Compra a ${label}.`,
+        steps: [`Buy ${name} on the character selection screen.`],
+        trigger: `Buy ${name}.`,
         verification: {
-          gaps: price === undefined ? ["La fuente no da el precio."] : [],
+          gaps:
+            price === undefined ? ["The source does not give the price."] : [],
           status: price === undefined ? "partial" : "verified",
         },
       };
@@ -468,7 +465,6 @@ export const objectivesOf = (
         id: self,
         luck: draft.luck ?? "none",
         name: entity?.name ?? id,
-        ...(entity?.nameEs !== undefined && { nameEs: entity.nameEs }),
         order: 2000 + index,
         pack: entity?.pack ?? "base",
         ...(ALSO_PACKS[id] !== undefined && { alsoPacks: ALSO_PACKS[id] }),
@@ -479,7 +475,7 @@ export const objectivesOf = (
         sources: ["wiki:Collection", ...pageOf(id), ...pagesOf(draft)],
         spoiler: false,
         steps: route.steps,
-        trigger: draft.trigger ?? `Consigue ${nameOf(id)} en una partida.`,
+        trigger: draft.trigger ?? `Get ${entity?.name ?? id} during a run.`,
         verification: {
           gaps: route.gaps,
           status: statusOf(
@@ -528,7 +524,7 @@ export const objectivesOf = (
         ],
         spoiler: true,
         steps: route.steps,
-        trigger: draft.trigger ?? `Pista del juego: «${hint}»`,
+        trigger: draft.trigger ?? `In-game hint: "${hint}"`,
         verification: {
           gaps: route.gaps,
           status: statusOf(route, draft.unverified === true),
