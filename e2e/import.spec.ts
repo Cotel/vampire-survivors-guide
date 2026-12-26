@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { Array, Effect } from "effect";
 
-import { deviceOf } from "./profile.ts";
+import { chooseBaseGame, deviceOf } from "./profile.ts";
 
 const strong = { consistency: "strong" } as const;
 const albus = "purchase:albus";
@@ -43,7 +43,7 @@ test("importar otra vez con una copia antigua no pierde lo que cambió en otro d
   );
   const save = page.getByRole("button", { name: "Save changes" });
   const done = page.getByText("Progress imported.");
-  await page.getByRole("button", { name: "I only have the base game" }).click();
+  await chooseBaseGame(page);
   await chooseSave(page, ["CIRO"]);
   await save.click();
 

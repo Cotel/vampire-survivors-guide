@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 
+import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { Array, Effect, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
@@ -10,6 +11,32 @@ import { GuideApi, sessionClient } from "#domain";
 export const catalog = Schema.decodeSync(
   Schema.fromJsonString(Catalog.Catalog)
 )(readFileSync("data/catalog.json", "utf-8"));
+
+/** One profile per test and device: the local server keeps them all in memory. */
+export const profileFor = (id: number, project: string) =>
+  `7656119${String(Date.now()).slice(-7)}${String(id).padStart(2, "0")}${project === "móvil" ? 1 : 2}`;
+
+export const signIn = async (page: Page, profile: string) => {
+  await page.goto(`/api/test-session?profileId=${profile}`);
+
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+};
+
+export const openSection = async (page: Page, name: string) => {
+  await page
+    .getByRole("navigation", { name: "Sections" })
+    .getByRole("link", { name })
+    .click();
+};
+
+/** The first set-up reads Steam by itself: it ends in the review of what it found. */
+export const chooseBaseGame = async (page: Page) => {
+  await page.getByRole("button", { name: "I only have the base game" }).click();
+
+  await expect(
+    page.getByRole("region", { name: "Review the import" })
+  ).toBeVisible();
+};
 
 /** Another device of the player signed in there. */
 export const deviceOf = async (page: Page) => {

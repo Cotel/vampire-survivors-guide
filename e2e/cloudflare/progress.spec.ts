@@ -35,6 +35,9 @@ test("lo que cambia en un dispositivo aparece en el otro y se conserva", async (
 
   const run = { name: "Next run" };
 
+  // The first set-up leaves the player reviewing what Steam knows.
+  await page.getByRole("link", { exact: true, name: "Run" }).click();
+
   await expect(page.getByRole("region", run)).toBeVisible();
   await expect(phone.getByRole("region", run)).toBeVisible();
 

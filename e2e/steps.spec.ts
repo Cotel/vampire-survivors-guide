@@ -55,7 +55,7 @@ test("Maria pide una run con cada personaje, y deshacer devuelve el paso", async
 
   const heading = page
     .getByRole("region", { name: "Next run" })
-    .getByRole("heading", { level: 2 });
+    .getByRole("heading", { name: / in /u });
 
   await expect(heading).toBeVisible();
 
@@ -94,12 +94,14 @@ test("Maria pide una run con cada personaje, y deshacer devuelve el paso", async
   await page.reload();
 
   await expect(heading).toContainText(`${other.name} in `);
-  await expect(
-    page
-      .getByRole("region", { name: "Next run" })
-      .getByRole("region", { name: "Goals" })
-      .getByRole("listitem")
-  ).toHaveText(["Maria Renard"]);
+
+  const goals = page
+    .getByRole("region", { name: "Next run" })
+    .getByRole("region", { name: "Goals" })
+    .getByRole("listitem");
+
+  await expect(goals).toHaveCount(1);
+  await expect(goals).toContainText("Maria Renard");
 
   const undone = await Effect.gen(function* () {
     const api = yield* client;
