@@ -58,3 +58,18 @@ export const EXTRA_NEEDS: Readonly<
     Array.map((name) => [name, [BLACK_DISK]])
   )
 );
+
+/** Steam cuts these descriptions short. The wiki has them whole. */
+export const WHOLE_DESCRIPTIONS: Readonly<Record<string, string>> = {
+  CastForbiddenBox: 'Dare to cast the spell "forbiddenbox".',
+  EME_DefeatBoss3Inverse:
+    "With Bonnie or Formina, defeat the Final Emperor's demon form in Inverse Emerald Diorama, Grelon.",
+  EME_DefeatBoss5Inverse:
+    "With Siugnas, defeat the Specter of Iwanaga-hime in Inverse Emerald Diorama, Yomi.",
+  EME_MechDefeatAllBossesInverse:
+    "With Diva No.5, defeat all bosses in Inverse Emerald Diorama in a single run.",
+  TP_John_EvoSpells:
+    "Evolve Raging Fire, Ice Fang, Gale Force, and Rock Riot across any amount of runs.",
+  TP_Selector_Candybox:
+    "Unlock and use Morning Star, Belnades Spellbook, Coat of Arms, Ebony Diabologue, and Spectral Sword.",
+};

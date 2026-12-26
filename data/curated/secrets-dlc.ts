@@ -44,7 +44,7 @@ const elsewhere = (
 const megalo = (who: Catalog.EntityId): Draft =>
   castle(
     [
-      "Derrota a 100.000 enemigos en esta partida: monta cuanto antes una combinación que limpie la pantalla.",
+      "Defeat 100,000 enemies in this run: get a screen-clearing build going as early as possible.",
     ],
     {
       characters: [who],
@@ -95,21 +95,21 @@ const BEFORE_CHAOS = [
 export const DLC_SECRETS: Readonly<Record<string, Draft>> = {
   AguniInAgony: castle(
     [
-      "Usa solo armas de fuego durante toda la partida y termínala. No cojas selectores de armas.",
+      "Use only fire weapons throughout the run and finish it. Do not pick up weapon selectors.",
     ],
     { items: [{ item: "weapon:raging-fire", level: 1 }], maxWeapons: 1 },
     { pages: ["Template:FireWeaponsList"] }
   ),
   aljibarian: elsewhere(
     "stage:gallo-tower",
-    ["Une las cuatro piezas del reloj dentro de la Torre de Gallo."],
+    ["Unite the four clock pieces inside Gallo Tower."],
     { evolve: ["weapon:clock-tower"] }
   ),
   Awoooooooooo: inStage(
     DIORAMA,
     [
-      "Elige el aspecto «Virginia».",
-      "Consigue Song of Mana o Mannajja, entra en Providence y derrota a la angustia viviente.",
+      'Choose the "Virginia" skin.',
+      "Get Song of Mana or Mannajja, enter Providence and defeat Living Anguish.",
     ],
     {
       characters: ["character:diva-no-5"],
@@ -117,7 +117,7 @@ export const DLC_SECRETS: Readonly<Record<string, Draft>> = {
     }
   ),
   AzureCroissant: castle(
-    ["Derrota a 100.000 enemigos en esta partida con Trinum Custodem."],
+    ["Defeat 100,000 enemies in this run with Trinum Custodem."],
     {
       characters: ["character:cornell"],
       cumulative: { metric: "defeat", oneRun: true, target: 100_000 },
@@ -126,7 +126,7 @@ export const DLC_SECRETS: Readonly<Record<string, Draft>> = {
     }
   ),
   BizarreShadeAdventure: castle(
-    ["Entra en la parte oculta de la biblioteca y derrota a Blackmore."],
+    ["Enter the hidden part of the library and defeat Blackmore."],
     { characters: ["character:barlowe"] },
     { needs: [usable("relic:scorpion-gate")] }
   ),
@@ -135,27 +135,27 @@ export const DLC_SECRETS: Readonly<Record<string, Draft>> = {
     evolve: ["weapon:arch-angle"],
   }),
   BugAndAFeature: inStage(DIORAMA, [
-    "Empieza en The Junction, no cruces ningún portal y termina la partida. No vale si es tu primera visita, que empieza en Miyako City.",
+    "Start in The Junction, do not cross any portal and finish the run. It does not count on your first visit, which starts in Miyako City.",
   ]),
   CantHoldThemAll: castle(
-    ["Ve a la sala derecha de la cueva de cristal y derrota a Joachim."],
+    ["Go to the right room of the crystal cave and defeat Joachim."],
     { characters: ["character:sara-trantoul"] },
     { needs: [SERPENT] }
   ),
   CauldronKing: castle(
-    ["Sube a lo alto del laboratorio y derrota a Keremet."],
+    ["Climb to the top of the laboratory and defeat Keremet."],
     { characters: ["character:jonathan-morris", "character:charlotte-aulin"] },
     { needs: [BLACK_DISK] }
   ),
   Chupacabra: castle(
     [
-      "Derrota a 6000 trolls de las cavernas. En el bosque salen en los minutos 12 y 13.",
+      "Defeat 6,000 Cave Trolls. In the forest they appear at minutes 12 and 13.",
     ],
     { cumulative: { metric: "defeat", subject: "Cave Trolls", target: 6000 } }
   ),
   ColdShoulder: castle(
     [
-      "Con Jewel Gun, derrota a 100 Frozen Shades en la sala de Joachim, en la cueva de cristal. También vale Gemma Torpor.",
+      "With Jewel Gun, defeat 100 Frozen Shades in Joachim's room, in the crystal cave. Gemma Torpor also works.",
     ],
     {
       cumulative: { metric: "defeat", subject: "Frozen Shades", target: 100 },
@@ -168,19 +168,19 @@ export const DLC_SECRETS: Readonly<Record<string, Draft>> = {
   }),
   DontDisturbDinner: castle(
     [
-      "Con Dark Rift, entra en la sala izquierda del comedor y derrota a Olrox.",
+      "With Dark Rift, enter the left room of the dining hall and defeat Olrox.",
     ],
     { items: [{ item: "weapon:dark-rift", level: 1 }] },
     { needs: [BLACK_DISK] }
   ),
   DraculasDungeon: castle([
-    "Compra todas las armas del Bibliotecario. Las compras se conservan entre partidas.",
+    "Buy every weapon from the Master Librarian. Purchases carry over between runs.",
   ]),
   EmbraceTheReaper: megalo("character:death"),
   enviousblade: elsewhere(
     "stage:dairy-plant",
     [
-      "Llega al final con seis espadas: por ejemplo Victory Sword, Heaven Sword, Rune Sword, Alucard Swords, Melio Confodere y Claimh Solais.",
+      "Reach the end with six swords: for example Victory Sword, Heaven Sword, Rune Sword, Alucard Swords, Melio Confodere and Claimh Solais.",
     ],
     {
       evolve: [
@@ -198,7 +198,7 @@ export const DLC_SECRETS: Readonly<Record<string, Draft>> = {
   ),
   EveryonesACritic: castle(
     [
-      "Con el arcano activo, destruye 100 cuadros sangrientos de la galería con las zonas que crea.",
+      "With the arcana active, destroy 100 Bloody Paintings in the gallery with the zones it creates.",
     ],
     {
       arcanas: ["arcana:blood-astronomia"],
@@ -211,14 +211,14 @@ export const DLC_SECRETS: Readonly<Record<string, Draft>> = {
   ),
   FinalBoss: castle(
     [
-      "Derrota fleamen. También cuentan Flea Armor y Flea Rider, y la cuenta se guarda entre partidas.",
-      "Desde 3000 hay una posibilidad al terminar cada partida; con 9000 es seguro.",
+      "Defeat Fleamen. Flea Armor and Flea Rider also count, and the count carries over between runs.",
+      "From 3,000 there is a chance at the end of each run; with 9,000 it is guaranteed.",
     ],
     { cumulative: { metric: "defeat", subject: "Fleamen", target: 9000 } }
   ),
   ForgemasterFriends: castle(
     [
-      "Consigue dos forjas de familiares en la misma partida: la primera con Candybox y la segunda, la del suelo del acueducto.",
+      "Get two Familiar Forges in a single run: the first with Candybox and the second from the floor of the aqueduct.",
     ],
     {
       characters: ["character:julia-laforeze"],
@@ -230,7 +230,7 @@ export const DLC_SECRETS: Readonly<Record<string, Draft>> = {
   ),
   Friendlevania: castle(
     [
-      "Consigue dos forjas de familiares en la misma partida: la primera con Candybox y la segunda, la del suelo del acueducto.",
+      "Get two Familiar Forges in a single run: the first with Candybox and the second from the floor of the aqueduct.",
     ],
     {
       characters: ["character:julia-laforeze"],
@@ -242,12 +242,12 @@ export const DLC_SECRETS: Readonly<Record<string, Draft>> = {
   ),
   gemstonelegacy: elsewhere(
     "stage:inlaid-library",
-    ["Minuto 25: derrota a la bruja."],
+    ["Minute 25: defeat the Hag."],
     { characters: ["character:carrie-fernandez"], minMinute: 25 }
   ),
   GothAngel: castle(
     [
-      "Con Stellar Blade, derrota a 100 Amalaric Snipers en lo alto de la catedral.",
+      "With Stellar Blade, defeat 100 Amalaric Snipers at the top of the cathedral.",
     ],
     {
       cumulative: {
@@ -260,14 +260,14 @@ export const DLC_SECRETS: Readonly<Record<string, Draft>> = {
   ),
   GreatUseOfTime: castle(
     [
-      "Recoge las cuatro piezas del reloj, súbelas al máximo y únelas en la torre del reloj.",
+      "Pick up the four clock pieces, max them out and unite them in the clock tower.",
     ],
     { minMinute: 10 },
     { needs: [SERPENT] }
   ),
   hehhehheh: castle(
     [
-      "Con Rapidus Fio activa y sin dejar de moverte, cruza el foso justo al sur del puente del castillo. Estos personajes vuelan y pueden atravesarlo.",
+      "With Rapidus Fio active and without stopping, cross the moat just south of the castle bridge. These characters fly and can go over it.",
     ],
     {
       characters: pipe(
@@ -280,13 +280,13 @@ export const DLC_SECRETS: Readonly<Record<string, Draft>> = {
   hophophophophophophophophophophophophop: elsewhere(
     "stage:mad-forest",
     [
-      "Deja que la lengua de Dark Frogamorphosis se coma a 5000 enemigos en la misma partida.",
+      "Let the tongue of Dark Frogamorphosis eat 5,000 enemies in a single run.",
     ],
     {
       cumulative: {
         metric: "defeat",
         oneRun: true,
-        subject: "enemigos comidos por la lengua",
+        subject: "enemies eaten by the tongue",
         target: 5000,
       },
       evolve: ["weapon:dark-frogamorphosis"],
@@ -295,7 +295,7 @@ export const DLC_SECRETS: Readonly<Record<string, Draft>> = {
   IceToMeetYou: inStage(
     DIORAMA,
     [
-      "Entra en Grelon y derrota al Malevolent Door Spirit con el arcano activo.",
+      "Enter Grelon and defeat the Malevolent Door Spirit with the arcana active.",
     ],
     {
       arcanas: ["arcana:out-of-bounds"],
@@ -312,14 +312,14 @@ export const DLC_SECRETS: Readonly<Record<string, Draft>> = {
       ),
     ],
     steps: [
-      "Se concede solo al completar los demás secretos originales de Castlevania.",
+      "Granted automatically once you complete the other original Castlevania secrets.",
     ],
   }),
   inadvertentresurrector: elsewhere(
     "stage:cappella-magna",
     [
-      "Compra antes el PowerUp de resurrección: da 1. El arcano da 3 y el tirajisú, que está en el suelo de esta fase, da 2.",
-      "Con las 6 resurrecciones, déjate matar siete veces en la misma partida.",
+      "First buy the Revival PowerUp: it gives 1. The arcana gives 3 and the Tirajisú, on the floor of this stage, gives 2.",
+      "With all 6 revivals, let yourself be killed seven times in a single run.",
     ],
     {
       characters: ["character:elizabeth-bartley"],
@@ -331,25 +331,25 @@ export const DLC_SECRETS: Readonly<Record<string, Draft>> = {
   ),
   ismycontrollerbroken: elsewhere(
     "stage:the-bone-zone",
-    ["Encuentra a Sketamari, al sur del inicio, y derrótalo."],
+    ["Find Sketamari, south of the start, and defeat it."],
     { characters: ["character:shanoa"], modes: ["inverse"] }
   ),
   ItsAllHisFault: castle(
     [
-      "Ve al puente entre los edificios delantero y central y derrota a Walter.",
+      "Go to the bridge between the front and central buildings and defeat Walter.",
     ],
     { characters: ["character:rinaldo-gandolfi"] },
     { needs: [BLACK_DISK] }
   ),
-  Karasuman: castle(["Minuto 25: derrota a Malphas."], {
+  Karasuman: castle(["Minute 25: defeat Malphas."], {
     characters: ["character:quincy-morris"],
     minMinute: 25,
   }),
   MaidOfMagic: inStage(
     DIORAMA,
     [
-      "Recoge 30 gatos. La cuenta se guarda entre partidas.",
-      "Consigue Gatti Amari o Vicious Hunger y sal de la partida.",
+      "Pick up 30 cats. The count carries over between runs.",
+      "Get Gatti Amari or Vicious Hunger and quit the run.",
     ],
     {
       characters: ["character:ameya-aisling"],
@@ -359,12 +359,12 @@ export const DLC_SECRETS: Readonly<Record<string, Draft>> = {
   ),
   MathiasCronqvist: megalo("character:vlad-tepes-dracula"),
   MenacingHaircut: castle(
-    ["Baja a las alcantarillas y derrota a Menace en el lado derecho."],
+    ["Go down to the sewers and defeat Menace on the right side."],
     { characters: ["character:celia-fortner"] },
     { needs: [BLACK_DISK] }
   ),
   MissAxalotl: castle(
-    ["Con Stellar Blade, derrota a 100 Axe Armors en la catedral."],
+    ["With Stellar Blade, defeat 100 Axe Armors in the cathedral."],
     {
       cumulative: { metric: "defeat", subject: "Axe Armors", target: 100 },
       evolve: ["weapon:stellar-blade"],
@@ -373,8 +373,8 @@ export const DLC_SECRETS: Readonly<Record<string, Draft>> = {
   nomancandefy: elsewhere(
     "stage:il-molise",
     [
-      "Elige un aspecto que empiece con un selector de armas y sáltate la elección: empiezas sin arma.",
-      "No derrotes a nadie hasta el minuto 5 y sal de la partida.",
+      "Choose a skin that starts with a weapon selector and skip the choice: you start with no weapon.",
+      "Do not defeat anyone until minute 5, then quit the run.",
     ],
     {
       characters: [
@@ -388,31 +388,30 @@ export const DLC_SECRETS: Readonly<Record<string, Draft>> = {
   ),
   NoSpoilers: castle(
     [
-      "Con la salud en estado crítico, activa Burning Alcarde tres veces en la misma partida.",
+      "With your health at a critical level, activate Burning Alcarde three times in a single run.",
     ],
     { characters: ["character:eric-lecarde"] }
   ),
-  odakira: elsewhere(
-    "stage:boss-rash",
-    ["Minuto 11: derrota a la Trickster."],
-    { characters: ["character:mina-hakuba"], minMinute: 11 }
-  ),
+  odakira: elsewhere("stage:boss-rash", ["Minute 11: defeat The Trickster."], {
+    characters: ["character:mina-hakuba"],
+    minMinute: 11,
+  }),
   PetrifyinglyEvil: megalo("character:elizabeth-bartley"),
-  platonicpartners: castle(["Encuentra a Slogra y Gaibon y derrótalos."], {
+  platonicpartners: castle(["Find Slogra and Gaibon and defeat them."], {
     characters: ["character:fleaman"],
   }),
   ProdigalSon: castle(
     [
-      "Ve a la galería de arte y derrota a Soleil con el destello de pantalla completa de Sanctuary.",
+      "Go to the art gallery and defeat Soleil with the full-screen flash of Sanctuary.",
     ],
     { evolve: ["weapon:sanctuary"] }
   ),
   RockingChair: castle([
-    "Gasta más de 42.000 monedas en el Bibliotecario: equivale a 16 armas. El gasto se suma entre partidas.",
+    "Spend more than 42,000 coins at the Master Librarian: that equals 16 weapons. Spending adds up across runs.",
   ]),
   rulersword: spell("rulersword"),
   SewardZead: castle(
-    ["Sube a la sala del trono y derrota a la Muerte con Clock Tower."],
+    ["Climb to the throne room and defeat Death with Clock Tower."],
     {
       characters: ["character:richter-belmont"],
       evolve: ["weapon:clock-tower"],
@@ -426,26 +425,26 @@ export const DLC_SECRETS: Readonly<Record<string, Draft>> = {
     }
   ),
   SizeMatters: castle(
-    ["Ve al centro del laberinto y derrota a Galamoth con Power of Sire."],
+    ["Go to the center of the maze and defeat Galamoth with Power of Sire."],
     { evolve: ["weapon:power-of-sire"] },
     { needs: [BEAST] }
   ),
   skelenun: elsewhere(
     "stage:the-bone-zone",
     [
-      "Derrota a 10.000 Scarleton y Skulorosso. También salen en la Torre de Gallo.",
+      "Defeat 10,000 Scarleton and Skulorosso. They also appear in Gallo Tower.",
     ],
     {
       cumulative: {
         metric: "defeat",
-        subject: "Scarleton y Skulorosso",
+        subject: "Scarleton and Skulorosso",
         target: 10_000,
       },
     }
   ),
   ThatsNotLisa: castle(
     [
-      "Entra en la sala de la galería donde está Dominus Anger y derrota a la súcubo con Nightmare.",
+      "Enter the gallery room where Dominus Anger is and defeat the Succubus with Nightmare.",
     ],
     { evolve: ["weapon:nightmare"] },
     { needs: [BEAST] }
@@ -472,31 +471,31 @@ export const DLC_SECRETS: Readonly<Record<string, Draft>> = {
     ],
     needs: [PILE_OF_SECRETS],
     steps: [
-      "Se concede solo al descubrir las 16 fusiones de las armas del Bibliotecario.",
+      "Granted automatically once you discover the 16 unions of the Master Librarian's weapons.",
     ],
   }),
   Twinnado: castle(
     [
-      "Sube a la torre del reloj, entre Abaddon y el metaglio derecho, y derrota a Stella y Loretta con el destello de pantalla completa de Sanctuary.",
+      "Climb the clock tower, between Abaddon and Metaglio Right, and defeat Stella and Loretta with the full-screen flash of Sanctuary.",
     ],
     { evolve: ["weapon:sanctuary"] },
     { needs: [usable("relic:capra-gate")] }
   ),
   UmbralEclipse: castle([
-    "Derrota a 22 jefes distintos en la misma partida. Cuentan los de los glifos del castillo y los que llegan por minuto.",
+    "Defeat 22 different bosses in a single run. Bosses from the castle glyphs and timed bosses both count.",
   ]),
   vaccuumproserpina: elsewhere(CASTLE, [], {
     characters: ["character:simon-belmont"],
     evolve: ["weapon:venus-crescent"],
   }),
   WeepingMask: castle(
-    ["Ve al este del portón capra y derrota a Carmilla con Nightmare."],
+    ["Go east of the Capra Gate and defeat Carmilla with Nightmare."],
     { evolve: ["weapon:nightmare"] },
     { needs: [BLACK_DISK, usable("relic:capra-gate")] }
   ),
   WhatWouldYouSpendItOn: castle(
     [
-      "Lleva seis evoluciones de armas de Castlevania de la lista de Coat of Arms y llega al límite de tiempo.",
+      "Carry six evolutions of Castlevania weapons from the Coat of Arms list and reach the time limit.",
     ],
     {
       evolve: [
@@ -512,7 +511,7 @@ export const DLC_SECRETS: Readonly<Record<string, Draft>> = {
   ),
   WithLight: castle([], { evolve: ["weapon:universitas"] }),
   YourFaultForBeingSoMean: castle(
-    ["Con el arcano activo, une las dos aves en Vandalier."],
+    ["With the arcana active, unite the two birds into Vandalier."],
     {
       arcanas: ["arcana:gemini"],
       characters: ["character:maria-renard"],
@@ -521,7 +520,7 @@ export const DLC_SECRETS: Readonly<Record<string, Draft>> = {
   ),
   abouttimeyoushowedup: castle(
     [
-      "Minuto 30: sigue jugando y derrota a Zephyr en la base de la torre del reloj derecha.",
+      "Minute 30: keep playing and defeat Zephyr at the base of the right clock tower.",
     ],
     {
       characters: ["character:soma-cruz"],

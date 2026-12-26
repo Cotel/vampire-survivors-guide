@@ -5,63 +5,63 @@ export const GAPS: readonly Catalog.Gap[] = [
   {
     blocksCertification: true,
     description:
-      "La introducción de la wiki habla de 512 entradas de Colección, pero sus tablas suman 529. Se usan las tablas.",
+      "The wiki introduction mentions 512 Collection entries, but its tables add up to 529. The tables are used.",
     id: "collection-total",
     scope: "collection",
   },
   {
     blocksCertification: true,
     description:
-      "Los identificadores del guardado salen de la wiki y no se han comprobado contra un guardado real.",
+      "Save file ids come from the wiki and have not been checked against a real save.",
     id: "save-ids",
     scope: "bindings",
   },
   {
     description:
-      "En las evoluciones posteriores a la versión 1.0 se pide el pasivo al nivel máximo. Es una suposición prudente: en alguna puede bastar con llevarlo.",
+      "For evolutions added after version 1.0, the passive item is required at max level. This is a cautious assumption: for some of them, just carrying it may be enough.",
     id: "maxed-catalysts",
     scope: "recipes",
   },
   {
     description:
-      "Quedan fuera los PowerUps y las Aventuras, salvo las cuatro que dan un logro.",
+      "PowerUps and Adventures are left out, except for the four adventures that grant an achievement.",
     id: "out-of-scope",
     scope: "objectives",
   },
   {
     description:
-      "Steam anuncia otro contenido descargable (5241360) sin publicar. No está en el catálogo.",
+      "Steam lists another downloadable content (5241360) that is not released. It is not in the catalog.",
     id: "future-dlc",
     scope: "packs",
   },
   {
     description:
-      "Las builds y valoraciones de Bioness son del 1 de julio de 2025. No cubren lo que salió después, y no valoran las variantes de Diva No. 5, Reborn She-Moon Eeta, Unblinded Imelda ni Retired Poe, que aquí no son personajes aparte.",
+      "Bioness' builds and ratings date from July 1, 2025. They do not cover later content, and do not rate the variants of Diva No. 5, Reborn She-Moon Eeta, Unblinded Imelda or Retired Poe, which are not separate characters here.",
     id: "bioness-date",
     scope: "builds",
   },
   {
     description:
-      "Las fuentes no dicen cuánto dura cada partida ni cuánto suma un acumulado. Las rutas sin minuto no lo conocen, y ningún acumulado lleva «perRun».",
+      'The sources do not say how long each run takes or how much it adds to a cumulative total. Routes without a minute do not know it, and no cumulative total has "perRun".',
     id: "run-times",
     scope: "objectives",
   },
   {
     description:
-      "Que 8000 enemigos quepan en 30 minutos es una deducción: el juego pide 100 000 en una sola partida con varios personajes. La fuente no lo afirma.",
+      "That 8,000 enemies fit in 30 minutes is a deduction: the game asks for 100,000 in a single run with several characters. The source does not state it.",
     id: "defeats-in-a-run",
     scope: "objectives",
   },
   {
     blocksCertification: true,
     description:
-      "Los totales del guardado que cuentan para cada objetivo salen de la wiki y no se han comprobado contra un guardado real. Murciélagos, enemigos que disparan y enemigos que explotan no tienen enlace: ninguna fuente dice cuáles cuentan.",
+      "The save totals that count towards each objective come from the wiki and have not been checked against a real save. Bats, shooting enemies and self-destructing enemies have no link: no source says which ones count.",
     id: "enemy-ids",
     scope: "bindings",
   },
   {
     description:
-      "Queso, maíz, tarta, Starry Heavens, Lavatrix Machina y Weird Souls Purifier no tienen identificador en la wiki. Ningún objetivo cuenta estos objetos.",
+      "Cheese, corn, pie, Starry Heavens, Lavatrix Machina and Weird Souls Purifier have no id in the wiki. No objective counts these items.",
     id: "pickup-ids",
     scope: "entities",
   },
