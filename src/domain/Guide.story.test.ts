@@ -2,7 +2,8 @@ import { Story } from "@alchemy.run/domain/Story";
 import { assert, describe, it } from "@effect/vitest";
 import { Array, Layer } from "effect";
 
-import type { Catalog, Progress as Contract } from "#contracts";
+import { Catalog } from "#contracts";
+import type { Progress as Contract } from "#contracts";
 
 import { CurrentActor } from "./CurrentActor.context.ts";
 import { Guide, GuideHandlers } from "./Guide.model.ts";
@@ -20,6 +21,7 @@ import { DiscardRun, RunDiscarded } from "./Profile/DiscardRun.command.ts";
 import { FinishRun, RunFinished } from "./Profile/FinishRun.command.ts";
 import { EntriesMarked, MarkEntries } from "./Profile/MarkEntries.command.ts";
 import { NotOwner } from "./Profile/NotOwner.rejection.ts";
+import { MAX_OPERATIONS } from "./Profile/Operation.ts";
 import type { Change, StoredOperation } from "./Profile/Operation.ts";
 import { Profile } from "./Profile/Profile.aggregate.ts";
 import { Progress } from "./Profile/Progress.view.ts";
@@ -79,8 +81,9 @@ const start = (id = runId) =>
 
 const finish = (
   achieved: readonly Catalog.EntryId[],
+  id = runId,
   findings: readonly Catalog.EntryId[] = []
-) => new FinishRun({ achieved, findings, profileId: player, runId });
+) => new FinishRun({ achieved, findings, profileId: player, runId: id });
 
 const importing = (
   options: Partial<
@@ -181,16 +184,19 @@ const runStarted = (id = runId) =>
     },
   });
 
-const runFinished = (revision: number, entryId: Catalog.EntryId) =>
+const runFinished = (revision: number, entryId: Catalog.EntryId, id = runId) =>
   new RunFinished(
     recorded(revision, {
       changes: [change(entryId, "run")],
       kind: "run",
       marks: [confirmedBy("run")],
-      run: { confirmed: [entryId], runId },
+      run: { confirmed: [entryId], runId: id },
       summary: { confirmed: 1 },
     })
   );
+
+const undone = (operationId: string, entryId: Catalog.EntryId) =>
+  new OperationUndone({ operationId, updates: [{ entryId, mark: null }] });
 
 const counted = (revision: number, counters: Contract.Counters) =>
   new ImportApplied(
@@ -415,7 +421,7 @@ describe("runs", () => {
         signedIn,
         Story.when(start()),
         committed(profile, runStarted()),
-        Story.when(finish([garlic], [secret])),
+        Story.when(finish([garlic], runId, [secret])),
         committed(
           profile,
           new RunFinished(
@@ -570,6 +576,111 @@ describe("undo", () => {
       committed(profile),
       Story.when(undo("operation-9")),
       Story.rejected(new OperationNotFound())
+    )
+  );
+});
+
+describe("an objective that needs one run per character", () => {
+  const maria = "achievement:TP_Maria_unlock";
+  const shanoa = Catalog.completedWith("character:shanoa");
+  const juste = Catalog.completedWith("character:juste-belmont");
+
+  for (const [name, step] of [
+    ["Shanoa", shanoa],
+    ["Juste", juste],
+  ] as const) {
+    it.effect(`keeps the run with ${name} until it is undone`, () =>
+      story(
+        signedIn,
+        Story.when(start()),
+        committed(profile, runStarted()),
+        Story.when(finish([step])),
+        committed(profile, runFinished(1, step)),
+        Story.when(finish([step])),
+        committed(profile),
+        marksAre({ [step]: confirmedBy("run") }),
+        Story.when(start(otherRunId)),
+        committed(profile, runStarted(otherRunId)),
+        Story.when(finish([maria], otherRunId)),
+        committed(profile, runFinished(2, maria, otherRunId)),
+        marksAre({ [maria]: confirmedBy("run"), [step]: confirmedBy("run") }),
+        Story.when(undo("operation-2")),
+        committed(profile, undone("operation-2", maria)),
+        marksAre({ [step]: confirmedBy("run") }),
+        Story.when(undo("operation-1")),
+        committed(profile, undone("operation-1", step)),
+        marksAre({})
+      )
+    );
+  }
+
+  it.effect("a step also said by hand outlives undoing its run", () =>
+    story(
+      Story.given(profile, runStarted(), runFinished(1, shanoa)),
+      signedIn,
+      Story.when(mark(shanoa)),
+      committed(
+        profile,
+        new EntriesMarked(
+          recorded(2, {
+            changes: [change(shanoa, "manual")],
+            marks: [confirmedBy("manual", "run")],
+          })
+        )
+      ),
+      Story.when(undo("operation-1")),
+      committed(
+        profile,
+        new OperationUndone({
+          operationId: "operation-1",
+          updates: [{ entryId: shanoa, mark: confirmedBy("manual") }],
+        })
+      ),
+      marksAre({ [shanoa]: confirmedBy("manual") })
+    )
+  );
+
+  it.effect("a save leaves alone the steps it says nothing about", () =>
+    story(
+      Story.given(profile, runStarted(), runFinished(1, shanoa)),
+      signedIn,
+      Story.when(importing({ expectedRevision: 1, present: [arca] })),
+      committed(profile, imported(2, arca)),
+      marksAre({ [arca]: confirmedBy("save"), [shanoa]: confirmedBy("run") })
+    )
+  );
+
+  it.effect("a step too old to be undone is not forgotten", () =>
+    story(
+      Story.given(
+        profile,
+        runStarted(),
+        runFinished(1, shanoa),
+        ...Array.makeBy(MAX_OPERATIONS, (index) =>
+          markedByHand(index + 2, `secret:filler-${index}`)
+        )
+      ),
+      signedIn,
+      Story.when(undo("operation-1")),
+      Story.rejected(new OperationNotFound()),
+      // Marked again it changes nothing: the aggregate remembers it too.
+      Story.when(start(otherRunId)),
+      committed(profile, runStarted(otherRunId)),
+      Story.when(finish([shanoa], otherRunId)),
+      committed(
+        profile,
+        new RunFinished(
+          recorded(MAX_OPERATIONS + 2, {
+            changes: [],
+            kind: "run",
+            marks: [],
+            run: { confirmed: [shanoa], runId: otherRunId },
+          })
+        )
+      ),
+      Story.view(Progress, profile, (progress) => {
+        assert.deepStrictEqual(progress?.marks[shanoa], confirmedBy("run"));
+      })
     )
   );
 });
