@@ -28,12 +28,12 @@ test("lo que cambia en un dispositivo aparece en el otro y se conserva", async (
   await signIn(phone, player);
 
   await expect(
-    phone.getByRole("button", { name: "Solo tengo el juego base" })
+    phone.getByRole("button", { name: "I only have the base game" })
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "Solo tengo el juego base" }).click();
+  await page.getByRole("button", { name: "I only have the base game" }).click();
 
-  const run = { name: "Próxima run" };
+  const run = { name: "Next run" };
 
   await expect(page.getByRole("region", run)).toBeVisible();
   await expect(phone.getByRole("region", run)).toBeVisible();

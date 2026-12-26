@@ -13,11 +13,11 @@ const { characters = [] } =
   catalog.objectives.find(({ id }) => id === maria)?.run ?? {};
 /** Shanoa and Juste, as the app writes them. */
 const candidates = Array.map(characters, (id) => {
-  const { name, nameEs } = Option.getOrThrow(
+  const { name } = Option.getOrThrow(
     Array.findFirst(catalog.entities, (entity) => entity.id === id)
   );
 
-  return { name: nameEs ?? name, step: Catalog.completedWith(id) };
+  return { name, step: Catalog.completedWith(id) };
 });
 
 test("Maria pide una run con cada personaje, y deshacer devuelve el paso", async ({
@@ -54,7 +54,7 @@ test("Maria pide una run con cada personaje, y deshacer devuelve el paso", async
   }).pipe(Effect.scoped, Effect.runPromise);
 
   const heading = page
-    .getByRole("region", { name: "Próxima run" })
+    .getByRole("region", { name: "Next run" })
     .getByRole("heading", { level: 2 });
 
   await expect(heading).toBeVisible();
@@ -63,7 +63,7 @@ test("Maria pide una run con cada personaje, y deshacer devuelve el paso", async
   const first = Option.getOrThrow(
     Array.findFirst(
       candidates,
-      ({ name }) => title?.startsWith(`${name} en `) === true
+      ({ name }) => title?.startsWith(`${name} in `) === true
     )
   );
   const other = Option.getOrThrow(
@@ -89,15 +89,15 @@ test("Maria pide una run con cada personaje, y deshacer devuelve el paso", async
 
   expect(closed?.marks[first.step]?.status).toBe("confirmed");
   expect(closed?.marks[maria]).toBeUndefined();
-  await expect(heading).toContainText(`${other.name} en `);
+  await expect(heading).toContainText(`${other.name} in `);
 
   await page.reload();
 
-  await expect(heading).toContainText(`${other.name} en `);
+  await expect(heading).toContainText(`${other.name} in `);
   await expect(
     page
-      .getByRole("region", { name: "Próxima run" })
-      .getByRole("region", { name: "Objetivos" })
+      .getByRole("region", { name: "Next run" })
+      .getByRole("region", { name: "Goals" })
       .getByRole("listitem")
   ).toHaveText(["Maria Renard"]);
 
@@ -113,5 +113,5 @@ test("Maria pide una run con cada personaje, y deshacer devuelve el paso", async
 
   expect(undone?.marks[first.step]).toBeUndefined();
   expect(undone?.marks[maria]).toBeUndefined();
-  await expect(heading).toContainText(`${first.name} en `);
+  await expect(heading).toContainText(`${first.name} in `);
 });

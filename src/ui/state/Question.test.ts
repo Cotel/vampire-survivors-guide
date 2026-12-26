@@ -20,9 +20,9 @@ describe("un paso con cada personaje", () => {
     );
 
     expect(texts).toStrictEqual([
-      Option.some("Completa una fase con Shanoa (paso para «Maria Renard»)"),
+      Option.some("Complete a stage with Shanoa (step towards “Maria Renard”)"),
       Option.some(
-        "Completa una fase con Juste Belmont (paso para «Maria Renard»)"
+        "Complete a stage with Juste Belmont (step towards “Maria Renard”)"
       ),
     ]);
   });
@@ -42,9 +42,9 @@ describe("lo que se pregunta", () => {
     );
 
     expect(texts).toStrictEqual([
-      Option.some("¿Has completado ya alguna fase con Shanoa?"),
-      Option.some("¿Tienes ya Cruz?"),
-      Option.some("¿Has conseguido ya «Maria Renard»?"),
+      Option.some("Have you completed any stage with Shanoa?"),
+      Option.some("Do you have Cross yet?"),
+      Option.some("Have you already done “Maria Renard”?"),
     ]);
   });
 

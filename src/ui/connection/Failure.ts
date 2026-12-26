@@ -4,27 +4,25 @@ export interface Tagged {
 
 const texts: Readonly<Record<string, string>> = {
   FileUnreadable:
-    "No hemos podido abrir el archivo. Puede que el juego lo haya cambiado: elígelo otra vez.",
-  NoFile: "Elige el archivo de la partida guardada.",
-  NotASave: "Este archivo no es una partida guardada de Vampire Survivors.",
-  RunAlreadyFinished: "Esta run ya se cerró, quizá desde otro dispositivo.",
+    "We couldn't open the file. The game may have changed it: choose it again.",
+  NoFile: "Choose your save file.",
+  NotASave: "This file is not a Vampire Survivors save.",
+  RunAlreadyFinished: "This run is already closed, maybe from another device.",
   RunInProgress:
-    "Ya hay otra run empezada. Termínala o descártala antes de empezar una nueva.",
-  RunNotActive: "Esta run ya se cerró, quizá desde otro dispositivo.",
-  OperationNotFound: "Este cambio es demasiado antiguo para deshacerlo.",
+    "Another run is already in progress. Finish or discard it before starting a new one.",
+  RunNotActive: "This run is already closed, maybe from another device.",
+  OperationNotFound: "This change is too old to undo.",
   SaveUnreadable:
-    "No hemos podido leer el archivo. Comprueba que es la copia de la partida.",
+    "We couldn't read the file. Check that it is a copy of your save.",
   SteamProfilePrivate:
-    "Tu perfil de Steam oculta los logros. Pon «Detalles de los juegos» en público e inténtalo otra vez.",
+    "Your Steam profile hides your achievements. Set “Game details” to public and try again.",
   SteamUnavailable:
-    "Steam no responde ahora mismo. Tu progreso guardado no ha cambiado.",
+    "Steam isn't responding right now. Your saved progress hasn't changed.",
 };
 
-const connection =
-  "No hemos podido conectar. Comprueba tu conexión e inténtalo otra vez.";
+const connection = "We couldn't connect. Check your connection and try again.";
 
-export const planning =
-  "No hemos podido calcular la próxima run. Inténtalo otra vez.";
+export const planning = "We couldn't work out your next run. Try again.";
 
 /** What to tell the player. Whatever has no text of its own is a lost connection. */
 export const textOf = ({ _tag }: Tagged): string => texts[_tag] ?? connection;

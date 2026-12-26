@@ -37,9 +37,9 @@ const ImportSave = () => {
   const chooseFile = useAtomSet(saveFileAtom);
 
   return (
-    <section aria-label="Importar partida">
+    <section aria-label="Import progress">
       <label>
-        Partida guardada
+        Save file
         <input
           onChange={({ currentTarget }) => {
             chooseFile(Option.fromNullishOr(currentTarget.files?.[0]));
@@ -56,10 +56,10 @@ const ImportSave = () => {
           }}
           type="button"
         >
-          Guardar cambios
+          Save changes
         </button>
       )}
-      {Import.Import.$is("Applied")(state) && <p>Partida importada.</p>}
+      {Import.Import.$is("Applied")(state) && <p>Progress imported.</p>}
       {Import.Import.$is("Failed")(state) && <p role="alert">{state.reason}</p>}
     </section>
   );
@@ -70,7 +70,7 @@ const Goal = ({ isHidden, objective }: Pending.PendingGoal) => {
     <>
       {Lookup.nameOf(objective)}
       {Array.map(objective.verification.gaps, (gap) => (
-        <p key={gap}>Sin confirmar: {gap}</p>
+        <p key={gap}>Not confirmed: {gap}</p>
       ))}
     </>
   );
@@ -79,7 +79,7 @@ const Goal = ({ isHidden, objective }: Pending.PendingGoal) => {
     <li>
       {isHidden ? (
         <details>
-          <summary>Secreto oculto</summary>
+          <summary>Hidden secret</summary>
           {content}
         </details>
       ) : (
@@ -128,10 +128,11 @@ const Goals = ({
 
 const runNotices: Readonly<Record<Planner.Run["kind"], string | null>> = {
   complete: null,
-  luck: "Esta run depende de la suerte: puede que no consigas nada.",
+  luck: "This run depends on luck: you may get nothing.",
   partial:
-    "Esta run intenta objetivos con algo sin confirmar: puede que no se completen.",
-  progress: "Esta run no completa objetivos: acerca los que se acumulan.",
+    "This run tries goals with something unconfirmed: they may not be completed.",
+  progress:
+    "This run completes no goals: it brings the cumulative ones closer.",
 };
 
 const RunView = ({
@@ -142,22 +143,22 @@ const RunView = ({
   const notice = runNotices[run.kind];
 
   return (
-    <section aria-label="Próxima run">
+    <section aria-label="Next run">
       <h2>
-        {nameOf(catalog, run.character)} en {nameOf(catalog, run.stage)}
+        {nameOf(catalog, run.character)} in {nameOf(catalog, run.stage)}
       </h2>
       {notice !== null && <p role="note">{notice}</p>}
       <Goals
         catalog={catalog}
         ids={Array.map(run.goals, ({ id }) => id)}
         plan={plan}
-        title="Objetivos"
+        title="Goals"
       />
       <Goals
         catalog={catalog}
         ids={Array.map(run.extras, ({ id }) => id)}
         plan={plan}
-        title="Extras, sin garantía"
+        title="Extras, no guarantee"
       />
     </section>
   );
@@ -173,7 +174,7 @@ const QuestionCard = ({
   const send = useAtomSet(sessionAtom);
 
   return (
-    <section aria-label="Pregunta">
+    <section aria-label="Question">
       <p>{text}</p>
       <button
         onClick={() => {
@@ -181,7 +182,7 @@ const QuestionCard = ({
         }}
         type="button"
       >
-        Sí
+        Yes
       </button>
       <button
         onClick={() => {
@@ -199,7 +200,7 @@ const QuestionCard = ({
         }}
         type="button"
       >
-        No lo sé
+        I don&apos;t know
       </button>
     </section>
   );
@@ -217,7 +218,7 @@ const PlanView = ({ catalog, plan }: PlanProps) => {
     <>
       {question !== null && <QuestionCard {...question} />}
       {plan.run === null ? (
-        <p>Ahora mismo no hay ninguna run que proponerte.</p>
+        <p>There is no run to suggest right now.</p>
       ) : (
         <RunView catalog={catalog} plan={plan} run={plan.run} />
       )}
@@ -225,17 +226,17 @@ const PlanView = ({ catalog, plan }: PlanProps) => {
         catalog={catalog}
         ids={Array.map(plan.menu, ({ goal }) => goal)}
         plan={plan}
-        title="Desde el menú"
+        title="From the menu"
       />
       <Goals
         catalog={catalog}
         ids={Array.map(unconfirmed, ({ objective }) => objective.id)}
         plan={plan}
-        title={`Pendientes con algo sin confirmar (${unconfirmed.length})`}
+        title={`Pending goals with something unconfirmed (${unconfirmed.length})`}
       />
       {Array.isReadonlyArrayNonEmpty(plan.excluded) && (
-        <section aria-label="Fuera de tu total">
-          <h3>Fuera de tu total</h3>
+        <section aria-label="Outside your total">
+          <h3>Outside your total</h3>
           <ul>
             {Array.map(plan.excluded, (excluded) => (
               <li key={excluded.goal}>{Excluded.textOf(catalog, excluded)}</li>
@@ -263,13 +264,13 @@ const NextRun = ({ catalog }: { readonly catalog: Catalog.Catalog }) => {
         }}
         type="button"
       >
-        Solo tengo el juego base
+        I only have the base game
       </button>
     );
   }
 
   if (Option.isNone(maybePlan)) {
-    return <p>Calculando la próxima run…</p>;
+    return <p>Working out your next run…</p>;
   }
 
   return <PlanView catalog={catalog} plan={maybePlan.value} />;
@@ -278,11 +279,7 @@ const NextRun = ({ catalog }: { readonly catalog: Catalog.Catalog }) => {
 const Loading = ({ text }: { readonly text: string }) => {
   const isWaiting = useAtomValue(isWaitingAtom);
 
-  return (
-    <output>
-      {isWaiting ? "No hemos podido conectar. Reintentando…" : text}
-    </output>
-  );
+  return <output>{isWaiting ? "We couldn't connect. Retrying…" : text}</output>;
 };
 
 const Guide = () => {
@@ -299,11 +296,10 @@ const Guide = () => {
 
   return AsyncResult.isFailure(catalog) ? (
     <p role="alert">
-      No hemos podido cargar la guía. Recarga la página para intentarlo otra
-      vez.
+      We couldn&apos;t load the guide. Reload the page to try again.
     </p>
   ) : (
-    <Loading text="Cargando la guía…" />
+    <Loading text="Loading the guide…" />
   );
 };
 
@@ -319,7 +315,7 @@ const SignedIn = () => {
         }}
         type="button"
       >
-        Salir
+        Sign out
       </button>
       <Guide />
     </>
@@ -330,20 +326,20 @@ const Content = () => {
   const account = useAtomValue(accountAtom);
 
   return AsyncResult.match(account, {
-    onFailure: () => <p>No hemos podido conectar.</p>,
-    onInitial: () => <Loading text="Cargando…" />,
+    onFailure: () => <p>We couldn&apos;t connect.</p>,
+    onInitial: () => <Loading text="Loading…" />,
     onSuccess: ({ value }) =>
       Option.isSome(value) ? (
         <SignedIn />
       ) : (
-        <a href="/api/auth/steam">Entrar con Steam</a>
+        <a href="/api/auth/steam">Sign in with Steam</a>
       ),
   });
 };
 
 export const App = () => (
   <main>
-    <h1>Guía de Vampire Survivors</h1>
+    <h1>Vampire Survivors Guide</h1>
     <Content />
   </main>
 );
