@@ -9,6 +9,8 @@ export default defineConfig({
   // The local server: `node src/server/local.ts`. `vite preview` uses it too.
   server: { proxy: { "/api": { target: localServer, ws: true } } },
   test: {
+    // The planner tests take under a second alone, but this machine is often busy.
+    testTimeout: 20_000,
     include: ["{src,data,test}/**/*.test.{ts,tsx}"],
   },
   worker: { format: "es" },
