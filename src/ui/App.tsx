@@ -2,7 +2,7 @@ import { useAtomMount, useAtomSet, useAtomValue } from "@effect/atom-react";
 import { Array, Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
-import type { Catalog } from "#contracts";
+import type { Catalog, Planner } from "#contracts";
 
 import {
   accountAtom,
@@ -14,7 +14,7 @@ import {
   sessionAtom,
   signOutAtom,
 } from "./connection/index.ts";
-import { Import } from "./state/index.ts";
+import { Import, Pending } from "./state/index.ts";
 
 const nameOf = ({ entities }: Catalog.Catalog, id: string) =>
   Option.match(
@@ -56,12 +56,130 @@ const ImportSave = () => {
   );
 };
 
+const Goal = ({ isHidden, objective }: Pending.PendingGoal) => {
+  const { name, nameEs, verification } = objective;
+  const content = (
+    <>
+      {nameEs ?? name}
+      {Array.map(verification.gaps, (gap) => (
+        <p key={gap}>Sin confirmar: {gap}</p>
+      ))}
+    </>
+  );
+
+  return (
+    <li>
+      {isHidden ? (
+        <details>
+          <summary>Secreto oculto</summary>
+          {content}
+        </details>
+      ) : (
+        content
+      )}
+    </li>
+  );
+};
+
+interface PlanProps {
+  readonly catalog: Catalog.Catalog;
+  readonly plan: Planner.Plan;
+}
+
+const Goals = ({
+  catalog,
+  ids,
+  plan,
+  title,
+}: PlanProps & {
+  readonly ids: readonly string[];
+  readonly title: string;
+}) => {
+  const goals = Array.getSomes(
+    Array.map(ids, (id) => Pending.findPendingGoal(catalog, plan, id))
+  );
+
+  return (
+    Array.isReadonlyArrayNonEmpty(goals) && (
+      <section aria-label={title}>
+        <h3>{title}</h3>
+        <ul>
+          {Array.map(goals, (goal) => (
+            <Goal key={goal.objective.id} {...goal} />
+          ))}
+        </ul>
+      </section>
+    )
+  );
+};
+
+const runNotices: Readonly<Record<Planner.Run["kind"], string | null>> = {
+  complete: null,
+  luck: "Esta run depende de la suerte: puede que no consigas nada.",
+  partial:
+    "Esta run intenta objetivos con algo sin confirmar: puede que no se completen.",
+  progress: "Esta run no completa objetivos: acerca los que se acumulan.",
+};
+
+const RunView = ({
+  catalog,
+  plan,
+  run,
+}: PlanProps & { readonly run: Planner.Run }) => {
+  const notice = runNotices[run.kind];
+
+  return (
+    <section aria-label="Próxima run">
+      <h2>
+        {nameOf(catalog, run.character)} en {nameOf(catalog, run.stage)}
+      </h2>
+      {notice !== null && <p role="note">{notice}</p>}
+      <Goals
+        catalog={catalog}
+        ids={Array.map(run.goals, ({ id }) => id)}
+        plan={plan}
+        title="Objetivos"
+      />
+      <Goals
+        catalog={catalog}
+        ids={Array.map(run.extras, ({ id }) => id)}
+        plan={plan}
+        title="Extras, sin garantía"
+      />
+    </section>
+  );
+};
+
+const PlanView = ({ catalog, plan }: PlanProps) => {
+  const unconfirmed = Pending.withGaps(catalog, plan);
+
+  return (
+    <>
+      {plan.run === null ? (
+        <p>Ahora mismo no hay ninguna run que proponerte.</p>
+      ) : (
+        <RunView catalog={catalog} plan={plan} run={plan.run} />
+      )}
+      <Goals
+        catalog={catalog}
+        ids={Array.map(plan.menu, ({ goal }) => goal)}
+        plan={plan}
+        title="Desde el menú"
+      />
+      <Goals
+        catalog={catalog}
+        ids={Array.map(unconfirmed, ({ objective }) => objective.id)}
+        plan={plan}
+        title={`Pendientes con algo sin confirmar (${unconfirmed.length})`}
+      />
+    </>
+  );
+};
+
 const NextRun = ({ catalog }: { readonly catalog: Catalog.Catalog }) => {
   const { maybePlan, maybeProgress } = useAtomValue(sessionAtom);
   const configure = useAtomSet(configureProfileAtom);
-  const maybeRun = Option.flatMap(maybePlan, ({ run }) =>
-    Option.fromNullishOr(run)
-  );
+
   if (Option.exists(maybeProgress, ({ setup }) => setup === null)) {
     return (
       <button
@@ -79,27 +197,11 @@ const NextRun = ({ catalog }: { readonly catalog: Catalog.Catalog }) => {
     );
   }
 
-  if (Option.isNone(maybeRun)) {
+  if (Option.isNone(maybePlan)) {
     return <p>Calculando la próxima run…</p>;
   }
 
-  const { character, goals, kind, stage } = maybeRun.value;
-
-  return (
-    <section aria-label="Próxima run">
-      <h2>
-        {nameOf(catalog, character)} en {nameOf(catalog, stage)}
-      </h2>
-      {kind === "progress" && (
-        <p>Esta run no completa objetivos: acerca los que se acumulan.</p>
-      )}
-      <ul>
-        {Array.map(goals, ({ id }) => (
-          <li key={id}>{id}</li>
-        ))}
-      </ul>
-    </section>
-  );
+  return <PlanView catalog={catalog} plan={maybePlan.value} />;
 };
 
 const SignedIn = () => {
