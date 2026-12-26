@@ -23,6 +23,7 @@ const SHORTER = 2 / 3;
 
 const TIERS = [
   ["reliable", "complete"],
+  ["partial", "partial"],
   ["progress", "progress"],
   ["luck", "luck"],
 ] as const satisfies readonly (readonly [Tier, Planner.Run["kind"]])[];
@@ -143,7 +144,8 @@ const setupFor = (
     .flatMap((goal) => goal.routes)
     .filter(
       (route) =>
-        route.tier === tier &&
+        // What the player already went for stays, promised or not.
+        (route.tier === tier || planned.has(route.goal)) &&
         holds(route.needs, has) &&
         // A run under way was not played under an exclusive goal's rules.
         (progress === undefined || !route.exclusive || planned.has(route.goal))

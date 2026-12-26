@@ -13,8 +13,11 @@ type Recipe = Contract.Recipe;
 type Requirement = Contract.Requirement;
 type RunSpec = Contract.RunSpec;
 
-/** What a run can finish for sure, only advance, or only get by rare luck. */
-export type Tier = "reliable" | "progress" | "luck";
+/**
+ * What a run can finish for sure, only try because the catalog has a gap, only
+ * advance, or only get by rare luck.
+ */
+export type Tier = "reliable" | "partial" | "progress" | "luck";
 
 /** One concrete way to complete a goal in a run, with base items only. */
 export interface Route {
@@ -164,6 +167,9 @@ const conditionOf = (requirement: Requirement, counted: Counted): Condition =>
 const tierOf = (objective: Objective, run: RunSpec): Tier => {
   if (objective.luck === "exceptional") {
     return "luck";
+  }
+  if (objective.verification.status === "partial") {
+    return "partial";
   }
   return run.cumulative === undefined || run.cumulative.oneRun === true
     ? "reliable"

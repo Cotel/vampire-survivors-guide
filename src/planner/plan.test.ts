@@ -150,6 +150,58 @@ describe("elegir la run", () => {
     });
   });
 
+  describe("con una ruta que tiene lagunas en el catálogo", () => {
+    const unsure = goal("unsure", {
+      run: {},
+      verification: { gaps: ["?"], status: "partial" },
+    });
+    const kills = goal("kills", {
+      run: { cumulative: { metric: "defeat", target: 100_000 } },
+    });
+
+    it("no la promete mientras haya otra segura", () => {
+      const plan = makePlanner(
+        makeCatalog(world, [goal("sure", { run: {} }), unsure])
+      )(makeRequest());
+
+      expect(goalsOf(plan)).toStrictEqual(["achievement:sure"]);
+      expect(plan.run?.extras).toStrictEqual([
+        { id: "achievement:unsure", reason: "partial" },
+      ]);
+    });
+
+    it("la intenta antes que acumular cuando no queda nada seguro", () => {
+      const plan = makePlanner(makeCatalog(world, [kills, unsure]))(
+        makeRequest()
+      );
+
+      expect(plan.run?.kind).toBe("partial");
+      expect(goalsOf(plan)).toStrictEqual(["achievement:unsure"]);
+    });
+
+    it("la conserva al adaptar una run que ya la buscaba", () => {
+      const plan = makePlanner(makeCatalog(world, [unsure]))(
+        makeRequest([], {
+          inProgress: {
+            achieved: [],
+            arcanas: [],
+            character: "character:antonio",
+            impossible: [],
+            minute: 5,
+            modes: [],
+            passives: [],
+            planned: ["achievement:unsure"],
+            stage: "stage:forest",
+            weapons: ["weapon:whip"],
+          },
+        })
+      );
+
+      expect(goalsOf(plan)).toStrictEqual(["achievement:unsure"]);
+      expect(plan.postponed).toStrictEqual([]);
+    });
+  });
+
   it("no pide tener ya lo que el propio objetivo entrega", () => {
     const mask = entity("passive:mask", { initial: false });
     const plan = makePlanner(
