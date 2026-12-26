@@ -67,3 +67,44 @@ test("recupera por una sola conexión lo que cambió mientras estaba cortada", a
   await expect(page.getByRole("region", { name: "Próxima run" })).toBeVisible();
   expect(live).toHaveLength(2);
 });
+
+/** Keeps in `requests` everything the page asks the planner. */
+const recordWorkerMessages = `
+  globalThis.requests = [];
+  globalThis.Worker = class extends Worker {
+    postMessage(message, options) {
+      requests.push(message);
+      super.postMessage(message, options);
+    }
+  };
+`;
+
+test("lo que falta según el guardado llega al motor", async ({ page }, {
+  project,
+}) => {
+  await page.addInitScript({ content: recordWorkerMessages });
+  await signIn(page, profileFor(5, project.name));
+  await page.getByRole("button", { name: "Solo tengo el juego base" }).click();
+  await page.getByLabel("Partida guardada").setInputFiles({
+    buffer: Buffer.from(
+      JSON.stringify({ KillCount: { BAT1: 40_000 }, UnlockedWeapons: [] })
+    ),
+    mimeType: "application/json",
+    name: "SaveData",
+  });
+  await page.getByRole("button", { name: "Guardar cambios" }).click();
+
+  await expect(page.getByText("Partida importada.")).toBeVisible();
+  await expect
+    .poll(async () => {
+      const requests = await page.evaluate<unknown[]>("requests");
+
+      return requests.at(-1);
+    })
+    .toMatchObject({
+      request: {
+        remaining: { "achievement:Defeat100KEnemies": 60_000 },
+      },
+      type: "plan",
+    });
+});

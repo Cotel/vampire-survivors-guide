@@ -85,17 +85,20 @@ const importCommandAtom: Atom.Writable<unknown, Import.Command> =
         });
 
         yield* Import.Command.$match(command, {
-          Apply: (input) =>
+          Apply: ({ expectedRevision, observation, resolutions }) =>
             Effect.gen(function* () {
               const commandId = yield* freshId;
               yield* client
                 .ApplyImport(
                   {
-                    expectedRevision: input.expectedRevision,
-                    present: input.present,
+                    ...(observation.counters && {
+                      counters: observation.counters,
+                    }),
+                    expectedRevision,
+                    present: observation.present,
                     profileId,
-                    resolutions: input.resolutions,
-                    source: input.source,
+                    resolutions,
+                    source: observation.source,
                   },
                   { commandId }
                 )
