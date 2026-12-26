@@ -30,11 +30,12 @@ const tokenFor = (profileId: Ids.ProfileId) =>
 
 /** The Api as a device of that player sees it, through the web's address. */
 export const clientOf = Effect.fn("clientOf")(function* (
-  profileId: Ids.ProfileId
+  profileId: Ids.ProfileId,
+  server = origin
 ) {
   const token = yield* tokenFor(profileId);
 
-  return yield* GuideApi.clientHttp(`${origin}/api/rpc`).pipe(
+  return yield* GuideApi.clientHttp(`${server}/api/rpc`).pipe(
     Effect.provide([FetchHttpClient.layer, sessionClient(token)])
   );
 });

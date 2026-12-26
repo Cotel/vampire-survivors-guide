@@ -104,6 +104,14 @@ Medido el 2026-12-26 con workerd en local: Worker y objeto en procesos separados
 
 `node src/server/local.ts` sirve todo en `http://127.0.0.1:8787`, en memoria, sin secretos y sin llamar a Steam. Las sesiones de prueba están explicadas al principio de ese archivo.
 
+### Reiniciar sin perder nada
+
+`pnpm test:restart` arranca el servidor en el motor local de Cloudflare, lo para y lo vuelve a arrancar con la misma carpeta, una vez con Ctrl+C y otra matando todos sus procesos. Comprueba que siguen el progreso y el historial, que un reintento con el mismo `commandId` no se aplica dos veces y que se puede deshacer un cambio anterior al reinicio.
+
+Usa un puerto libre y una carpeta temporal propia (`ALCHEMY_DIR`), que borra al terminar, así que no toca `.alchemy`. Tarda algo más de un minuto. Va aparte de `pnpm test:cloudflare` porque dos servidores a la vez compartirían la caché de Vite: no los lances juntos.
+
+Demuestra que los datos llegan al disco de este equipo, no cómo se comporta Cloudflare desplegado.
+
 ## Variables del servidor
 
 `APP_ORIGIN`, `SESSION_SECRET` (32 caracteres o más) y `STEAM_WEB_API_KEY`.

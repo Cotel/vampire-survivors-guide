@@ -16,6 +16,8 @@ export default defineConfig({
   projects: [{ name: "cloudflare", use: { ...devices["Desktop Chrome"] } }],
   reporter: "list",
   testDir: "./e2e/cloudflare",
+  // It starts its own server: `pnpm test:restart`.
+  testIgnore: "restart.spec.ts",
   // The first write of a new install can take half a minute.
   timeout: 90_000,
   use: { baseURL: origin, trace: "retain-on-failure" },
