@@ -1,12 +1,9 @@
 import { expect, test } from "@playwright/test";
-import type { Page } from "@playwright/test";
-import { Array, Effect, Option, Schema } from "effect";
-import { FetchHttpClient } from "effect/http";
+import { Array, Effect, Option } from "effect";
 
 import { Catalog, Ids } from "#contracts";
-import { GuideApi, sessionClient } from "#domain";
 
-import { catalog } from "./profile.ts";
+import { catalog, deviceOf } from "./profile.ts";
 
 const maria = "achievement:TP_Maria_unlock";
 const packs = new Set<Catalog.PackId>(["base", "castlevania"]);
@@ -22,22 +19,6 @@ const candidates = Array.map(characters, (id) => {
 
   return { name: nameEs ?? name, step: Catalog.completedWith(id) };
 });
-
-/** Another device of the player signed in there: no screen closes runs yet. */
-const deviceOf = async (page: Page) => {
-  const cookies = await page.context().cookies();
-  const token = cookies.find(({ name }) => name === "session")?.value ?? "";
-  const { origin } = new URL(page.url());
-  const response = await page.request.get("/api/session");
-  const { profileId } = Schema.decodeUnknownSync(
-    Schema.Struct({ profileId: Ids.ProfileId })
-  )(await response.json());
-  const client = GuideApi.clientHttp(`${origin}/api/rpc`).pipe(
-    Effect.provide([FetchHttpClient.layer, sessionClient(token)])
-  );
-
-  return { client, profileId };
-};
 
 test("Maria pide una run con cada personaje, y deshacer devuelve el paso", async ({
   page,
