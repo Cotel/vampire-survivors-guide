@@ -3,6 +3,9 @@ import * as DomainCloudflare from "@alchemy.run/domain/Cloudflare";
 import { Effect, Layer } from "effect";
 
 import { GuideLive, makeApp, ServicesLive } from "./App.ts";
+import { rehearse } from "./Rehearsal.ts";
+
+rehearse();
 
 /** One Durable Object per player: it keeps their progress and is its only writer. */
 const Hosting = DomainCloudflare.layerDurableObjects();

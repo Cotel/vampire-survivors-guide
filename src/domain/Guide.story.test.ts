@@ -7,6 +7,7 @@ import type { Progress as Contract } from "#contracts";
 
 import { CurrentActor } from "./CurrentActor.context.ts";
 import { Guide, GuideHandlers } from "./Guide.model.ts";
+import { pendingImport } from "./Import/Observation.ts";
 import { AdaptRun, RunAdapted } from "./Profile/AdaptRun.command.ts";
 import {
   ApplyImport,
@@ -402,6 +403,75 @@ describe("imports", () => {
       countersAre(undefined)
     )
   );
+
+  const reviewed: Contract.Marks = {
+    [arca]: confirmedBy("save"),
+    [garlic]: denied,
+    [secret]: confirmedBy("manual"),
+  };
+  const wholeSave: Contract.Observation = {
+    covered: [arca, garlic, hollowHeart, secret],
+    present: [arca, garlic, hollowHeart, secret],
+    source: "save",
+    unmapped: [],
+  };
+
+  for (const [name, { present }] of [
+    ["the whole save", wholeSave],
+    ["only what is pending", pendingImport({ marks: reviewed }, wholeSave)],
+  ] as const) {
+    it.effect(`sending ${name} saves and undoes the same`, () =>
+      story(
+        Story.given(
+          profile,
+          imported(1, arca),
+          markedByHand(2, secret),
+          deniedByHand(3, garlic)
+        ),
+        signedIn,
+        marksAre(reviewed),
+        Story.when(
+          importing({
+            expectedRevision: 3,
+            present,
+            resolutions: [{ entryId: garlic, keep: "import" }],
+          })
+        ),
+        committed(
+          profile,
+          new ImportApplied(
+            recorded(4, {
+              changes: [
+                change(garlic, "save"),
+                change(hollowHeart, "save"),
+                change(secret, "save"),
+              ],
+              kind: "import",
+              marks: [
+                confirmedBy("save"),
+                confirmedBy("save"),
+                confirmedBy("manual", "save"),
+              ],
+              summary: { confirmed: 2 },
+            })
+          )
+        ),
+        Story.when(undo("operation-4")),
+        committed(
+          profile,
+          new OperationUndone({
+            operationId: "operation-4",
+            updates: [
+              { entryId: garlic, mark: denied },
+              { entryId: hollowHeart, mark: null },
+              { entryId: secret, mark: confirmedBy("manual") },
+            ],
+          })
+        ),
+        marksAre(reviewed)
+      )
+    );
+  }
 
   it.effect("differences reviewed on old progress are refused", () =>
     story(

@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Array, Schema } from "effect";
 
 /**
  * Data contract for the Vampire Survivors catalog.
@@ -22,35 +22,45 @@ import { Schema } from "effect";
 
 export const SCHEMA_VERSION = 1;
 
+const ENTITY_ID =
+  /^(?:character|weapon|passive|arcana|darkana|relic|pickup|stage|survarot|adventure|feature):[a-z0-9-]+$/u;
+const OBJECTIVE_ID =
+  /^(?:achievement|collection|secret|purchase):[A-Za-z0-9_-]+$/u;
+const STEP_ID = /^completed:[a-z0-9-]+$/u;
+
 /** `<kind>:<slug>`, e.g. `weapon:magic-wand`. Stable across catalog versions. */
-export const EntityId = Schema.String.check(
-  Schema.isPattern(
-    /^(?:character|weapon|passive|arcana|darkana|relic|pickup|stage|survarot|adventure|feature):[a-z0-9-]+$/u
-  )
-);
+export const EntityId = Schema.String.check(Schema.isPattern(ENTITY_ID));
 export type EntityId = typeof EntityId.Type;
 
 /** `<achievement|collection|secret|purchase>:<slug>`. */
-export const ObjectiveId = Schema.String.check(
-  Schema.isPattern(
-    /^(?:achievement|collection|secret|purchase):[A-Za-z0-9_-]+$/u
-  )
-);
+export const ObjectiveId = Schema.String.check(Schema.isPattern(OBJECTIVE_ID));
 export type ObjectiveId = typeof ObjectiveId.Type;
 
 /**
  * `completed:<character slug>`: some stage has been completed with them. Goals
  * whose `cumulative.metric` is `complete` need one for each character.
  */
-export const StepId = Schema.String.check(
-  Schema.isPattern(/^completed:[a-z0-9-]+$/u)
-);
+export const StepId = Schema.String.check(Schema.isPattern(STEP_ID));
 export type StepId = typeof StepId.Type;
 
 export const completedWith = (character: EntityId): StepId =>
   `completed:${character.slice(character.indexOf(":") + 1)}`;
 
-export const EntryId = Schema.Union([EntityId, ObjectiveId, StepId]);
+/**
+ * Any of the three. It is one pattern and not a `Schema.Union`: a profile has
+ * more than a thousand, and a union tries its members one by one for each.
+ */
+export const EntryId = Schema.String.check(
+  Schema.isPattern(
+    new RegExp(
+      Array.join(
+        Array.map([ENTITY_ID, OBJECTIVE_ID, STEP_ID], ({ source }) => source),
+        "|"
+      ),
+      "u"
+    )
+  )
+);
 export type EntryId = typeof EntryId.Type;
 
 export const PackId = Schema.Literals([
