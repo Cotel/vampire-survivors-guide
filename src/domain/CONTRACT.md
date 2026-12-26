@@ -63,6 +63,12 @@ Las claves salen de la [página SaveData del wiki](https://vampire.survivors.wik
 
 La sesión dura 30 días en una cookie `HttpOnly`.
 
+## Dónde se guarda
+
+Cada jugador tiene un Durable Object, que guarda su progreso y es el único que lo escribe. `src/server/Worker.ts` lo aloja. El Stack que lo despliegue necesita `DomainCloudflare.providers()` (de `@alchemy.run/domain/Cloudflare`) junto a `Cloudflare.providers()`.
+
+La primera escritura de un perfil con `consistency: "strong"` puede tardar varios segundos. Sin esa opción responde en cuanto se guarda, y `watch` trae el cambio después.
+
 ## En local
 
 `node src/server/local.ts` sirve todo en `http://127.0.0.1:8787`, en memoria, sin secretos y sin llamar a Steam. Las sesiones de prueba están explicadas al principio de ese archivo.

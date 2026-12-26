@@ -1,5 +1,5 @@
 import * as Domain from "@alchemy.run/domain";
-import { Array, Effect, Record, Struct } from "effect";
+import { Array, Effect, Struct } from "effect";
 
 import { Progress as ProgressContract } from "#contracts";
 
@@ -12,12 +12,19 @@ import { Profile } from "./Profile.aggregate.ts";
 const updateMarks = (
   marks: ProgressContract.Marks,
   updates: readonly MarkUpdate[]
-) =>
-  Array.reduce(updates, marks, (current, { entryId, mark }) =>
-    mark === null
-      ? Record.remove(current, entryId)
-      : { ...current, [entryId]: mark }
-  );
+): ProgressContract.Marks => {
+  const next = new Map(Object.entries(marks));
+
+  for (const { entryId, mark } of updates) {
+    if (mark) {
+      next.set(entryId, mark);
+    } else {
+      next.delete(entryId);
+    }
+  }
+
+  return Object.fromEntries(next);
+};
 
 const append = (
   progress: ProgressContract.Progress,
