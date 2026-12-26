@@ -1,6 +1,6 @@
 # Guía de Vampire Survivors
 
-App web en español que guarda tu progreso en Vampire Survivors y te dice qué run jugar para llegar al 100 %.
+App web en inglés que guarda tu progreso en Vampire Survivors y te dice qué run jugar para llegar al 100 %.
 
 ## Antes de escribir código
 
@@ -34,6 +34,6 @@ Nunca uses `--no-verify` ni `LEFTHOOK=0`. Si una regla está equivocada, se camb
 ## Reglas del proyecto
 
 - Interfaz en React. Ni Foldkit ni Effect UI.
-- Textos de la app en español. Código y comentarios de código en inglés.
+- Toda la app en inglés, por decisión de Miguel: pantallas, errores, recomendaciones y los textos del catálogo, con los nombres del juego en inglés. Código y comentarios de código, también en inglés. La documentación del repositorio sigue en español.
 - Solo Miguel decide fusionar a `main` y desplegar.
 - Sin secretos en el repositorio: `.env` está ignorado.

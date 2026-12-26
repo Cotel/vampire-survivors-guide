@@ -153,7 +153,7 @@ export const Recipe = Schema.Struct({
   catalysts: Schema.Array(
     Schema.Struct({ item: EntityId, maxed: Schema.Boolean })
   ),
-  /** Free-text extra condition the fields cannot express, in Spanish. */
+  /** Free-text extra condition the fields cannot express, in English. */
   note: Schema.optionalKey(Schema.String),
   sources: Schema.Array(Schema.String),
 });
@@ -318,7 +318,7 @@ export const Objective = Schema.Struct({
   order: Schema.Int,
   /** Steam `api_name`, the key returned by GetPlayerAchievements. */
   steamApiName: Schema.optionalKey(Schema.String),
-  /** Condition in Spanish. */
+  /** Condition in English. */
   trigger: Schema.String,
   /** Usable by the player from then on. */
   grants: Schema.Array(EntityId),
@@ -336,7 +336,7 @@ export const Objective = Schema.Struct({
    * repeat tries. exceptional: rare chance; show it as a bonus, never as a goal.
    */
   luck: Schema.Literals(["none", "some", "exceptional"]),
-  /** Ordered instructions in Spanish. */
+  /** Ordered instructions in English. */
   steps: Schema.Array(Schema.String),
   /** Hide name and steps until the player opens it (decision 10). */
   spoiler: Schema.Boolean,
