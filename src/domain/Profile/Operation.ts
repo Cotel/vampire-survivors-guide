@@ -76,38 +76,50 @@ const applyFinding = (
   [source]: true,
 });
 
-const applyChange = (ledger: Ledger, change: Change): Ledger => {
-  const evidence = ledger[change.entryId] ?? nothing;
-
+const nextEvidence = (
+  evidence: Evidence | undefined,
+  change: Change
+): Evidence | undefined => {
   if (change.source === "manual") {
-    const next = applyManual(evidence, change.status);
+    const next = applyManual(evidence ?? nothing, change.status);
 
-    return isEmpty(next)
-      ? Record.remove(ledger, change.entryId)
-      : { ...ledger, [change.entryId]: next };
+    return isEmpty(next) ? undefined : next;
   }
 
-  // The player accepted an import that does not have the entry.
-  if (change.status !== "confirmed") {
-    return Record.remove(ledger, change.entryId);
-  }
-
-  return {
-    ...ledger,
-    [change.entryId]: applyFinding(evidence, change.source),
-  };
+  // Otherwise the player accepted an import that does not have the entry.
+  return change.status === "confirmed"
+    ? applyFinding(evidence ?? nothing, change.source)
+    : undefined;
 };
 
-export const applyChanges = (ledger: Ledger, changes: readonly Change[]) =>
-  Array.reduce(changes, ledger, applyChange);
+/** Copies the ledger once, however many changes: Workers have little CPU time. */
+export const applyChanges = (
+  ledger: Ledger,
+  changes: readonly Change[]
+): Ledger => {
+  const evidences = new Map(Object.entries(ledger));
+
+  for (const change of changes) {
+    const evidence = nextEvidence(evidences.get(change.entryId), change);
+
+    if (evidence) {
+      evidences.set(change.entryId, evidence);
+    } else {
+      evidences.delete(change.entryId);
+    }
+  }
+
+  return Object.fromEntries(evidences);
+};
 
 /** The ledger after every operation that has not been undone. */
 export const foldOperations = (
   baseline: Ledger,
   operations: readonly StoredOperation[]
 ) =>
-  Array.reduce(operations, baseline, (ledger, operation) =>
-    operation.undone ? ledger : applyChanges(ledger, operation.changes)
+  applyChanges(
+    baseline,
+    Array.flatMap(operations, ({ changes, undone }) => (undone ? [] : changes))
   );
 
 /** The totals of the last import that has not been undone. */
