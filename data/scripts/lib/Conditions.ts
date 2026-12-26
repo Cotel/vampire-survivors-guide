@@ -2,6 +2,7 @@ import { Array, Option, pipe } from "effect";
 
 import type { Catalog } from "#contracts";
 
+import { HAUNTS } from "../../curated/enemies.ts";
 import type { Draft } from "./Draft.ts";
 import { count } from "./Draft.ts";
 import type { Lookup } from "./Entities.ts";
@@ -21,8 +22,6 @@ interface Rule {
   readonly pattern: RegExp;
   readonly read: (groups: Groups, words: Vocabulary) => Draft | undefined;
 }
-
-const FITS_IN_ONE_RUN = 20_000;
 
 const integer = (text = ""): number => Number(text.replaceAll(/[.,\s]/gu, ""));
 
@@ -59,7 +58,8 @@ const characters = (
 };
 
 const stage = (name: string, { lookup }: Vocabulary) =>
-  lookup(name.replace(/^the /iu, ""), ["stage"]);
+  lookup(name.replace(/^the /iu, ""), ["stage"]) ??
+  lookup(name.trim(), ["stage"]);
 
 const inPlace = (
   place: string,
@@ -172,14 +172,15 @@ const defeating = (groups: Groups, words: Vocabulary): Draft | undefined => {
   const target = integer(groups.amount);
   const { subject = "enemies" } = groups;
   const isAny = subject === "enemies" || subject === "enemy";
+  const haunt = HAUNTS[subject];
   const draft = scoped(
     {
       cumulative: {
         metric: "defeat",
         target,
-        ...(target <= FITS_IN_ONE_RUN && { oneRun: true }),
         ...(!isAny && { subject }),
       },
+      ...(haunt !== undefined && { stages: haunt.stages }),
     },
     groups,
     words
@@ -189,9 +190,10 @@ const defeating = (groups: Groups, words: Vocabulary): Draft | undefined => {
     : {
         ...draft,
         steps: [
+          ...(haunt === undefined ? [] : [haunt.step]),
           isAny
             ? "Derrota tantos enemigos como puedas: la cuenta se guarda entre partidas."
-            : "Busca a estos enemigos en el Bestiario para ver en qué fases salen. La cuenta se guarda entre partidas.",
+            : `${haunt === undefined ? "Busca a estos enemigos en el Bestiario para ver en qué fases salen. " : ""}La cuenta se guarda entre partidas.`,
         ],
       };
 };
@@ -277,18 +279,28 @@ const RULES: readonly Rule[] = [
   },
   {
     pattern: /^Defeat (?<amount>\d+) enemies in a single run with (?<who>.+)$/u,
-    read: (groups, words) =>
-      scoped(
+    read: (groups, words) => {
+      const draft = scoped(
         {
           cumulative: {
             metric: "defeat",
             oneRun: true,
             target: integer(groups.amount),
           },
+          minMinute: 30,
         },
         groups,
         words
-      ),
+      );
+      return draft === undefined
+        ? undefined
+        : {
+            ...draft,
+            steps: [
+              "Todas las muertes cuentan solo en esta partida: monta cuanto antes una combinación que limpie la pantalla y mantén muchos enemigos vivos con maldición.",
+            ],
+          };
+    },
   },
   {
     pattern: /^Defeat (?<amount>\d+) (?<subject>enemies) with (?<who>.+)$/u,
@@ -306,6 +318,8 @@ const RULES: readonly Rule[] = [
       return item === undefined
         ? undefined
         : {
+            collects: item,
+            luck: "some",
             run: {
               cumulative: { metric: "find", subject: item, target: goal },
             },
@@ -326,12 +340,12 @@ const RULES: readonly Rule[] = [
             run: {
               cumulative: {
                 metric: "damage",
-                oneRun: true,
                 subject: item,
                 target: integer(target),
               },
               items: [{ item, level: 1 }],
             },
+            steps: ["El daño se suma entre partidas."],
           };
     },
   },

@@ -408,6 +408,23 @@ describe("rutas", () => {
     assert.deepStrictEqual(needed, []);
   });
 
+  it("dice dónde salen los enemigos que hay que derrotar en una partida", () => {
+    assert.deepStrictEqual(
+      pipe(
+        objectives,
+        Array.filter(
+          ({ run }) =>
+            run?.cumulative?.metric === "defeat" &&
+            run.cumulative.subject !== undefined &&
+            run.cumulative.oneRun === true &&
+            Array.isReadonlyArrayEmpty(run.stages ?? [])
+        ),
+        Array.map(({ id }) => id)
+      ),
+      []
+    );
+  });
+
   it("solo cruza contenidos donde está declarado", () => {
     assert.deepStrictEqual(
       pipe(

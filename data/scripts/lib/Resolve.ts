@@ -4,11 +4,13 @@ import type { Catalog } from "#contracts";
 
 import { ITEM_ROUTES } from "../../curated/items.ts";
 import type { Draft } from "./Draft.ts";
-import { all, any, usable } from "./Draft.ts";
+import { all, any, done, usable } from "./Draft.ts";
 
 /** Turns a draft into a route with everything it needs before the run. */
 
 export interface World {
+  /** Objective that records each Collection entry. */
+  readonly collectors: ReadonlyMap<Catalog.EntityId, Catalog.ObjectiveId>;
   readonly entities: ReadonlyMap<Catalog.EntityId, Catalog.Entity>;
   /** Objectives that hand out each entity. */
   readonly granters: ReadonlyMap<Catalog.EntityId, readonly string[]>;
@@ -39,6 +41,26 @@ const RELIC_OF_MODE: Readonly<
 /** Boss chests evolve weapons from this minute on in almost every stage. */
 const EVOLUTION_MINUTE = 10;
 const MORPH_LEVEL = 80;
+
+/**
+ * Totals that a single run can hold. The game itself asks for 100,000 defeats
+ * in one run, so these are far below what a run gives; the damage limit infers
+ * 10 health per enemy. Totals of one specific enemy are left out: how many of
+ * them a run spawns is unknown.
+ */
+const RUN_DEFEATS = 8000;
+const RUN_DAMAGE = 80_000;
+
+const isWithinRun = ({
+  metric,
+  subject = "",
+  target,
+}: Catalog.Cumulative): boolean =>
+  target === 1 ||
+  (metric === "defeat" && subject === "" && target <= RUN_DEFEATS) ||
+  (metric === "damage" &&
+    subject.startsWith("weapon:") &&
+    target <= RUN_DAMAGE);
 
 interface Need {
   readonly arcanas: readonly Catalog.EntityId[];
@@ -149,19 +171,22 @@ const flat = (
     ? pipe(requirement.of, Array.flatMap(flat))
     : [requirement];
 
-const withoutRun = ({
-  gaps = [],
-  menu,
-  needs = [],
-  steps = [],
-}: Draft): Route => ({
+const withoutRun = (
+  { gaps = [], menu, steps = [] }: Draft,
+  before: readonly Catalog.Requirement[]
+): Route => ({
   gaps,
   ...(menu !== undefined && { menu }),
-  requires: all(...pipe(needs, Array.flatMap(flat))),
+  requires: all(...pipe(before, Array.flatMap(flat))),
   steps,
 });
 
-export const resolver = ({ entities, granters, recipes }: World) => {
+export const resolver = ({
+  collectors,
+  entities,
+  granters,
+  recipes,
+}: World) => {
   const nameOf = (id: Catalog.EntityId): string => {
     const entity = entities.get(id);
     if (entity === undefined) {
@@ -387,9 +412,21 @@ export const resolver = ({ entities, granters, recipes }: World) => {
       : [`Aguanta hasta el minuto ${minMinute}.`]),
   ];
 
+  const recorded = (id: Catalog.EntityId): Catalog.Requirement => {
+    const objective = collectors.get(id);
+    if (objective === undefined) {
+      throw new Error(`Ningún objetivo registra ${id}`);
+    }
+    return done(objective);
+  };
+
   return (draft: Draft, self: string): Route => {
+    const before = [
+      ...(draft.needs ?? []),
+      ...pipe(draft.collected ?? [], Array.map(recorded)),
+    ];
     if (draft.run === undefined) {
-      return withoutRun(draft);
+      return withoutRun(draft, before);
     }
     const { run } = draft;
     const evolved = new Set(run.evolve);
@@ -415,6 +452,10 @@ export const resolver = ({ entities, granters, recipes }: World) => {
     const arcanas = Array.dedupe([...(run.arcanas ?? []), ...need.arcanas]);
     const spec: Catalog.RunSpec = {
       ...run,
+      ...(run.cumulative !== undefined &&
+        isWithinRun(run.cumulative) && {
+          cumulative: { ...run.cumulative, oneRun: true },
+        }),
       ...(characters !== undefined && { characters }),
       ...(stages !== undefined && { stages }),
       ...cards(run.modes ?? [], arcanas),
@@ -426,7 +467,7 @@ export const resolver = ({ entities, granters, recipes }: World) => {
     };
     const requires = pipe(
       [
-        ...(draft.needs ?? []),
+        ...before,
         ...oneOf(characters ?? []),
         ...oneOf(stages ?? []),
         ...modeNeeds(spec),

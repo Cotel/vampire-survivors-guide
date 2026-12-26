@@ -27,6 +27,27 @@ export const REWARDS: Readonly<
   },
   FindForbiddenScroll: { grants: ["relic:forbidden-scrolls-of-morbane"] },
   FindRecycle: { grants: ["relic:wax-fetish"] },
+  FindYellowSign: {
+    grants: [
+      "relic:yellow-sign",
+      "passive:silver-ring",
+      "passive:gold-ring",
+      "passive:metaglio-left",
+      "passive:metaglio-right",
+    ],
+  },
+  // The first stage of these DLC opens together with the library.
+  ReachLV20InMadForest: {
+    grants: [
+      "stage:inlaid-library",
+      "stage:mt-moonspell",
+      "stage:lake-foscari",
+      "stage:polus-replica",
+      "stage:neo-galuga",
+      "stage:ode-to-castlevania",
+      "stage:red-moon-manor",
+    ],
+  },
   TP_Dracula_FindCoffin3: { reveals: ["character:vlad-tepes-dracula"] },
   TP_Hyper_Castle: { grants: ["feature:dlc-hyper-ode-to-castlevania"] },
   TP_Relic_EbonyCrimsonStone: { grants: ["relic:ebony-and-crimson-stones"] },
