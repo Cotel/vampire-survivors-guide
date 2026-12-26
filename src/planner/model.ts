@@ -56,6 +56,8 @@ export interface Goal {
   readonly usableInRun: boolean;
   readonly routes: readonly Route[];
   readonly menu: Condition | null;
+  /** Something it needs from a pack the player does not own. */
+  readonly foreign: string | null;
 }
 
 export interface Character {
@@ -162,6 +164,16 @@ const conditionOf = (requirement: Requirement, counted: Counted): Condition =>
     }),
     entity: ({ id }) => fact(id),
     objective: ({ id }) => fact(id),
+  });
+
+/** Every entity a requirement names, needed or optional. */
+const entitiesOf = (requirement: Requirement): readonly string[] =>
+  Match.valueTags(requirement, {
+    all: ({ of }) => of.flatMap(entitiesOf),
+    any: ({ of }) => of.flatMap(entitiesOf),
+    count: () => [],
+    entity: ({ id }) => [id],
+    objective: () => [],
   });
 
 const tierOf = (objective: Objective, run: RunSpec): Tier => {
@@ -271,7 +283,8 @@ export const makeModel = (catalog: Catalog, dlcs: readonly string[]): Model => {
       const fitting = [...characters.values()].filter(
         ({ id, weapons }) =>
           (run.characters === undefined || run.characters.includes(id)) &&
-          new Set([...weapons, ...option.weapons]).size <= maxWeapons
+          (weapons.length + option.weapons.length <= maxWeapons ||
+            new Set([...weapons, ...option.weapons]).size <= maxWeapons)
       );
       const listed = [...stages.values()].filter(
         ({ id }) => run.stages === undefined || run.stages.includes(id)
@@ -353,12 +366,19 @@ export const makeModel = (catalog: Catalog, dlcs: readonly string[]): Model => {
     });
   };
 
+  const foreign = new Set<string>(
+    catalog.entities.filter(({ pack }) => !packs.has(pack)).map(({ id }) => id)
+  );
+
   const goals = new Map(
     objectives.map((objective) => {
       const usable = objective.verification.status !== "unverified";
       return [
         objective.id,
         {
+          foreign:
+            entitiesOf(objective.requires).find((id) => foreign.has(id)) ??
+            null,
           grants: [objective.id, ...objective.grants],
           id: objective.id,
           menu:

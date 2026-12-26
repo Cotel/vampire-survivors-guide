@@ -12,7 +12,7 @@ import {
   makeRequest,
   needs,
 } from "./fixture.ts";
-import { makePlanner, unreachableGoals } from "./plan.ts";
+import { coverageOf, makePlanner } from "./plan.ts";
 
 const antonio = entity("character:antonio", {
   startingWeapons: ["weapon:whip"],
@@ -495,6 +495,64 @@ describe("menú, preguntas y bloqueos", () => {
     expect(blockerOf(denied, "arca")?.reason).toBe("catalog");
   });
 
+  describe("con un objetivo que necesita algo de otro DLC", () => {
+    const catalog = makeCatalog(
+      [...world, { ...entity("weapon:foreign"), pack: "moonspell" }],
+      [
+        goal("sure", { run: {} }),
+        goal("cross", {
+          requires: needs("weapon:foreign"),
+          run: { items: [{ item: "weapon:foreign", level: 1 }] },
+        }),
+      ]
+    );
+
+    it("sin ese DLC lo cuenta como pendiente, lo explica y no certifica", () => {
+      const plan = makePlanner(catalog)(makeRequest(["achievement:sure"]));
+
+      expect(plan.next).toBe("blocked");
+      expect(plan.progress.unique).toStrictEqual({ done: 1, total: 2 });
+      expect(plan.progress.certified).toBeFalsy();
+      expect(plan.blockers).toStrictEqual([
+        { fact: "weapon:foreign", goal: "achievement:cross", reason: "dlc" },
+      ]);
+    });
+
+    it("con ese DLC se puede hacer y certificar", () => {
+      const plan = makePlanner(catalog)(
+        makeRequest([], { dlcs: ["moonspell"] })
+      );
+
+      expect(goalsOf(plan)).toContain("achievement:cross");
+      expect(plan.progress.certified).toBeTruthy();
+    });
+  });
+
+  it("no certifica si algo necesita un paso con lagunas, salvo ya hecho", () => {
+    const catalog = makeCatalog(world, [
+      goal("unsure", {
+        run: {},
+        verification: { gaps: ["?"], status: "partial" },
+      }),
+      goal("after", {
+        requires: { _tag: "objective", id: "achievement:unsure" },
+        run: {},
+      }),
+      goal("sure", { run: {} }),
+    ]);
+    const plan = makePlanner(catalog);
+
+    expect(coverageOf(catalog, [])).toStrictEqual({
+      attempt: ["achievement:unsure", "achievement:after"],
+      blocked: [],
+      verified: ["achievement:sure"],
+    });
+    expect(plan(makeRequest()).progress.certified).toBeFalsy();
+    expect(
+      plan(makeRequest(["achievement:unsure"])).progress.certified
+    ).toBeTruthy();
+  });
+
   it("lo que falta por verificar no se recomienda ni deja certificar", () => {
     const plan = makePlanner(
       makeCatalog(world, [
@@ -659,7 +717,7 @@ describe("perfiles hasta el 100 %", () => {
     const { plans } = play(catalog, seed, 1);
     const last = plans.at(-1);
 
-    expect(unreachableGoals(catalog, [])).toStrictEqual([]);
+    expect(coverageOf(catalog, []).blocked).toStrictEqual([]);
     expect(last?.next).toBe("complete");
     expect(last?.progress.unique.done).toBe(catalog.objectives.length);
     expect(last?.progress.certified).toBeTruthy();
