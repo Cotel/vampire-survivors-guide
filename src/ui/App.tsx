@@ -14,13 +14,21 @@ import {
   sessionAtom,
   signOutAtom,
 } from "./connection/index.ts";
-import { Import, Pending } from "./state/index.ts";
+import {
+  Excluded,
+  Import,
+  Lookup,
+  Pending,
+  Question,
+  Session,
+  Step,
+} from "./state/index.ts";
 
-const nameOf = ({ entities }: Catalog.Catalog, id: string) =>
-  Option.match(
-    Array.findFirst(entities, (entity) => entity.id === id),
-    { onNone: () => id, onSome: ({ name, nameEs }) => nameEs ?? name }
-  );
+const nameOf = (catalog: Catalog.Catalog, id: string) =>
+  Option.match(Lookup.findEntity(catalog, id), {
+    onNone: () => id,
+    onSome: Lookup.nameOf,
+  });
 
 const ImportSave = () => {
   const state = useAtomValue(importAtom);
@@ -57,11 +65,10 @@ const ImportSave = () => {
 };
 
 const Goal = ({ isHidden, objective }: Pending.PendingGoal) => {
-  const { name, nameEs, verification } = objective;
   const content = (
     <>
-      {nameEs ?? name}
-      {Array.map(verification.gaps, (gap) => (
+      {Lookup.nameOf(objective)}
+      {Array.map(objective.verification.gaps, (gap) => (
         <p key={gap}>Sin confirmar: {gap}</p>
       ))}
     </>
@@ -99,13 +106,18 @@ const Goals = ({
     Array.map(ids, (id) => Pending.findPendingGoal(catalog, plan, id))
   );
 
+  const steps = Array.getSomes(Array.map(ids, (id) => Step.find(catalog, id)));
+
   return (
-    Array.isReadonlyArrayNonEmpty(goals) && (
+    Array.isReadonlyArrayNonEmpty([...goals, ...steps]) && (
       <section aria-label={title}>
         <h3>{title}</h3>
         <ul>
           {Array.map(goals, (goal) => (
             <Goal key={goal.objective.id} {...goal} />
+          ))}
+          {Array.map(steps, (step) => (
+            <li key={step.id}>{Step.textOf(step)}</li>
           ))}
         </ul>
       </section>
@@ -150,11 +162,59 @@ const RunView = ({
   );
 };
 
+const QuestionCard = ({
+  fact,
+  text,
+}: {
+  readonly fact: string;
+  readonly text: string;
+}) => {
+  const send = useAtomSet(sessionAtom);
+
+  return (
+    <section aria-label="Pregunta">
+      <p>{text}</p>
+      <button
+        onClick={() => {
+          send(Session.Message.AnsweredQuestion({ factId: fact, owned: true }));
+        }}
+        type="button"
+      >
+        Sí
+      </button>
+      <button
+        onClick={() => {
+          send(
+            Session.Message.AnsweredQuestion({ factId: fact, owned: false })
+          );
+        }}
+        type="button"
+      >
+        No
+      </button>
+      <button
+        onClick={() => {
+          send(Session.Message.SkippedQuestion({ factId: fact }));
+        }}
+        type="button"
+      >
+        No lo sé
+      </button>
+    </section>
+  );
+};
+
 const PlanView = ({ catalog, plan }: PlanProps) => {
   const unconfirmed = Pending.withGaps(catalog, plan);
+  const question = Option.getOrNull(
+    Option.flatMap(Option.fromNullishOr(plan.question), ({ fact }) =>
+      Option.map(Question.textOf(catalog, fact), (text) => ({ fact, text }))
+    )
+  );
 
   return (
     <>
+      {question !== null && <QuestionCard {...question} />}
       {plan.run === null ? (
         <p>Ahora mismo no hay ninguna run que proponerte.</p>
       ) : (
@@ -172,6 +232,16 @@ const PlanView = ({ catalog, plan }: PlanProps) => {
         plan={plan}
         title={`Pendientes con algo sin confirmar (${unconfirmed.length})`}
       />
+      {Array.isReadonlyArrayNonEmpty(plan.excluded) && (
+        <section aria-label="Fuera de tu total">
+          <h3>Fuera de tu total</h3>
+          <ul>
+            {Array.map(plan.excluded, (excluded) => (
+              <li key={excluded.goal}>{Excluded.textOf(catalog, excluded)}</li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 };

@@ -1,34 +1,29 @@
 import { Array, Option } from "effect";
 
-import type { Catalog } from "#contracts";
+import type { Catalog, Planner } from "#contracts";
 
-export interface Excluded {
-  readonly goal: string;
-  readonly missing: readonly string[];
-}
+import * as Lookup from "./Lookup.ts";
 
 const list = new Intl.ListFormat("es", { type: "conjunction" });
 
-const findNamed = <Named extends { readonly id: string }>(
-  all: readonly Named[],
-  id: string
-) => Array.findFirst(all, (named) => named.id === id);
-
 /** Why a goal is out of the total: it takes DLCs the player does not own. */
 export const textOf = (
-  { objectives, packs }: Pick<Catalog.Catalog, "objectives" | "packs">,
-  { goal, missing }: Excluded
+  catalog: Pick<Catalog.Catalog, "objectives" | "packs">,
+  { goal, missing }: Planner.Excluded
 ): string => {
-  const name = Option.match(findNamed(objectives, goal), {
+  const name = Option.match(Lookup.findObjective(catalog, goal), {
     onNone: () => "Un objetivo",
-    onSome: ({ name: original, nameEs, spoiler }) =>
-      spoiler ? "Un secreto" : (nameEs ?? original),
+    onSome: (objective) =>
+      objective.spoiler ? "Un secreto" : Lookup.nameOf(objective),
   });
   const names = Array.map(missing, (id) =>
-    Option.match(findNamed(packs, id), {
-      onNone: () => "otro DLC",
-      onSome: (pack) => pack.name,
-    })
+    Option.match(
+      Array.findFirst(catalog.packs, (pack) => pack.id === id),
+      {
+        onNone: () => "otro DLC",
+        onSome: (pack) => pack.name,
+      }
+    )
   );
 
   return `${name} no cuenta en tu total: también necesita ${list.format(names)}.`;

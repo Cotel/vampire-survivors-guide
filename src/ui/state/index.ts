@@ -2,5 +2,8 @@ export * as Blocked from "./Blocked.ts";
 export * as Excluded from "./Excluded.ts";
 export * as Guide from "./Guide.ts";
 export * as Import from "./Import.ts";
+export * as Lookup from "./Lookup.ts";
 export * as Pending from "./Pending.ts";
+export * as Question from "./Question.ts";
 export * as Session from "./Session.ts";
+export * as Step from "./Step.ts";

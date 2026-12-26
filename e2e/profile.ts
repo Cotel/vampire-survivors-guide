@@ -11,15 +11,19 @@ export const catalog = Schema.decodeSync(
   Schema.fromJsonString(Catalog.Catalog)
 )(readFileSync("data/catalog.json", "utf-8"));
 
-/** Confirms the whole base game but one goal, for the player signed in there. */
-export const confirmAllBut = async (page: Page, pending: string) => {
+/** Confirms all of `packs` but one goal, for the player signed in there. */
+export const confirmAllBut = async (
+  page: Page,
+  pending: string,
+  packs: readonly Catalog.PackId[] = ["base"]
+) => {
   const cookies = await page.context().cookies();
   const session = cookies.find(({ name }) => name === "session");
   const { origin } = new URL(page.url());
   const marks = Array.map(
     Array.filter(
       catalog.objectives,
-      ({ id, pack }) => pack === "base" && id !== pending
+      ({ id, pack }) => packs.includes(pack) && id !== pending
     ),
     ({ id }) => ({ entryId: id, status: "confirmed" as const })
   );
@@ -31,6 +35,14 @@ export const confirmAllBut = async (page: Page, pending: string) => {
   await Effect.gen(function* () {
     const client = yield* GuideApi.clientHttp(`${origin}/api/rpc`);
     yield* client.MarkEntries({ marks, profileId });
+    yield* client.ConfigureProfile({
+      profileId,
+      setup: {
+        dlcs: Array.filter(packs, (pack) => pack !== "base"),
+        gameVersion: catalog.gameVersion,
+        platform: "steam",
+      },
+    });
   }).pipe(
     Effect.scoped,
     Effect.provide([
