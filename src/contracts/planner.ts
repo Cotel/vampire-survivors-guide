@@ -163,7 +163,8 @@ export const Blocker = Schema.Struct({
    * game comes first. `profile`: we do not know whether the player has `fact`.
    * `catalog`: the guide has a hole. `luck`: only by exceptional luck.
    * `vetoed`: only this run's vetoes prevent it. `dlc`: it needs `fact`, which
-   * belongs to a DLC the player does not own.
+   * belongs to a DLC the player does not own. Goals that declare it in
+   * `alsoPacks` are not here: like those of any inactive DLC, they do not count.
    */
   reason: Schema.Literals([
     "later",
@@ -195,7 +196,10 @@ export const Plan = Schema.Struct({
   proven: Schema.Boolean,
   alternatives: Schema.Array(Alternative),
   menu: Schema.Array(MenuAction),
-  /** Goals of the best run once `menu` is done, when that beats `run`. */
+  /**
+   * Goals of the best run once the confirmed actions of `menu` are done, when
+   * that beats `run`.
+   */
   afterMenu: Schema.NullOr(Schema.Finite),
   /** Asked only when nothing can be played or done without it (decision 14). */
   question: Schema.NullOr(Schema.Struct({ fact: EntryId, unblocks: Ids })),
@@ -211,7 +215,7 @@ export const Plan = Schema.Struct({
     secret: Count,
     /**
      * Every goal is done, or can still be with confirmed data only. False while
-     * the catalog has gaps or some goal of these DLCs is out of reach.
+     * a catalog gap has `blocksCertification` or some goal is out of reach.
      */
     certified: Schema.Boolean,
   }),
