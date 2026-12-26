@@ -19,6 +19,7 @@
     "format:check": "oxfmt --check .",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:cloudflare": "playwright test --config playwright.cloudflare.config.ts",
     "prepare": "lefthook install",
     "test:rules": "node --test \"tools/effect-traits/**/*.test.ts\"",
     "check": "pnpm run \"/^(format:check|lint|typecheck|test|test:rules)$/\"",
