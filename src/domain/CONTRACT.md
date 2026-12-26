@@ -81,18 +81,24 @@ La primera escritura de un perfil con `consistency: "strong"` puede tardar vario
 
 ### CPU del Worker de entrada
 
-Medido el 2026-12-26 con workerd en local: Worker y objeto en procesos separados y 1100 marcas (89 KB). Son milisegundos de CPU por llamada, media de 80 seguidas, en dos rondas. El plan gratis da al Worker [10 ms por petición](https://developers.cloudflare.com/workers/platform/limits/) y tolera pasarse de vez en cuando, sin decir cuánto.
+Medido el 2026-12-26 con workerd en local: Worker y objeto en procesos separados y 1100 marcas (89 KB). Son milisegundos de CPU por llamada, media y p95 de dos rondas. El plan gratis da al Worker [10 ms por petición](https://developers.cloudflare.com/workers/platform/limits/) y tolera pasarse de vez en cuando, sin decir cuánto.
 
-| Llamada             | Worker  | Objeto |
-| ------------------- | ------- | ------ |
-| Sesión              | 1,5-2,5 | 0      |
-| Marcar o cerrar run | 4,6-6,1 | 31-50  |
-| Abrir `watch`       | 4,4-6,7 | 12-18  |
-| `get`               | 12-16   | 7-9    |
+| Llamada | Worker: media | Worker: p95 | Objeto: media |
+| --- | --- | --- | --- |
+| Sesión | 1,6 | 4 | 0 |
+| Marcar o cerrar run | 4,2 | 6 | 29 |
+| Abrir `watch` | 4,8 | 7-10 | 11 |
+| `get` | 10,8 | 20-21 | 7 |
+| Importar 1100 entradas nuevas | 13 | 20-25 | 94 |
+| Importar otra vez, sin nada pendiente | 3,8 | 6-7 | 11 |
+| Primera petición con el Worker recién cargado: sesión | 51 | 63 | 0 |
+| Primera petición con el Worker recién cargado: `watch` | 57 | 66 | 61 |
 
 - `watch` sale barato porque el Worker entrega la conexión al objeto, y los cambios ya no pasan por él. Para leer a menudo, usa `watch`, no `get`.
-- Importar 1100 entradas cuesta al Worker unos 13 ms si no cambia nada y unos 24 ms si todas son nuevas (20 y 10 llamadas).
-- No son cifras de Cloudflare: otra máquina, con carga ajena, y la CPU es la de todo el proceso, con compilador y recolector de basura.
+- Antes de importar, usa la copia que ya trae `watch` y envía solo `pendingImport(progress, observation)`. Si la copia es vieja, `ApplyImport` responde `StalePreview` con la revisión actual.
+- `Rehearsal.ts` recorre el código una vez al cargar el Worker, que tiene [un segundo aparte](https://developers.cloudflare.com/workers/platform/limits/). Quita unos 18 ms a la primera petición y añade unos 42 ms a la carga.
+- Siguen por encima de 10 ms la primera petición y la primera importación completa.
+- No son cifras de Cloudflare: otra máquina, con carga ajena, y la CPU es la de todo el proceso, con compilador y recolector de basura. No se han medido `SteamAchievements` ni el Worker que reenvía `/api` (`Gateway.ts`).
 
 ## En local
 
