@@ -8,6 +8,7 @@ import {
   Effect,
   Layer,
   Option,
+  pipe,
   Schema,
 } from "effect";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
@@ -22,7 +23,7 @@ const ANY_IDENTITY = `${OPENID}/identifier_select`;
 const CLAIMED_ID =
   /^https:\/\/steamcommunity\.com\/openid\/id\/(?<steamId>\d{17})$/u;
 
-/** All Steam answers. Anything else in the address was added by somebody. */
+/** All Steam is known to answer. Only these are read and sent back to it. */
 const FIELDS = [
   "ns",
   "mode",
@@ -86,13 +87,31 @@ export class SteamOpenId extends Context.Service<
   }
 >()("VampireSurvivorsGuide/SteamOpenId") {}
 
-/**
- * Steam may read a repeated name, or `openid_claimed_id`, differently from us,
- * and then confirm one player while we read another.
- */
+/** Of a repeated name, Steam may read another value than we do. */
 const isUnambiguous = (answer: URLSearchParams) =>
-  [...answer.keys()].length === PARAMETERS.length &&
-  Array.every(PARAMETERS, (name) => answer.has(name));
+  Array.every(PARAMETERS, (name) => answer.getAll(name).length === 1);
+
+const LOGGED_NAMES = 5;
+const LOGGED_NAME_LENGTH = 40;
+
+/**
+ * If Steam starts signing another field nobody gets in, and this says which.
+ * Whoever asks chooses these names, so they are cut and cleaned.
+ */
+const warnAboutUnknown = Effect.fnUntraced(function* (answer: URLSearchParams) {
+  const names = pipe(
+    [...answer.keys()],
+    Array.filter((name) => !Array.contains(PARAMETERS, name)),
+    Array.take(LOGGED_NAMES),
+    Array.map((name) =>
+      name.slice(0, LOGGED_NAME_LENGTH).replaceAll(/[^\w.:-]/gu, "?")
+    )
+  );
+
+  if (Array.isReadonlyArrayNonEmpty(names)) {
+    yield* Effect.logWarning("Steam answered with unknown fields", names);
+  }
+});
 
 const claimedProfile = (answer: URLSearchParams, returnTo: string) => {
   const claimedId = answer.get("openid.claimed_id") ?? "";
@@ -177,6 +196,7 @@ const make = Effect.fn("SteamOpenId.make")(function* (origin: string) {
     readonly answer: URLSearchParams;
     readonly state: string;
   }) {
+    yield* warnAboutUnknown(answer);
     const maybeProfileId = claimedProfile(answer, returnToOf(state));
     const answerId = answer.get("openid.response_nonce") ?? "";
     const now = yield* Clock.currentTimeMillis;

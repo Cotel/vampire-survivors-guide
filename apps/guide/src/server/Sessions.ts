@@ -117,15 +117,17 @@ const headersFor = (headers: Headers.Headers) =>
 const cookiesIn = (headers: globalThis.Headers) =>
   Cookies.fromSetCookie(headers.getSetCookie());
 
-/** For what can be asked twice. A database that stays down is a 500. */
-const read = <Success>(ask: () => Promise<Success>) =>
+const attempt = <Success>(ask: () => Promise<Success>) =>
   Effect.tryPromise({
-    catch: (cause) =>
-      isAPIError(cause) && cause.status === "UNAUTHORIZED"
-        ? new SignedOut()
-        : new DatabaseFailed({ cause }),
+    catch: (cause) => new DatabaseFailed({ cause }),
     try: ask,
-  }).pipe(
+  });
+
+/** For what can be asked twice. A database that stays down is a 500. */
+const persist = <Success, Failure extends { readonly _tag: string }>(
+  asking: Effect.Effect<Success, DatabaseFailed | Failure>
+) =>
+  asking.pipe(
     Effect.retry({
       schedule: Schedule.exponential("50 millis"),
       times: 2,
@@ -161,9 +163,11 @@ const make = Effect.fn("Sessions.make")(function* (settings: Settings) {
 
   const find = Effect.fn("Sessions.find")(function* (headers: Headers.Headers) {
     const auth = yield* connect;
-    const found = yield* read(
-      async () => await auth.getSession({ headers: headersFor(headers) })
-    ).pipe(Effect.orDie);
+    const found = yield* persist(
+      attempt(
+        async () => await auth.getSession({ headers: headersFor(headers) })
+      )
+    );
 
     return Option.map(
       Option.fromNullishOr(found),
@@ -175,13 +179,44 @@ const make = Effect.fn("Sessions.make")(function* (settings: Settings) {
     );
   });
 
+  /**
+   * Better Auth answers `UNAUTHORIZED` both when the session is closed and when
+   * it could not read it. Only the first may send the player away.
+   */
+  const askSignedIn = <Success>(
+    headers: Headers.Headers,
+    ask: () => Promise<Success>
+  ) =>
+    persist(
+      attempt(ask).pipe(
+        Effect.catchTag(
+          "DatabaseFailed",
+          Effect.fnUntraced(function* (failure) {
+            if (
+              !isAPIError(failure.cause) ||
+              failure.cause.status !== "UNAUTHORIZED"
+            ) {
+              return yield* failure;
+            }
+
+            const maybeSession = yield* find(headers);
+
+            return Option.isNone(maybeSession)
+              ? yield* new SignedOut()
+              : yield* failure;
+          })
+        )
+      )
+    );
+
   /** With their tokens, which must not leave this module. */
   const findAll = Effect.fn("Sessions.findAll")(function* (
     headers: Headers.Headers
   ) {
     const auth = yield* connect;
 
-    return yield* read(
+    return yield* askSignedIn(
+      headers,
       async () => await auth.listSessions({ headers: headersFor(headers) })
     );
   });
@@ -222,7 +257,8 @@ const make = Effect.fn("Sessions.make")(function* (settings: Settings) {
     }
 
     const { token } = maybeSession.value;
-    const { status } = yield* read(
+    const { status } = yield* askSignedIn(
+      headers,
       async () =>
         await auth.revokeSession({
           body: { token },
@@ -259,13 +295,15 @@ const make = Effect.fn("Sessions.make")(function* (settings: Settings) {
     headers: Headers.Headers
   ) {
     const auth = yield* connect;
-    const signedOut = yield* read(
-      async () =>
-        await auth.signOut({
-          headers: headersFor(headers),
-          returnHeaders: true,
-        })
-    ).pipe(Effect.orDie);
+    const signedOut = yield* persist(
+      attempt(
+        async () =>
+          await auth.signOut({
+            headers: headersFor(headers),
+            returnHeaders: true,
+          })
+      )
+    );
     const maybeSession = yield* find(headers);
 
     // Better Auth keeps quiet when it cannot delete the session.

@@ -529,6 +529,73 @@ describe("open sessions", () => {
     }
   );
 
+  it.live(
+    "one failed read signs nobody out, and a database down is a 500",
+    () => {
+      const database = openAccounts();
+      const prepare = database.prepare.bind(database);
+      let reads = 0;
+      let failing: readonly number[] = [];
+      database.prepare = (sql) => {
+        if (/^select .* from "session"/u.test(sql)) {
+          reads += 1;
+          if (failing.includes(reads)) {
+            throw new Error("The database failed");
+          }
+        }
+
+        return prepare(sql);
+      };
+      const failAt = (those: readonly number[]) => {
+        reads = 0;
+        failing = those;
+      };
+
+      return Effect.gen(function* () {
+        const cookie = yield* cookieOf(player);
+        const lists = yield* Effect.forEach(
+          [1, 2, 3],
+          Effect.fnUntraced(function* (failed) {
+            failAt([failed]);
+            const { status } = yield* get("/api/sessions", cookie);
+
+            return { didFail: reads > failed, status };
+          })
+        );
+        const closes = yield* Effect.forEach(
+          [1, 2, 3],
+          Effect.fnUntraced(function* (failed) {
+            failAt([]);
+            yield* cookieOf(player);
+            const sessions = yield* openSessions(cookie);
+            const other = yield* Effect.fromOption(
+              Array.findFirst(sessions, ({ isCurrent }) => !isCurrent)
+            );
+            failAt([failed]);
+            const { status } = yield* remove(
+              `/api/sessions?id=${other.id}`,
+              cookie
+            );
+
+            return { didFail: reads > failed, status };
+          })
+        );
+        failAt(Array.range(1, 20));
+        const down = yield* get("/api/sessions", cookie);
+
+        assert.deepStrictEqual(
+          lists,
+          Array.makeBy(3, () => ({ didFail: true, status: 200 }))
+        );
+        assert.deepStrictEqual(
+          closes,
+          Array.makeBy(3, () => ({ didFail: true, status: 204 }))
+        );
+        assert.strictEqual(down.status, 500);
+      }).pipe(Effect.scoped, Effect.provide(servedIn(database)));
+    }
+  );
+
   it.live("an expired one is refused, and the next sign-in deletes it", () => {
     const database = openAccounts();
     const count = (table: string) =>
