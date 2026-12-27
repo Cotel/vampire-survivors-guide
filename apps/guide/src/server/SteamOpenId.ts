@@ -1,7 +1,6 @@
 import {
   Array,
   Clock,
-  Config,
   Context,
   Data,
   DateTime,
@@ -15,11 +14,33 @@ import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
 import { Ids } from "#contracts";
 
+import { AppOrigin } from "./AppOrigin.ts";
+
 const STEAM_LOGIN = "https://steamcommunity.com/openid/login";
 const OPENID = "http://specs.openid.net/auth/2.0";
 const ANY_IDENTITY = `${OPENID}/identifier_select`;
 const CLAIMED_ID =
   /^https:\/\/steamcommunity\.com\/openid\/id\/(?<steamId>\d{17})$/u;
+
+/** All Steam answers. Anything else in the address was added by somebody. */
+const FIELDS = [
+  "ns",
+  "mode",
+  "op_endpoint",
+  "claimed_id",
+  "identity",
+  "return_to",
+  "response_nonce",
+  "assoc_handle",
+  "signed",
+  "sig",
+];
+
+/** `return_to` carries the state, so it comes back with the answer. */
+const PARAMETERS = [
+  "state",
+  ...Array.map(FIELDS, (field) => `openid.${field}`),
+];
 
 /** Without these signed, somebody could have changed them on the way. */
 const MUST_BE_SIGNED = [
@@ -65,16 +86,26 @@ export class SteamOpenId extends Context.Service<
   }
 >()("VampireSurvivorsGuide/SteamOpenId") {}
 
+/**
+ * Steam may read a repeated name, or `openid_claimed_id`, differently from us,
+ * and then confirm one player while we read another.
+ */
+const isUnambiguous = (answer: URLSearchParams) =>
+  [...answer.keys()].length === PARAMETERS.length &&
+  Array.every(PARAMETERS, (name) => answer.has(name));
+
 const claimedProfile = (answer: URLSearchParams, returnTo: string) => {
   const claimedId = answer.get("openid.claimed_id") ?? "";
   const signed = (answer.get("openid.signed") ?? "").split(",");
   const isForUs =
+    isUnambiguous(answer) &&
     answer.get("openid.ns") === OPENID &&
     answer.get("openid.mode") === "id_res" &&
     answer.get("openid.op_endpoint") === STEAM_LOGIN &&
     answer.get("openid.return_to") === returnTo &&
     answer.get("openid.identity") === claimedId &&
-    Array.every(MUST_BE_SIGNED, (field) => Array.contains(signed, field));
+    Array.every(MUST_BE_SIGNED, (field) => Array.contains(signed, field)) &&
+    Array.every(signed, (field) => Array.contains(FIELDS, field));
 
   return isForUs
     ? Option.flatMap(
@@ -115,9 +146,14 @@ const make = Effect.fn("SteamOpenId.make")(function* (origin: string) {
   /** Steam should accept each answer once. Whoever opens the session makes sure. */
   const isGenuine = Effect.fn("SteamOpenId.isGenuine")(
     function* (answer: URLSearchParams) {
-      const question = new URLSearchParams(answer);
-      question.delete("state");
-      question.set("openid.mode", "check_authentication");
+      const question = Array.map(FIELDS, (field) => {
+        const name = `openid.${field}`;
+
+        return [
+          name,
+          field === "mode" ? "check_authentication" : (answer.get(name) ?? ""),
+        ] as const;
+      });
 
       const response = yield* client.execute(
         HttpClientRequest.post(STEAM_LOGIN).pipe(
@@ -162,7 +198,5 @@ const make = Effect.fn("SteamOpenId.make")(function* (origin: string) {
 export const layerOrigin = (origin: string) =>
   Layer.effect(SteamOpenId, make(origin));
 
-/** `APP_ORIGIN`: where players open the app, such as `https://example.com`. */
-export const layerConfig = Layer.unwrap(
-  Effect.map(Config.URL("APP_ORIGIN"), ({ origin }) => layerOrigin(origin))
-);
+/** Reads `APP_ORIGIN`. */
+export const layerConfig = Layer.unwrap(Effect.map(AppOrigin, layerOrigin));

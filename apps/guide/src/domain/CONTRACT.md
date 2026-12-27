@@ -78,10 +78,10 @@ La sesión dura 30 días desde que se abre, sin renovarse, en una cookie `HttpOn
 Las cuentas y las sesiones las lleva [Better Auth](https://www.better-auth.com/) en una base D1 (`src/server/D1.ts`, tablas en `migrations`). El progreso no está ahí.
 
 - El identificador de la cuenta es el SteamID64, el mismo que nombra el Durable Object del progreso.
-- Better Auth no publica ninguna ruta: `Sessions.ts` lo llama desde dentro. `SteamPlugin.ts` abre la sesión cuando `SteamOpenId.ts` ya ha comprobado la respuesta de Steam.
+- Better Auth no publica ninguna ruta: `Sessions.ts` lo llama desde dentro. `SteamPlugin.ts` abre la sesión cuando `SteamOpenId.ts` ya ha comprobado la respuesta de Steam. Esa respuesta debe traer sus diez campos `openid.*` y `state`, una vez cada uno y nada más. A Steam solo se le reenvían esos diez. Si Steam añadiera un campo, la entrada daría `Rejected` hasta incluirlo en `FIELDS`.
 - Cada respuesta de Steam vale una vez y cinco minutos. Dos altas a la vez, o una que se quedó a medias, acaban en la misma cuenta.
 - Cada entrada borra las sesiones y respuestas caducadas. No hay tarea programada.
-- Cada petición consulta la base, así que cerrar una sesión rechaza la siguiente al momento. Una vista en vivo ya abierta dura como mucho `LIVE_AUTHORIZATION` (30 segundos, en `Session.ts`): entonces se reconecta y vuelve a preguntar.
+- Cada petición consulta la base, así que cerrar una sesión rechaza la siguiente al momento. Una vista en vivo ya abierta dura como mucho `LIVE_AUTHORIZATION` (30 segundos, en `Session.ts`): entonces se reconecta y vuelve a preguntar. Pedida por HTTP normal, en vez de por WebSocket, acaba ahí con `Unauthorized` aunque la sesión siga abierta: hay que volver a pedirla. La web usa WebSocket.
 - Al subir Better Auth de versión, `Migrations.test.ts` dice si pide tablas o columnas nuevas. Van en otra migración: no cambies una ya aplicada.
 
 ## Dónde se guarda
@@ -117,7 +117,7 @@ Medido el 2026-12-26, antes de Better Auth, con workerd en local: Worker y objet
 
 Lo necesitan las pruebas de navegador, que entran como muchos jugadores distintos. Tiene un límite: su modo en memoria no entrega el rechazo de una vista en vivo (`@alchemy.run/domain` 2.0.0-beta.88). Un dispositivo cerrado desde otro deja de recibir datos, pero no vuelve a la pantalla de entrada hasta que pide algo. En el motor de Cloudflare sí vuelve, y lo comprueba `pnpm test:cloudflare`.
 
-`pnpm test:cloudflare` y `pnpm test:restart` usan su propio stack, `e2e/cloudflare/alchemy.run.ts`. Es el Worker real con un Steam fingido que confirma a cualquiera, y se niega a desplegarse.
+`pnpm test:cloudflare` y `pnpm test:restart` usan su propio stack, `e2e/cloudflare/alchemy.run.ts`. Es el Worker real con un Steam fingido que confirma solo las respuestas que firman las pruebas, y se niega a desplegarse.
 
 ### Reiniciar sin perder nada
 
@@ -129,4 +129,4 @@ Demuestra que los datos llegan al disco de este equipo, no cómo se comporta Clo
 
 ## Variables del servidor
 
-`APP_ORIGIN`, `SESSION_SECRET` (32 caracteres o más) y `STEAM_WEB_API_KEY`.
+`APP_ORIGIN` (`https`, o `http` solo en `localhost`), `SESSION_SECRET` (32 caracteres o más) y `STEAM_WEB_API_KEY`.

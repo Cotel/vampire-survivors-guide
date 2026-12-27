@@ -5,11 +5,12 @@ import { HttpClient, HttpClientResponse } from "effect/http";
 import { makeApp } from "../../src/server/App.ts";
 import { HostedLive } from "../../src/server/Hosted.ts";
 import { rehearse, rehearseSessions } from "../../src/server/Rehearsal.ts";
+import { confirmAnswer } from "../../src/server/testing/steam.ts";
 
 rehearse();
 void rehearseSessions();
 
-/** Confirms every sign-in, and knows no achievements. */
+/** Confirms the answers the tests sign, and knows no achievements. */
 const SimulatedSteam = Layer.succeed(
   HttpClient.HttpClient,
   HttpClient.make((request) =>
@@ -17,7 +18,7 @@ const SimulatedSteam = Layer.succeed(
       HttpClientResponse.fromWeb(
         request,
         request.url.endsWith("/openid/login")
-          ? new Response("ns:http://specs.openid.net/auth/2.0\nis_valid:true\n")
+          ? confirmAnswer(request)
           : new Response(null, { status: 403 })
       )
     )

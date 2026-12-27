@@ -1,5 +1,6 @@
 import * as Domain from "@alchemy.run/domain";
 import { Clock, Duration, Effect, Layer, Option } from "effect";
+import { RpcSchema } from "effect/rpc";
 
 import { CurrentActor, Session, Unauthorized } from "#domain";
 
@@ -17,7 +18,10 @@ export const SessionLive = Layer.effect(
   Effect.gen(function* () {
     const sessions = yield* Sessions;
 
-    return Effect.fn("Session.authenticate")(function* (effect, { headers }) {
+    return Effect.fn("Session.authenticate")(function* (
+      effect,
+      { headers, rpc }
+    ) {
       const maybeSession = yield* sessions.find(headers);
 
       if (Option.isNone(maybeSession)) {
@@ -26,11 +30,23 @@ export const SessionLive = Layer.effect(
 
       const { expires, profileId } = maybeSession.value;
       const now = yield* Clock.currentTimeMillis;
-      yield* Domain.setExpiry(
-        Math.min(expires, now + Duration.toMillis(LIVE_AUTHORIZATION))
+      const until = Math.min(
+        expires,
+        now + Duration.toMillis(LIVE_AUTHORIZATION)
       );
+      yield* Domain.setExpiry(until);
+      const authorized = Effect.provideService(effect, CurrentActor, {
+        profileId,
+      });
 
-      return yield* Effect.provideService(effect, CurrentActor, { profileId });
+      // `setExpiry` only reaches live views over a WebSocket. Asked for over
+      // plain HTTP, the whole view runs in here and would never end.
+      return yield* RpcSchema.isStreamSchema(rpc.successSchema)
+        ? Effect.timeoutOrElse(authorized, {
+            duration: Duration.millis(until - now),
+            orElse: () => new Unauthorized(),
+          })
+        : authorized;
     });
   })
 );

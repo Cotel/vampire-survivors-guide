@@ -1,4 +1,5 @@
-import { Array, DateTime, Effect, Layer, Ref } from "effect";
+import { Array, DateTime, Effect, Layer, pipe, Ref } from "effect";
+import { Base64Url } from "effect/encoding";
 import { HttpClient, HttpClientResponse } from "effect/http";
 import type { HttpClientRequest } from "effect/http";
 
@@ -24,6 +25,42 @@ export const fakeSteam = (
     };
   });
 
+/** Not a secret: only so that any later change in the answer shows. */
+const signatureOf = (read: (field: string) => string) =>
+  Base64Url.encode(
+    pipe(
+      read("signed").split(","),
+      Array.map((field) => `${field}:${read(field)}\n`),
+      Array.join("")
+    )
+  );
+
+/**
+ * Confirms only what `steamAnswer` signed. It reads the form as PHP does: dots
+ * are underscores and the last of a repeated name wins.
+ */
+export const confirmAnswer = ({
+  body,
+}: HttpClientRequest.HttpClientRequest) => {
+  const text =
+    body._tag === "Uint8Array" ? new TextDecoder().decode(body.body) : "";
+  const form = new Map(
+    Array.map(
+      [...new URLSearchParams(text)],
+      ([name, value]) => [name.replaceAll(".", "_"), value] as const
+    )
+  );
+  const read = (field: string) => form.get(`openid_${field}`) ?? "";
+  const isValid =
+    read("ns") === "http://specs.openid.net/auth/2.0" &&
+    read("mode") === "check_authentication" &&
+    read("sig") === signatureOf(read);
+
+  return new Response(
+    `ns:http://specs.openid.net/auth/2.0\nis_valid:${isValid}\n`
+  );
+};
+
 /** The query Steam adds when it sends that player back to `returnTo`. */
 export const steamAnswer = Effect.fnUntraced(function* ({
   changes = {},
@@ -40,7 +77,7 @@ export const steamAnswer = Effect.fnUntraced(function* ({
   const claimedId = `https://steamcommunity.com/openid/id/${profileId}`;
   const second = DateTime.formatIso(now).slice(0, 19);
 
-  return new URLSearchParams({
+  const answer = new URLSearchParams({
     "openid.assoc_handle": "1234567890",
     "openid.claimed_id": claimedId,
     "openid.identity": claimedId,
@@ -49,10 +86,15 @@ export const steamAnswer = Effect.fnUntraced(function* ({
     "openid.op_endpoint": "https://steamcommunity.com/openid/login",
     "openid.response_nonce": `${second}Z${nonce}`,
     "openid.return_to": returnTo,
-    "openid.sig": "c2lnbmF0dXJl",
     "openid.signed":
       "signed,op_endpoint,claimed_id,identity,return_to,response_nonce,assoc_handle",
     state: new URL(returnTo).searchParams.get("state") ?? "",
     ...changes,
   });
+  answer.set(
+    "openid.sig",
+    signatureOf((field) => answer.get(`openid.${field}`) ?? "")
+  );
+
+  return answer;
 });

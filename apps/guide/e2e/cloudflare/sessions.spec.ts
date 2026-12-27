@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { Array, Effect, Schema } from "effect";
+import { Array, Effect, Schema, Stream } from "effect";
 
 import { Account } from "#contracts";
 
@@ -49,6 +49,70 @@ test("cerrar otro dispositivo rechaza al momento lo que pide y corta su vista en
   ).toBeVisible({ timeout: LIVE_LIMIT });
 
   await context.close();
+});
+
+test("una vista pedida por HTTP también se corta tras cerrar la sesión", async () => {
+  test.setTimeout(120_000);
+
+  const player = newPlayer();
+  const [stolen, own] = await Promise.all([cookieOf(player), cookieOf(player)]);
+  const mark = async (entryId: string) => {
+    await clientWith(own).pipe(
+      Effect.flatMap((client) =>
+        client.MarkEntries(
+          { marks: [{ entryId, status: "confirmed" }], profileId: player },
+          { consistency: "strong" }
+        )
+      ),
+      Effect.scoped,
+      Effect.runPromise
+    );
+  };
+  await mark(garlic);
+
+  const seen = { events: 0, watch: 0 };
+  const views = Effect.gen(function* () {
+    const client = yield* clientWith(stolen);
+    const watch = client.Progress.watch(player).pipe(
+      Stream.runForEach(() =>
+        Effect.sync(() => {
+          seen.watch += 1;
+        })
+      ),
+      Effect.flip
+    );
+    const events = client.Progress.events(player).pipe(
+      Stream.runForEach(() =>
+        Effect.sync(() => {
+          seen.events += 1;
+        })
+      ),
+      Effect.flip
+    );
+
+    return yield* Effect.all([watch, events], { concurrency: "unbounded" });
+  }).pipe(Effect.scoped, Effect.timeout(LIVE_LIMIT), Effect.runPromise);
+
+  await expect
+    .poll(() => Math.min(seen.events, seen.watch), { timeout: 15_000 })
+    .toBeGreaterThan(0);
+
+  const signedOut = await fetch(`${origin}/api/session`, {
+    headers: { cookie: stolen },
+    method: "DELETE",
+  });
+
+  expect(signedOut.status).toBe(204);
+
+  const errors = await views;
+  const before = { ...seen };
+  await mark("weapon:whip");
+
+  expect(errors.map(({ _tag }) => _tag)).toStrictEqual([
+    "Unauthorized",
+    "Unauthorized",
+  ]);
+  expect(seen).toStrictEqual(before);
 });
 
 test("renovar el permiso de la vista en vivo no se nota ni pierde cambios", async ({

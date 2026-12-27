@@ -1,4 +1,4 @@
-import { Array, Effect, Layer, Option } from "effect";
+import { Effect, Layer, Option } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
 
@@ -40,30 +40,21 @@ const listSessions = Effect.gen(function* () {
   const sessions = yield* Sessions.Sessions;
   const open = yield* sessions.list(request.headers);
 
-  // Whoever asks with a session has at least that one.
-  return Array.isReadonlyArrayEmpty(open)
-    ? unauthorized
-    : HttpServerResponse.jsonUnsafe(open);
-});
+  return HttpServerResponse.jsonUnsafe(open);
+}).pipe(Effect.catchTag("SignedOut", () => Effect.succeed(unauthorized)));
 
 /** `?id=` names one of the player's own sessions. */
 const closeSession = Effect.gen(function* () {
   const request = yield* HttpServerRequest.HttpServerRequest;
   const sessions = yield* Sessions.Sessions;
   const { searchParams } = new URL(request.url, "http://localhost");
-  const maybeSession = yield* sessions.find(request.headers);
-
-  if (Option.isNone(maybeSession)) {
-    return unauthorized;
-  }
-
   const isClosed = yield* sessions.close({
     headers: request.headers,
     id: searchParams.get("id") ?? "",
   });
 
   return isClosed ? HttpServerResponse.empty({ status: 204 }) : notFound;
-});
+}).pipe(Effect.catchTag("SignedOut", () => Effect.succeed(unauthorized)));
 
 const routes = {
   "DELETE /api/session": signOut,

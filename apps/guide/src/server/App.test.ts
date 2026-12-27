@@ -1,3 +1,5 @@
+import type { DatabaseSync } from "node:sqlite";
+
 import * as Domain from "@alchemy.run/domain";
 import { NodeHttpServer, NodeWS } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
@@ -17,11 +19,16 @@ import { Socket } from "effect/socket";
 import { Account, Ids } from "#contracts";
 import { AchievementSource, GuideApi, sessionClient } from "#domain";
 
+import { AccountsDatabase } from "./AccountsDatabase.ts";
 import { GuideLive, makeApp } from "./App.ts";
 import * as Sessions from "./Sessions.ts";
 import * as SteamOpenId from "./SteamOpenId.ts";
-import { InMemoryAccounts } from "./testing/accounts.ts";
-import { fakeSteam, steamAnswer } from "./testing/steam.ts";
+import {
+  accountsIn,
+  InMemoryAccounts,
+  openAccounts,
+} from "./testing/accounts.ts";
+import { confirmAnswer, fakeSteam, steamAnswer } from "./testing/steam.ts";
 
 const player = Ids.ProfileId.make("76561190000000001");
 const stranger = Ids.ProfileId.make("76561190000000002");
@@ -31,30 +38,24 @@ const origin = "https://guide.test";
 const Accounts = Sessions.layer({
   origin,
   secret: Redacted.make("a secret only for these tests"),
-}).pipe(Layer.provideMerge(InMemoryAccounts));
+});
 
 const Achievements = Layer.succeed(AchievementSource, {
   read: () => Effect.succeed({ achieved: ["GARLIC"], tracked: ["GARLIC"] }),
 });
 
-/** The whole server over HTTP, with Steam answering `isValid`. */
-const servedWith = (isValid: boolean) => {
+/** The whole server over HTTP. */
+const servedOn = (Database: Layer.Layer<AccountsDatabase>) => {
   const Steam = Layer.unwrap(
-    Effect.map(
-      fakeSteam(
-        () =>
-          new Response(
-            `ns:http://specs.openid.net/auth/2.0\nis_valid:${isValid}\n`
-          )
-      ),
-      ({ layer }) => SteamOpenId.layerOrigin(origin).pipe(Layer.provide(layer))
+    Effect.map(fakeSteam(confirmAnswer), ({ layer }) =>
+      SteamOpenId.layerOrigin(origin).pipe(Layer.provide(layer))
     )
   );
   const Services = Layer.mergeAll(Steam, SecureRandom.layerWebCrypto).pipe(
     Layer.provideMerge(
       GuideLive.pipe(
         Layer.provide([Achievements, Domain.InMemory]),
-        Layer.provideMerge(Accounts)
+        Layer.provideMerge(Accounts.pipe(Layer.provide(Database)))
       )
     )
   );
@@ -67,7 +68,10 @@ const servedWith = (isValid: boolean) => {
   );
 };
 
-const Served = servedWith(true);
+const Served = servedOn(InMemoryAccounts);
+
+const servedIn = (database: DatabaseSync) =>
+  servedOn(Layer.succeed(AccountsDatabase, accountsIn(database)));
 
 /** As the browser does: live reads over a WebSocket, the rest over HTTP. */
 const connect = Effect.fn("App.test.connect")(function* (cookie: string) {
@@ -311,10 +315,45 @@ describe("signing in with Steam", () => {
 
   it.live("refuses an answer Steam does not recognise", () =>
     Effect.gen(function* () {
-      const finished = yield* signInWith();
+      const { address, cookie } = yield* returnFromSteam();
+      const changed = new URL(address, origin);
+      changed.searchParams.set("openid.sig", "Zm9yZ2Vk");
+      const finished = yield* get(
+        `${changed.pathname}${changed.search}`,
+        cookie
+      );
 
       assert.strictEqual(finished.headers.location, "/?signIn=Rejected");
-    }).pipe(Effect.scoped, Effect.provide(servedWith(false)))
+    }).pipe(Effect.scoped, Effect.provide(Served))
+  );
+
+  it.live("nobody gets in as another by naming two players", () =>
+    Effect.gen(function* () {
+      const victim = `https://steamcommunity.com/openid/id/${stranger}`;
+      const attacker = `https://steamcommunity.com/openid/id/${player}`;
+      const places = yield* Effect.forEach(
+        ["openid.", "openid_"],
+        Effect.fnUntraced(function* (prefix) {
+          const { address, cookie } = yield* returnFromSteam({}, prefix);
+          const forged = new URL(address, origin);
+          for (const field of ["claimed_id", "identity"]) {
+            forged.searchParams.set(`openid.${field}`, victim);
+            forged.searchParams.append(`${prefix}${field}`, attacker);
+          }
+          const finished = yield* get(
+            `${forged.pathname}${forged.search}`,
+            cookie
+          );
+
+          return finished.headers.location;
+        })
+      );
+
+      assert.deepStrictEqual(places, [
+        "/?signIn=Rejected",
+        "/?signIn=Rejected",
+      ]);
+    }).pipe(Effect.scoped, Effect.provide(Served))
   );
 
   it.live("has no session until then, nor after signing out", () =>
@@ -454,4 +493,61 @@ describe("open sessions", () => {
       assert.strictEqual(after.status, 401);
     }).pipe(Effect.scoped, Effect.provide(Served))
   );
+
+  it.live(
+    "one closed while it asks for the list or closes another is refused",
+    () => {
+      const database = openAccounts();
+      const prepare = database.prepare.bind(database);
+      let reads = Number.POSITIVE_INFINITY;
+      // Between two of the times Better Auth looks for the session.
+      database.prepare = (sql) => {
+        if (/^select .* from "session"/u.test(sql)) {
+          reads -= 1;
+          if (reads === 0) {
+            database.exec("delete from session");
+          }
+        }
+
+        return prepare(sql);
+      };
+
+      return Effect.gen(function* () {
+        const listing = yield* cookieOf(player);
+        reads = 2;
+        const list = yield* get("/api/sessions", listing);
+        const closing = yield* cookieOf(player);
+        const [session] = yield* openSessions(closing);
+        reads = 3;
+        const closed = yield* remove(
+          `/api/sessions?id=${session?.id}`,
+          closing
+        );
+
+        assert.deepStrictEqual([list.status, closed.status], [401, 401]);
+      }).pipe(Effect.scoped, Effect.provide(servedIn(database)));
+    }
+  );
+
+  it.live("an expired one is refused, and the next sign-in deletes it", () => {
+    const database = openAccounts();
+    const count = (table: string) =>
+      database.prepare(`select id from ${table}`).all().length;
+
+    return Effect.gen(function* () {
+      const old = yield* cookieOf(player);
+      const past = "2026-01-01T00:00:00.000Z";
+      database.exec(`update session set expiresAt = '${past}'`);
+      database.exec(`update steamAnswer set expiresAt = '${past}'`);
+      const refused = yield* get("/api/session", old);
+      const kept = yield* cookieOf(stranger);
+      const current = yield* get("/api/session", kept);
+
+      assert.deepStrictEqual([refused.status, current.status], [401, 200]);
+      assert.deepStrictEqual(
+        [count("session"), count("steamAnswer"), count("user")],
+        [1, 1, 2]
+      );
+    }).pipe(Effect.scoped, Effect.provide(servedIn(database)));
+  });
 });

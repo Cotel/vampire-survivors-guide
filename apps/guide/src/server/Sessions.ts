@@ -1,8 +1,10 @@
 import { betterAuth } from "better-auth";
+import { isAPIError } from "better-auth/api";
 import {
   Array,
   Config,
   Context,
+  Data,
   Duration,
   Effect,
   Layer,
@@ -19,6 +21,7 @@ import type { Account } from "#contracts";
 
 import { AccountsDatabase } from "./AccountsDatabase.ts";
 import type { Connection } from "./AccountsDatabase.ts";
+import { AppOrigin } from "./AppOrigin.ts";
 import { deviceOf } from "./Device.ts";
 import { SignInRejected } from "./SteamOpenId.ts";
 import type { SteamAnswer } from "./SteamOpenId.ts";
@@ -35,6 +38,13 @@ export interface CurrentSession {
   readonly profileId: Ids.ProfileId;
 }
 
+/** Nobody is signed in there, or not any more. */
+export class SignedOut extends Data.TaggedError("SignedOut") {}
+
+class DatabaseFailed extends Data.TaggedError("DatabaseFailed")<{
+  readonly cause: unknown;
+}> {}
+
 /**
  * Who is signed in and where. The database is asked every time, so closing a
  * session stops the very next request.
@@ -46,13 +56,13 @@ export class Sessions extends Context.Service<
     readonly close: (options: {
       readonly headers: Headers.Headers;
       readonly id: string;
-    }) => Effect.Effect<boolean>;
+    }) => Effect.Effect<boolean, SignedOut>;
     readonly find: (
       headers: Headers.Headers
     ) => Effect.Effect<Option.Option<CurrentSession>>;
     readonly list: (
       headers: Headers.Headers
-    ) => Effect.Effect<readonly Account.OpenSession[]>;
+    ) => Effect.Effect<readonly Account.OpenSession[], SignedOut>;
     /** Gives the cookies of the new session. Each answer from Steam opens one. */
     readonly open: (options: {
       readonly answer: SteamAnswer;
@@ -109,9 +119,19 @@ const cookiesIn = (headers: globalThis.Headers) =>
 
 /** For what can be asked twice. A database that stays down is a 500. */
 const read = <Success>(ask: () => Promise<Success>) =>
-  Effect.tryPromise(ask).pipe(
-    Effect.retry({ schedule: Schedule.exponential("50 millis"), times: 2 }),
-    Effect.orDie
+  Effect.tryPromise({
+    catch: (cause) =>
+      isAPIError(cause) && cause.status === "UNAUTHORIZED"
+        ? new SignedOut()
+        : new DatabaseFailed({ cause }),
+    try: ask,
+  }).pipe(
+    Effect.retry({
+      schedule: Schedule.exponential("50 millis"),
+      times: 2,
+      while: ({ _tag }) => _tag === "DatabaseFailed",
+    }),
+    Effect.catchTag("DatabaseFailed", Effect.die)
   );
 
 const make = Effect.fn("Sessions.make")(function* (settings: Settings) {
@@ -143,7 +163,7 @@ const make = Effect.fn("Sessions.make")(function* (settings: Settings) {
     const auth = yield* connect;
     const found = yield* read(
       async () => await auth.getSession({ headers: headersFor(headers) })
-    );
+    ).pipe(Effect.orDie);
 
     return Option.map(
       Option.fromNullishOr(found),
@@ -170,7 +190,7 @@ const make = Effect.fn("Sessions.make")(function* (settings: Settings) {
     const maybeCurrent = yield* find(headers);
 
     if (Option.isNone(maybeCurrent)) {
-      return [];
+      return yield* new SignedOut();
     }
 
     const sessions = yield* findAll(headers);
@@ -245,7 +265,7 @@ const make = Effect.fn("Sessions.make")(function* (settings: Settings) {
           headers: headersFor(headers),
           returnHeaders: true,
         })
-    );
+    ).pipe(Effect.orDie);
     const maybeSession = yield* find(headers);
 
     // Better Auth keeps quiet when it cannot delete the session.
@@ -266,10 +286,10 @@ const sessionSecret = Config.schema(
   "SESSION_SECRET"
 );
 
-/** Also reads `APP_ORIGIN`, where players open the app. */
+/** Also reads `APP_ORIGIN`. */
 export const layerConfig = Layer.unwrap(
   Effect.gen(function* () {
-    const { origin } = yield* Config.URL("APP_ORIGIN");
+    const origin = yield* AppOrigin;
     const secret = yield* sessionSecret;
 
     return layer({ origin, secret });
