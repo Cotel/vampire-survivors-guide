@@ -108,13 +108,9 @@ const plannerAtom = Atom.keepAlive(
         get.set(sessionAtom, message);
       };
 
-      return yield* Effect.acquireRelease(
-        Effect.sync(() => makePlannerClient(catalog, listen)),
-        (planner) =>
-          Effect.sync(() => {
-            planner.close();
-          })
-      );
+      const planner = yield* makePlannerClient({ catalog, listener: listen });
+
+      return planner;
     })
   )
 );
@@ -179,7 +175,7 @@ const sessionCommandAtom: Atom.Writable<unknown, Session.Command> =
               const planner = yield* get.result(plannerAtom);
               const { maybeProgress } = get(sessionAtom);
               const counters = Option.getOrUndefined(maybeProgress)?.counters;
-              planner.plan(requestId, {
+              yield* planner.plan(requestId, {
                 ...request,
                 remaining: remainingOf(counters, catalog),
               });
