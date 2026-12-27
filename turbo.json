@@ -2,6 +2,19 @@
   "$schema": "https://turbo.build/schema.json",
   "globalDependencies": ["tsconfig.json", "pnpm-workspace.yaml"],
   "tasks": {
+    "dev": {
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": [
+        "GUIDE_MODE",
+        "APP_ORIGIN",
+        "WEB_PORT",
+        "SESSION_SECRET",
+        "STEAM_WEB_API_KEY",
+        "GUIDE_CERT",
+        "GUIDE_KEY"
+      ]
+    },
     "sources": {
       "dependsOn": ["^sources"]
     },
