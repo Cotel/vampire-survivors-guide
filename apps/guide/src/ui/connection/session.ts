@@ -1,5 +1,5 @@
 import { Array, Effect, Option, Schedule, Semaphore, Stream } from "effect";
-import { Atom } from "effect/reactivity";
+import { Atom, AtomRegistry } from "effect/reactivity";
 
 import { GuideApi, observe, remainingOf } from "#api";
 import type { Ids, Planner, Progress } from "#contracts";
@@ -123,6 +123,31 @@ const findProfileId = Effect.fnUntraced(function* (get: Atom.FnContext) {
   return yield* Effect.fromOption(maybeProfileId);
 });
 
+/** A stopped worker never answers again, so a failure replaces it before trying once more. */
+const submitPlan = (
+  registry: AtomRegistry.AtomRegistry,
+  {
+    request,
+    requestId,
+  }: {
+    readonly request: Planner.PlanRequest;
+    readonly requestId: number;
+  }
+) =>
+  Effect.gen(function* () {
+    const planner = yield* AtomRegistry.getResult(registry, plannerAtom, {
+      suspendOnWaiting: true,
+    });
+    yield* planner.plan(requestId, request);
+  }).pipe(
+    Effect.tapError(() =>
+      Effect.sync(() => {
+        registry.refresh(plannerAtom);
+      })
+    ),
+    Effect.retry({ times: 1 })
+  );
+
 const sessionCommandAtom: Atom.Writable<unknown, Session.Command> =
   Atom.keepAlive(
     runtime.fn<Session.Command>()(
@@ -171,12 +196,14 @@ const sessionCommandAtom: Atom.Writable<unknown, Session.Command> =
           CalculatePlan: ({ request, requestId }) =>
             Effect.gen(function* () {
               const catalog = yield* get.result(catalogAtom);
-              const planner = yield* get.result(plannerAtom);
               const { maybeProgress } = get(sessionAtom);
               const counters = Option.getOrUndefined(maybeProgress)?.counters;
-              yield* planner.plan(requestId, {
-                ...request,
-                remaining: remainingOf(counters, catalog),
+              yield* submitPlan(registry, {
+                request: {
+                  ...request,
+                  remaining: remainingOf(counters, catalog),
+                },
+                requestId,
               });
             }).pipe(
               Effect.catch(() =>
