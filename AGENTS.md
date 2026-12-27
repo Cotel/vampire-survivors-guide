@@ -18,12 +18,14 @@ App web en inglés que guarda tu progreso en Vampire Survivors y te dice qué ru
 | `packages/planner/src` | Motor de recomendaciones y Web Worker | contratos |
 | `apps/guide/src/domain` | Modelo de progreso, Api y Stories | contratos y `@alchemy.run/domain` |
 | `apps/guide/src/server` | Worker de Cloudflare, sesión y Steam | todo menos la interfaz |
+| `apps/guide/tools` | Arranque de `pnpm dev`: configuración y proxy para la LAN | Node y `http-proxy-3` |
 | `apps/guide/src/ui` | React 19 y Effect Atom | contratos, motor y la Api del dominio |
 
 Las funcionalidades de UI viven en `apps/guide/src/ui/features`. Para acceder al dominio desde UI usa `#api`. Cada carpeta se importa desde fuera por su `index.ts` y su alias: `import { Catalog } from "#contracts"`. Dentro de una carpeta, rutas relativas con extensión `.ts`. El lint hace cumplir la tabla.
 
 ## Comprobar el trabajo
 
+- `pnpm dev`: la web y el servidor con Alchemy, con un perfil de práctica y sin cuenta. Lee `apps/guide/.env` y guarda su estado en `apps/guide/.alchemy`.
 - `pnpm check`: formato, lint, tipos, pruebas y reglas de Traits en paralelo.
 - `pnpm test:e2e`: navegador, en escritorio y móvil.
 - `pnpm test:cloudflare`: la web y el servidor juntos en el motor de Cloudflare, en este equipo y sin cuenta. Tarda más de un minuto. Ejecútala si tocas `apps/guide/src/server`, `apps/guide/src/domain` o `apps/guide/alchemy.run.ts`.

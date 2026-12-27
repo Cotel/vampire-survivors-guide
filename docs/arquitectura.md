@@ -26,4 +26,4 @@ Turbo ejecuta `pnpm typecheck`, `pnpm test` y `pnpm build` por paquete. El nodo 
 
 Para inspeccionar las dependencias y las claves usa `pnpm exec turbo run build test typecheck --dry=json`. Ejecuta dos veces `pnpm build` para comprobar los aciertos. Para forzar una ejecución usa `pnpm exec turbo run build --force`.
 
-El desarrollo y Playwright se delegan directamente a la aplicación. Reciben el entorno de la terminal y siempre se ejecutan. Desde la raíz usa `pnpm test:e2e`, después `pnpm test:cloudflare` y por último `pnpm test:restart`. Las dos últimas pruebas comparten recursos y deben ejecutarse en serie.
+El desarrollo y Playwright se delegan directamente a la aplicación. Reciben el entorno de la terminal y siempre se ejecutan. `pnpm dev` arranca `apps/guide/tools/dev.ts` con `apps/guide` como directorio de trabajo, y de ahí salen `.env` y `.alchemy`. `turbo.json` declara sus variables para que `pnpm exec turbo run dev` también las reciba. Desde la raíz usa `pnpm test:e2e`, después `pnpm test:cloudflare` y por último `pnpm test:restart`. Las dos últimas pruebas comparten recursos y deben ejecutarse en serie.
