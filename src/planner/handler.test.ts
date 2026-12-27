@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { assert, describe, it } from "@effect/vitest";
+import { Effect } from "effect";
 
 import { entity, goal, makeCatalog, makeRequest } from "./fixture.ts";
 import { makeHandler } from "./handler.ts";
@@ -10,24 +11,37 @@ const catalog = makeCatalog(
 const ask = { request: makeRequest(), requestId: 7, type: "plan" };
 
 describe("mensajes del worker", () => {
-  it("responde con el plan después de cargar el catálogo", () => {
-    const handle = makeHandler();
+  it.effect("responde con el plan después de cargar el catálogo", () =>
+    Effect.gen(function* () {
+      const handle = makeHandler();
 
-    expect(handle({ catalog, type: "load" })).toBeNull();
-    expect(handle(ask)).toMatchObject({
-      plan: { next: "run", run: { goals: [{ id: "achievement:one" }] } },
-      requestId: 7,
-      type: "planned",
-    });
-  });
+      const loaded = yield* handle({ catalog, type: "load" });
+      assert.isNull(loaded);
+      const response = yield* handle(ask);
+      if (response?.type !== "planned") {
+        assert.fail("Expected a plan");
+      }
+      assert.equal(response.plan.next, "run");
+      assert.equal(response.plan.run?.goals[0]?.id, "achievement:one");
+      assert.deepInclude(response, {
+        requestId: 7,
+        type: "planned",
+      });
+    })
+  );
 
-  it("avisa si falta el catálogo o el mensaje no es válido", () => {
-    const handle = makeHandler();
+  it.effect("avisa si falta el catálogo o el mensaje no es válido", () =>
+    Effect.gen(function* () {
+      const handle = makeHandler();
 
-    expect(handle(ask)).toMatchObject({ requestId: 7, type: "failed" });
-    expect(handle({ type: "other" })).toMatchObject({
-      requestId: null,
-      type: "failed",
-    });
-  });
+      const unloaded = yield* handle(ask);
+      const invalid = yield* handle({ type: "other" });
+
+      assert.deepInclude(unloaded, { requestId: 7, type: "failed" });
+      assert.deepInclude(invalid, {
+        requestId: null,
+        type: "failed",
+      });
+    })
+  );
 });
