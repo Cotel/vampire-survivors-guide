@@ -5,6 +5,7 @@ import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
+import PracticeWorker from "./src/server/PracticeWorker.ts";
 import ApiWorker from "./src/server/Worker.ts";
 
 export default Alchemy.Stack(
@@ -17,7 +18,9 @@ export default Alchemy.Stack(
     state: Alchemy.localState(),
   },
   Effect.gen(function* () {
-    const api = yield* ApiWorker;
+    const dev = yield* Alchemy.ALCHEMY_DEV;
+    const stage = yield* Alchemy.Stage;
+    const api = yield* dev && stage === "practice" ? PracticeWorker : ApiWorker;
     const port = yield* Config.Port("WEB_PORT").pipe(Config.withDefault(8788));
     const web = yield* Cloudflare.Website.Vite("Web", {
       assets: {
