@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main, integracion]
+    branches: [main, integracion, feat/vertical-turbo]
 
 permissions:
   contents: read
@@ -21,6 +21,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { nombre: Compilación, orden: "pnpm build" }
           - { nombre: Formato, orden: "pnpm format:check" }
           - { nombre: Lint, orden: "pnpm lint" }
           - { nombre: Tipos, orden: "pnpm typecheck" }
@@ -45,8 +46,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm --filter @guide/app exec playwright install --with-deps chromium
       - run: pnpm test:e2e
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
-        with: { name: playwright-report, path: playwright-report }
+        with: { name: playwright-report, path: apps/guide/playwright-report }

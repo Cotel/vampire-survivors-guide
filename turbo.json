@@ -1,0 +1,20 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "globalDependencies": ["tsconfig.json", "pnpm-workspace.yaml"],
+  "tasks": {
+    "sources": {
+      "dependsOn": ["^sources"]
+    },
+    "typecheck": {
+      "dependsOn": ["^typecheck"]
+    },
+    "test": {
+      "dependsOn": ["^sources"]
+    },
+    "build": {
+      "dependsOn": ["^sources"],
+      "outputs": ["dist/**"],
+      "env": ["VITE_*"]
+    }
+  }
+}

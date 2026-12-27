@@ -13,20 +13,20 @@ App web en inglés que guarda tu progreso en Vampire Survivors y te dice qué ru
 
 | Carpeta | Qué contiene | Qué puede importar |
 | --- | --- | --- |
-| `src/contracts` | Tipos compartidos en Effect Schema | `effect` |
-| `data` | Catálogo versionado, fuentes y validación | contratos |
-| `src/planner` | Motor de recomendaciones y Web Worker | contratos |
-| `src/domain` | Modelo de progreso, Api y Stories | contratos y `@alchemy.run/domain` |
-| `src/server` | Worker de Cloudflare, sesión y Steam | todo menos la interfaz |
-| `src/ui` | React 19 y Effect Atom | contratos, motor y la Api del dominio |
+| `packages/contracts/src` | Tipos compartidos en Effect Schema | `effect` |
+| `apps/guide/data` | Catálogo versionado, fuentes y validación | contratos |
+| `packages/planner/src` | Motor de recomendaciones y Web Worker | contratos |
+| `apps/guide/src/domain` | Modelo de progreso, Api y Stories | contratos y `@alchemy.run/domain` |
+| `apps/guide/src/server` | Worker de Cloudflare, sesión y Steam | todo menos la interfaz |
+| `apps/guide/src/ui` | React 19 y Effect Atom | contratos, motor y la Api del dominio |
 
-Cada carpeta se importa desde fuera por su `index.ts` y su alias: `import { Catalog } from "#contracts"`. Dentro de una carpeta, rutas relativas con extensión `.ts`. El lint hace cumplir la tabla.
+Las funcionalidades de UI viven en `apps/guide/src/ui/features`. Para acceder al dominio desde UI usa `#api`. Cada carpeta se importa desde fuera por su `index.ts` y su alias: `import { Catalog } from "#contracts"`. Dentro de una carpeta, rutas relativas con extensión `.ts`. El lint hace cumplir la tabla.
 
 ## Comprobar el trabajo
 
 - `pnpm check`: formato, lint, tipos, pruebas y reglas de Traits en paralelo.
 - `pnpm test:e2e`: navegador, en escritorio y móvil.
-- `pnpm test:cloudflare`: la web y el servidor juntos en el motor de Cloudflare, en este equipo y sin cuenta. Tarda más de un minuto. Ejecútala si tocas `src/server`, `src/domain` o `alchemy.run.ts`.
+- `pnpm test:cloudflare`: la web y el servidor juntos en el motor de Cloudflare, en este equipo y sin cuenta. Tarda más de un minuto. Ejecútala si tocas `apps/guide/src/server`, `apps/guide/src/domain` o `apps/guide/alchemy.run.ts`.
 - `pnpm test:restart`: el progreso sigue ahí después de parar y volver a arrancar el servidor. Ejecútala en los mismos casos, pero nunca a la vez que la anterior.
 - `pnpm test:hook`: demuestra que el pre-commit bloquea infracciones conocidas.
 

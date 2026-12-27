@@ -1,0 +1,7 @@
+{
+  "extends": "../../tsconfig.json",
+  "include": ["src", "data", "test", "e2e", "*.ts"],
+  "compilerOptions": {
+    "types": ["node", "vite/client"]
+  }
+}

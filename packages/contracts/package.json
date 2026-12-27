@@ -1,0 +1,12 @@
+{
+  "name": "@guide/contracts",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "typecheck": "effect-tsgo tsrs --noEmit"
+  },
+  "dependencies": {
+    "effect": "4.2.2"
+  }
+}

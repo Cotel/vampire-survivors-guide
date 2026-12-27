@@ -9,14 +9,18 @@ trap 'cd "$root"; git -C "$root" worktree remove --force "$sandbox/repo" >/dev/n
 
 git -C "$root" worktree add --quiet --detach "$sandbox/repo" HEAD
 ln -s "$root/node_modules" "$sandbox/repo/node_modules"
+for package in apps/guide packages/contracts packages/planner; do
+  ln -s "$root/$package/node_modules" "$sandbox/repo/$package/node_modules"
+done
 cd "$sandbox/repo"
-mkdir -p src/planner
+mkdir -p packages/planner/src
 
 hook() { pnpm exec lefthook run pre-commit --no-tty --colors off 2>&1; }
 
-cat > src/planner/violation.ts <<'TS'
+cat > packages/planner/src/violation.ts <<'TS'
 import { Effect } from "effect";
 import { useState } from "react";
+export * from "../../../apps/guide/src/server/index.ts";
 
 export const broken: number = "not a number";
 export const first = (x: number) => x + Math.random();
@@ -26,7 +30,7 @@ export const program = Effect.gen(function* () {
 });
 export const state = useState;
 TS
-git add src/planner/violation.ts
+git add packages/planner/src/violation.ts
 
 if output=$(hook); then
   echo "$output"
@@ -37,6 +41,7 @@ fi
 for expected in \
   "effecttsgo(floating-effect)" \
   "effect(spell-out-application-names)" \
+  "guide(boundaries)" \
   "no-restricted-imports" \
   "no-restricted-properties" \
   "TS2322"; do
@@ -48,10 +53,10 @@ for expected in \
   echo "bloquea: $expected"
 done
 
-git rm -q --cached src/planner/violation.ts
-rm src/planner/violation.ts
-printf 'export const answer   =   42\n' > src/planner/unformatted.ts
-git add src/planner/unformatted.ts
+git rm -q --cached packages/planner/src/violation.ts
+rm packages/planner/src/violation.ts
+printf 'export const answer   =   42\n' > packages/planner/src/unformatted.ts
+git add packages/planner/src/unformatted.ts
 
 if ! output=$(hook); then
   echo "$output"
@@ -59,7 +64,7 @@ if ! output=$(hook); then
   exit 1
 fi
 
-if [ "$(git show :src/planner/unformatted.ts)" != "export const answer = 42;" ]; then
+if [ "$(git show :packages/planner/src/unformatted.ts)" != "export const answer = 42;" ]; then
   echo "FALLO: el hook no dejó el archivo formateado en el índice"
   exit 1
 fi

@@ -10,3 +10,5 @@ test-results/
 *.tsbuildinfo
 .agents/traits/traits.sqlite
 .agents/traits/traits.sqlite-*
+
+.turbo/

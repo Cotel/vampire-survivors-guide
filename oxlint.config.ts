@@ -33,6 +33,16 @@ const fence = (files: string[], group: string[], message: string) => ({
 });
 
 const platform = ["react", "react-dom", "react/*", "@effect/atom-react"];
+const ui = [
+  "#runs",
+  "#profile",
+  "#progress",
+  "#import",
+  "#components",
+  "#navigation",
+  "#connection",
+  "#state",
+];
 const cloud = ["alchemy", "alchemy/*", "@alchemy.run/*", "cloudflare:*"];
 
 export default defineConfig({
@@ -42,40 +52,54 @@ export default defineConfig({
     ".agents/**",
     "tools/effect-traits/**",
   ],
-  jsPlugins: ["./tools/effect-traits/effect.ts"],
+  jsPlugins: ["./tools/boundaries.ts", "./tools/effect-traits/effect.ts"],
   options: { typeAware: true },
   overrides: [
     fence(
-      ["src/contracts/**"],
-      [...platform, ...cloud, "#*", "**/ui/**", "**/server/**"],
+      ["packages/contracts/src/**"],
+      [...platform, ...cloud, "@guide/*", "#*", "**/ui/**", "**/server/**"],
       "Los contratos son Effect Schema puro."
     ),
     fence(
-      ["src/planner/**"],
-      [...platform, ...cloud, "#domain*", "#server*", "#ui*"],
+      ["packages/planner/src/**"],
+      [...platform, ...cloud, "@guide/*", "#*", "!#contracts"],
       "El motor es TypeScript puro: solo contratos y effect."
     ),
     fence(
-      ["src/domain/**"],
+      ["apps/guide/src/domain/**"],
       [
         ...platform,
         "alchemy",
         "alchemy/*",
         "@alchemy.run/cloudflare",
         "#server*",
-        "#ui*",
+        ...ui,
+        "#planner",
+        "#api",
+        "#data/*",
+        "@guide/*",
       ],
       "El dominio no sabe dónde se aloja ni quién lo muestra."
     ),
     fence(
-      ["src/ui/**"],
-      ["alchemy", "alchemy/*", "@alchemy.run/cloudflare", "#server*"],
+      ["apps/guide/data/**"],
+      [...platform, ...cloud, "@guide/*", "#*", "!#contracts"],
+      "Los datos solo dependen de contratos."
+    ),
+    fence(
+      ["apps/guide/src/server/**"],
+      [...platform, ...ui, "@guide/*"],
+      "El servidor no conoce la interfaz."
+    ),
+    fence(
+      ["apps/guide/src/ui/**"],
+      [...cloud, "#server*", "#domain", "@guide/*", "#data/*"],
       "La interfaz llega al servidor solo por la Api."
     ),
     ...traitExemptions,
     {
       // The search is a hot loop over native arrays: plain TypeScript by design.
-      files: ["src/planner/**"],
+      files: ["packages/planner/src/**"],
       rules: {
         "effect/prefer-effect-array-helpers": "off",
         "effecttsgo/prefer-effect-array": "off",
@@ -83,7 +107,7 @@ export default defineConfig({
     },
     {
       // Playwright names its files .spec.ts.
-      files: ["e2e/**"],
+      files: ["apps/guide/e2e/**"],
       plugins: ["vitest"],
       rules: { "vitest/consistent-test-filename": "off" },
     },
@@ -98,6 +122,7 @@ export default defineConfig({
   ],
   rules: {
     ...traitRules,
+    "guide/boundaries": "error",
     // Atom, http and rpc are marked unstable. We chose them and pin 4.2.2.
     "effecttsgo/unstable-api-usage": "off",
     // Traits asks for one index.ts per folder.

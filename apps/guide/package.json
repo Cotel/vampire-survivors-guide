@@ -1,0 +1,57 @@
+{
+  "name": "@guide/app",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#contracts": "@guide/contracts",
+    "#domain": "./src/domain/index.ts",
+    "#api": "./src/domain/client/index.ts",
+    "#planner": "@guide/planner",
+    "#server": "./src/server/index.ts",
+    "#data/*": "./data/*",
+    "#runs": "./src/ui/features/runs/index.ts",
+    "#progress": "./src/ui/features/progress/index.ts",
+    "#profile": "./src/ui/features/profile/index.ts",
+    "#import": "./src/ui/features/import/index.ts",
+    "#state": "./src/ui/state/index.ts",
+    "#components": "./src/ui/components/index.ts",
+    "#connection": "./src/ui/connection/index.ts",
+    "#navigation": "./src/ui/navigation/index.ts"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "test": "vitest run --maxWorkers=2",
+    "test:e2e": "playwright test",
+    "test:cloudflare": "playwright test --config playwright.cloudflare.config.ts",
+    "test:restart": "playwright test --config playwright.restart.config.ts"
+  },
+  "dependencies": {
+    "@alchemy.run/domain": "2.0.0-beta.88",
+    "@effect/atom-react": "4.2.2",
+    "@effect/platform-browser": "4.2.2",
+    "@guide/contracts": "workspace:*",
+    "@guide/planner": "workspace:*",
+    "effect": "4.2.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@alchemy.run/cloudflare": "2.0.0-beta.88",
+    "@effect/platform-node": "4.2.2",
+    "@effect/vitest": "4.2.2",
+    "@playwright/test": "1.66.1",
+    "@tailwindcss/vite": "4.3.5",
+    "@testing-library/react": "16.3.3",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "alchemy": "2.0.0-beta.88",
+    "jsdom": "31.3.0",
+    "tailwindcss": "4.3.5",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}
