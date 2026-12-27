@@ -41,14 +41,16 @@ export const chooseBaseGame = async (page: Page) => {
 /** Another device of the player signed in there. */
 export const deviceOf = async (page: Page) => {
   const cookies = await page.context().cookies();
-  const token = cookies.find(({ name }) => name === "session")?.value ?? "";
+  const cookie = cookies
+    .map(({ name, value }) => `${name}=${value}`)
+    .join("; ");
   const { origin } = new URL(page.url());
   const response = await page.request.get("/api/session");
   const { profileId } = Schema.decodeUnknownSync(
     Schema.Struct({ profileId: Ids.ProfileId })
   )(await response.json());
   const client = GuideApi.clientHttp(`${origin}/api/rpc`).pipe(
-    Effect.provide([FetchHttpClient.layer, sessionClient(token)])
+    Effect.provide([FetchHttpClient.layer, sessionClient(cookie)])
   );
 
   return { client, profileId };

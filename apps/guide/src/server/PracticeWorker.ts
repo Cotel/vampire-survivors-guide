@@ -1,17 +1,16 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
-import * as DomainCloudflare from "@alchemy.run/domain/Cloudflare";
 import { Effect, Layer } from "effect";
 import { SecureRandom } from "effect/crypto";
 
 import { GuideLive, makeApp } from "./App.ts";
+import * as D1 from "./D1.ts";
+import { Hosting } from "./Hosted.ts";
 import { LocalAchievements, LocalSteamOpenId } from "./Practice.ts";
-import { rehearse } from "./Rehearsal.ts";
-import { layerConfig } from "./SessionTokens.ts";
+import { rehearse, rehearseSessions } from "./Rehearsal.ts";
+import * as Sessions from "./Sessions.ts";
 
 rehearse();
-
-/** One Durable Object per player: it keeps their progress and is its only writer. */
-const Hosting = DomainCloudflare.layerDurableObjects();
+void rehearseSessions();
 
 const Live = GuideLive.pipe(
   Layer.provide(Hosting),
@@ -19,7 +18,7 @@ const Live = GuideLive.pipe(
     Layer.mergeAll(
       LocalAchievements,
       LocalSteamOpenId,
-      layerConfig,
+      Sessions.layerConfig.pipe(Layer.provide(D1.layer)),
       SecureRandom.layerWebCrypto
     )
   )

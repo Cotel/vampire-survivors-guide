@@ -1,12 +1,12 @@
 import * as Domain from "@alchemy.run/domain";
-import { Effect, Layer, Logger } from "effect";
+import { Effect, Layer, Logger, Redacted } from "effect";
 import { SecureRandom } from "effect/crypto";
-import { HttpServerRequest } from "effect/http";
+import { Cookies, HttpServerRequest } from "effect/http";
 
 import { AchievementSource } from "#domain";
 
 import { GuideLive, makeApp } from "./App.ts";
-import { SessionTokens } from "./SessionTokens.ts";
+import { makeAuth, Sessions } from "./Sessions.ts";
 import { SignInRejected, SteamOpenId } from "./SteamOpenId.ts";
 
 /** No secrets and no network, and nobody gets in. */
@@ -14,9 +14,12 @@ const Closed = Layer.mergeAll(
   Layer.succeed(AchievementSource, {
     read: () => Effect.succeed({ achieved: [], tracked: [] }),
   }),
-  Layer.succeed(SessionTokens, {
-    sign: () => Effect.succeed(""),
-    verify: () => Effect.succeedNone,
+  Layer.succeed(Sessions, {
+    close: () => Effect.succeed(false),
+    find: () => Effect.succeedNone,
+    list: () => Effect.succeed([]),
+    open: () => Effect.fail(new SignInRejected()),
+    signOut: () => Effect.succeed(Cookies.empty),
   }),
   Layer.succeed(SteamOpenId, {
     loginUrl: () => "",
@@ -54,3 +57,35 @@ export const rehearse = () =>
       Effect.provide(Rehearsed)
     )
   );
+
+const unreachable = (): never => {
+  throw new Error("Nobody is signed in while loading");
+};
+
+const Nowhere = {
+  batch: unreachable,
+  exec: unreachable,
+  prepare: unreachable,
+};
+
+/**
+ * The same for Better Auth, which loads half of itself when first asked. Asking
+ * without a cookie reads no database and takes no random values. The Worker
+ * does not wait for it, and only starts cold if it fails. True once warm.
+ */
+export const rehearseSessions = async (): Promise<boolean> => {
+  try {
+    const { api } = makeAuth(
+      {
+        origin: "https://localhost",
+        secret: Redacted.make("signs nothing: 4kQ9zXv7Lm2Tb8Wc5Rj1Yh6Np3Ds0Fg"),
+      },
+      Nowhere
+    );
+    const session = await api.getSession({ headers: new Headers() });
+
+    return session === null;
+  } catch {
+    return false;
+  }
+};

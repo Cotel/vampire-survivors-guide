@@ -68,10 +68,21 @@ Las claves salen de la [página SaveData del wiki](https://vampire.survivors.wik
 | --- | --- |
 | `GET /api/auth/steam` | Lleva a Steam. Al volver abre la sesión y redirige a `/`, o a `/?signIn=Rejected` o `/?signIn=Unavailable` |
 | `GET /api/session` | `{ profileId }`, o 401 |
-| `DELETE /api/session` | Cierra la sesión |
+| `DELETE /api/session` | Cierra la sesión de ese navegador |
+| `GET /api/sessions` | Las sesiones abiertas del jugador: `{ id, device, isCurrent, openedAt }`, sin sus claves |
+| `DELETE /api/sessions?id=` | Cierra una de ellas. 404 si no es suya o ya no existe |
 | `/api/rpc` | La Api |
 
-La sesión dura 30 días en una cookie `HttpOnly`.
+La sesión dura 30 días desde que se abre, sin renovarse, en una cookie `HttpOnly`. Los clientes que no son navegadores mandan esa misma cookie con `sessionClient(cookie)`.
+
+Las cuentas y las sesiones las lleva [Better Auth](https://www.better-auth.com/) en una base D1 (`src/server/D1.ts`, tablas en `migrations`). El progreso no está ahí.
+
+- El identificador de la cuenta es el SteamID64, el mismo que nombra el Durable Object del progreso.
+- Better Auth no publica ninguna ruta: `Sessions.ts` lo llama desde dentro. `SteamPlugin.ts` abre la sesión cuando `SteamOpenId.ts` ya ha comprobado la respuesta de Steam.
+- Cada respuesta de Steam vale una vez y cinco minutos. Dos altas a la vez, o una que se quedó a medias, acaban en la misma cuenta.
+- Cada entrada borra las sesiones y respuestas caducadas. No hay tarea programada.
+- Cada petición consulta la base, así que cerrar una sesión rechaza la siguiente al momento. Una vista en vivo ya abierta dura como mucho `LIVE_AUTHORIZATION` (30 segundos, en `Session.ts`): entonces se reconecta y vuelve a preguntar.
+- Al subir Better Auth de versión, `Migrations.test.ts` dice si pide tablas o columnas nuevas. Van en otra migración: no cambies una ya aplicada.
 
 ## Dónde se guarda
 
@@ -81,7 +92,7 @@ La primera escritura de un perfil con `consistency: "strong"` puede tardar vario
 
 ### CPU del Worker de entrada
 
-Medido el 2026-12-26 con workerd en local: Worker y objeto en procesos separados y 1100 marcas (89 KB). Son milisegundos de CPU por llamada, media y p95 de dos rondas. El plan gratis da al Worker [10 ms por petición](https://developers.cloudflare.com/workers/platform/limits/) y tolera pasarse de vez en cuando, sin decir cuánto.
+Medido el 2026-12-26, antes de Better Auth, con workerd en local: Worker y objeto en procesos separados y 1100 marcas (89 KB). Son milisegundos de CPU por llamada, media y p95 de dos rondas. El plan gratis da al Worker [10 ms por petición](https://developers.cloudflare.com/workers/platform/limits/) y tolera pasarse de vez en cuando, sin decir cuánto.
 
 | Llamada | Worker: media | Worker: p95 | Objeto: media |
 | --- | --- | --- | --- |
@@ -102,11 +113,15 @@ Medido el 2026-12-26 con workerd en local: Worker y objeto en procesos separados
 
 ## En local
 
-`node src/server/local.ts` sirve todo en `http://127.0.0.1:8787`, en memoria, sin secretos y sin llamar a Steam. Las sesiones de prueba están explicadas al principio de ese archivo.
+`node src/server/local.ts` sirve todo en `http://127.0.0.1:8787`, en memoria, sin secretos y sin llamar a Steam. Las sesiones de prueba están explicadas al principio de ese archivo. Usa Better Auth de verdad sobre un SQLite en memoria.
+
+Lo necesitan las pruebas de navegador, que entran como muchos jugadores distintos. Tiene un límite: su modo en memoria no entrega el rechazo de una vista en vivo (`@alchemy.run/domain` 2.0.0-beta.88). Un dispositivo cerrado desde otro deja de recibir datos, pero no vuelve a la pantalla de entrada hasta que pide algo. En el motor de Cloudflare sí vuelve, y lo comprueba `pnpm test:cloudflare`.
+
+`pnpm test:cloudflare` y `pnpm test:restart` usan su propio stack, `e2e/cloudflare/alchemy.run.ts`. Es el Worker real con un Steam fingido que confirma a cualquiera, y se niega a desplegarse.
 
 ### Reiniciar sin perder nada
 
-`pnpm test:restart` arranca el servidor en el motor local de Cloudflare, lo para y lo vuelve a arrancar con la misma carpeta, una vez con Ctrl+C y otra matando todos sus procesos. Comprueba que siguen el progreso y el historial, que un reintento con el mismo `commandId` no se aplica dos veces y que se puede deshacer un cambio anterior al reinicio.
+`pnpm test:restart` arranca el servidor en el motor local de Cloudflare, lo para y lo vuelve a arrancar con la misma carpeta, una vez con Ctrl+C y otra matando todos sus procesos. Comprueba que siguen el progreso, el historial y la sesión abierta, que una sesión cerrada sigue cerrada, que un reintento con el mismo `commandId` no se aplica dos veces y que se puede deshacer un cambio anterior al reinicio.
 
 Usa un puerto libre y una carpeta temporal propia (`ALCHEMY_DIR`), que borra al terminar, así que no toca `.alchemy`. Tarda algo más de un minuto. Va aparte de `pnpm test:cloudflare` porque dos servidores a la vez compartirían la caché de Vite: no los lances juntos.
 

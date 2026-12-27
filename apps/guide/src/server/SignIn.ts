@@ -8,7 +8,7 @@ import {
   HttpServerResponse,
 } from "effect/http";
 
-import { welcome } from "./Session.ts";
+import { Sessions } from "./Sessions.ts";
 import { SteamOpenId } from "./SteamOpenId.ts";
 
 const STATE_COOKIE = "steam_state";
@@ -42,6 +42,7 @@ const failed = (reason: "Rejected" | "Unavailable") =>
 
 export const finishSignIn = Effect.gen(function* () {
   const request = yield* HttpServerRequest.HttpServerRequest;
+  const sessions = yield* Sessions;
   const steam = yield* SteamOpenId;
   const answer = new URL(request.url, "http://localhost").searchParams;
   const maybeState = Option.flatMap(
@@ -54,7 +55,14 @@ export const finishSignIn = Effect.gen(function* () {
   }
 
   return yield* steam.verify({ answer, state: maybeState.value }).pipe(
-    Effect.flatMap(welcome),
+    Effect.flatMap((confirmed) =>
+      sessions.open({ answer: confirmed, headers: request.headers })
+    ),
+    Effect.map((cookies) =>
+      HttpServerResponse.redirect("/").pipe(
+        HttpServerResponse.mergeCookies(cookies)
+      )
+    ),
     Effect.catchTags({
       SignInRejected: () => failed("Rejected"),
       SignInUnavailable: () => failed("Unavailable"),

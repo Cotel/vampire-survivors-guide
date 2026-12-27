@@ -9,6 +9,7 @@ import { Import, importAtom } from "#import";
 import { View } from "#navigation";
 
 import { configureProfileAtom, sentSetupAtom } from "./configure.ts";
+import { OpenSessions } from "./OpenSessions.tsx";
 import * as Selection from "./Selection.ts";
 
 const SETUP_FAILED =
@@ -132,6 +133,7 @@ export const ProfileScreen = ({ catalog, setup }: ProfileProps) => {
   return (
     <div className="narrow">
       <Setup catalog={catalog} setup={setup} />
+      {setup !== null && <OpenSessions />}
       <button
         className="button red"
         onClick={() => {

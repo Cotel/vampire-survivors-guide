@@ -16,7 +16,7 @@ Por defecto, «Sign in with Steam» abre un único perfil de práctica compartid
 
 Para usar Steam, copia [apps/guide/.env.example](apps/guide/.env.example) a `apps/guide/.env`, cambia `GUIDE_MODE` a `steam` y define `SESSION_SECRET` con `openssl rand -hex 32` y `STEAM_WEB_API_KEY` con [tu clave de Steam](https://steamcommunity.com/dev/apikey). Reinicia con `pnpm dev`. El acceso real requiere conexión y una cuenta de Steam. Para importar logros, las estadísticas deben ser públicas.
 
-Cada modo tiene su propio directorio en `apps/guide/.alchemy/` (`practice` o `steam`), su propia firma y su propio estado local de Cloudflare. Cambiar de modo puede requerir entrar de nuevo porque las cookies de un host se comparten entre puertos. El arranque usa un HOME aislado y no necesita cuenta de Cloudflare.
+Cada modo tiene su propio directorio en `apps/guide/.alchemy/` (`practice` o `steam`), su propia firma y su propio estado local de Cloudflare, con las cuentas y sesiones en una base D1 local. Cambiar de modo puede requerir entrar de nuevo porque las cookies de un host se comparten entre puertos. El arranque usa un HOME aislado y no necesita cuenta de Cloudflare.
 
 ### Acceso desde una LAN de confianza
 
@@ -40,6 +40,12 @@ Ejecuta el mismo `pnpm dev` y abre el origen HTTPS configurado. Solo el puerto H
 3. Recarga la página. Deben seguir tus DLC, el objetivo marcado y el cambio en «Latest changes». Comprueba «Undo».
 
 La prueba automática `pnpm test:restart` no necesita cuenta ni claves. No la lances a la vez que `pnpm test:cloudflare`.
+
+## Comprobar a mano que se cierra otro dispositivo
+
+1. Con `pnpm dev` en marcha, entra desde dos navegadores distintos y elige tus DLC. En modo práctica los dos usan el mismo perfil.
+2. En uno, abre Profile. En «Open sessions» salen los dos. Pulsa «Close» en el otro.
+3. El otro navegador vuelve a la pantalla de entrada él solo en unos 30 segundos, o al momento si recargas.
 
 ## Comprobar a mano el aviso de los DLC
 

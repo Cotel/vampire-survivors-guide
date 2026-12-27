@@ -1,8 +1,9 @@
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
-import { Array, DateTime, Option } from "effect";
+import { Array, Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { useState } from "react";
 
+import { timeOf } from "#components";
 import { Failure } from "#connection";
 import type { Progress } from "#contracts";
 
@@ -13,17 +14,6 @@ const kindNames: Readonly<Record<Progress.Operation["kind"], string>> = {
   manual: "By hand",
   run: "Run",
 };
-
-const date = new Intl.DateTimeFormat("en", {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
-
-const timeOf = (at: string): string =>
-  Option.match(DateTime.make(at), {
-    onNone: () => at,
-    onSome: DateTime.formatIntl(date),
-  });
 
 const textOf = ({ cleared, confirmed, denied }: Progress.Summary): string => {
   const parts = Array.filter(

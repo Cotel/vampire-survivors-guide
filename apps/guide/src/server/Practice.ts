@@ -13,7 +13,8 @@ const player = Ids.ProfileId.make("76561190000000001");
 
 export const LocalSteamOpenId = Layer.succeed(SteamOpenId, {
   loginUrl: (state) => `/api/auth/steam/callback?state=${state}`,
-  verify: () => Effect.succeed(player),
+  // Random each time, so it stands in for Steam's own answer id.
+  verify: ({ state }) => Effect.succeed({ answerId: state, profileId: player }),
 });
 
 /** `LOCAL_ACHIEVEMENTS`: the API names Steam would give, split by commas. */

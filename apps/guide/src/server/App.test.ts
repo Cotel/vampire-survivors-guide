@@ -1,33 +1,37 @@
 import * as Domain from "@alchemy.run/domain";
 import { NodeHttpServer, NodeWS } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
-import { Array, Effect, Layer, Redacted, Stream } from "effect";
+import { Array, Effect, Layer, Redacted, Schema, Stream } from "effect";
 import { SecureRandom } from "effect/crypto";
 import {
   Cookies,
   FetchHttpClient,
+  Headers,
   HttpClient,
   HttpClientRequest,
+  HttpClientResponse,
   HttpServer,
 } from "effect/http";
 import { Socket } from "effect/socket";
 
-import { Ids } from "#contracts";
+import { Account, Ids } from "#contracts";
 import { AchievementSource, GuideApi, sessionClient } from "#domain";
 
 import { GuideLive, makeApp } from "./App.ts";
-import * as SessionTokens from "./SessionTokens.ts";
+import * as Sessions from "./Sessions.ts";
 import * as SteamOpenId from "./SteamOpenId.ts";
-import { fakeSteam } from "./testing/steam.ts";
+import { InMemoryAccounts } from "./testing/accounts.ts";
+import { fakeSteam, steamAnswer } from "./testing/steam.ts";
 
 const player = Ids.ProfileId.make("76561190000000001");
 const stranger = Ids.ProfileId.make("76561190000000002");
 const secret = "secret:exdash";
 const origin = "https://guide.test";
 
-const Tokens = SessionTokens.layerSecret(
-  Redacted.make("a secret only for these tests")
-);
+const Accounts = Sessions.layer({
+  origin,
+  secret: Redacted.make("a secret only for these tests"),
+}).pipe(Layer.provideMerge(InMemoryAccounts));
 
 const Achievements = Layer.succeed(AchievementSource, {
   read: () => Effect.succeed({ achieved: ["GARLIC"], tracked: ["GARLIC"] }),
@@ -50,7 +54,7 @@ const servedWith = (isValid: boolean) => {
     Layer.provideMerge(
       GuideLive.pipe(
         Layer.provide([Achievements, Domain.InMemory]),
-        Layer.provideMerge(Tokens)
+        Layer.provideMerge(Accounts)
       )
     )
   );
@@ -66,7 +70,7 @@ const servedWith = (isValid: boolean) => {
 const Served = servedWith(true);
 
 /** As the browser does: live reads over a WebSocket, the rest over HTTP. */
-const connect = Effect.fn("App.test.connect")(function* (token: string) {
+const connect = Effect.fn("App.test.connect")(function* (cookie: string) {
   const server = yield* HttpServer.HttpServer;
   const Protocol = Domain.protocolWebSocket(
     `${HttpServer.formatAddress(server.address)}/api/rpc`
@@ -78,24 +82,35 @@ const connect = Effect.fn("App.test.connect")(function* (token: string) {
         // Stands in for the cookie a browser sends by itself.
         (url) =>
           new NodeWS.WebSocket(url, {
-            headers: { authorization: `Bearer ${token}` },
+            headers: { cookie },
           })
       ),
     ])
   );
 
   return yield* GuideApi.client.pipe(
-    Effect.provide([Protocol, sessionClient(token)])
+    Effect.provide([Protocol, sessionClient(cookie)])
   );
 });
 
-const clientOf = (profileId: Ids.ProfileId) =>
-  Effect.gen(function* () {
-    const tokens = yield* SessionTokens.SessionTokens;
-    const token = yield* tokens.sign(profileId);
+const cookiesOf = (cookies: Cookies.Cookies) => Cookies.toCookieHeader(cookies);
 
-    return yield* connect(token);
+/** Another device of that player, with a session of its own. */
+const cookieOf = (profileId: Ids.ProfileId, userAgent = "") =>
+  Effect.gen(function* () {
+    const random = yield* SecureRandom.SecureRandom;
+    const sessions = yield* Sessions.Sessions;
+    const answerId = yield* random.uuidV4();
+    const cookies = yield* sessions.open({
+      answer: { answerId, profileId },
+      headers: Headers.fromInput({ "user-agent": userAgent }),
+    });
+
+    return cookiesOf(cookies);
   });
+
+const clientOf = (profileId: Ids.ProfileId) =>
+  Effect.flatMap(cookieOf(profileId), connect);
 
 const markSecret = {
   marks: [{ entryId: secret, status: "confirmed" }],
@@ -192,57 +207,78 @@ describe("progress over HTTP", () => {
   );
 });
 
-const cookiesOf = (cookies: Cookies.Cookies) => Cookies.toCookieHeader(cookies);
-
-const claimedId = `https://steamcommunity.com/openid/id/${player}`;
-
-const answerFor = (state: string, changes: Record<string, string> = {}) =>
-  new URLSearchParams({
-    "openid.assoc_handle": "1234567890",
-    "openid.claimed_id": claimedId,
-    "openid.identity": claimedId,
-    "openid.mode": "id_res",
-    "openid.ns": "http://specs.openid.net/auth/2.0",
-    "openid.op_endpoint": "https://steamcommunity.com/openid/login",
-    "openid.response_nonce": "2026-01-01T00:00:00Zabc",
-    "openid.return_to": `${origin}/api/auth/steam/callback?state=${state}`,
-    "openid.sig": "c2lnbmF0dXJl",
-    "openid.signed":
-      "signed,op_endpoint,claimed_id,identity,return_to,response_nonce,assoc_handle",
-    state,
-    ...changes,
-  }).toString();
-
 /** The tests look at each redirect instead of following it. */
 const staying = Effect.provideService(FetchHttpClient.RequestInit, {
   redirect: "manual",
 });
 
-/** Signs in as a browser would, up to the answer Steam sends back. */
-const signInWith = (changes: Record<string, string> = {}) =>
-  Effect.gen(function* () {
-    const client = yield* HttpClient.HttpClient;
-    const started = yield* client.get("/api/auth/steam");
-    const cookie = cookiesOf(started.cookies);
-    const state = Cookies.parseHeader(cookie).steam_state ?? "";
+const get = Effect.fn("App.test.get")(function* (
+  address: string,
+  cookie: string
+) {
+  const client = yield* HttpClient.HttpClient;
 
-    return yield* client.execute(
-      HttpClientRequest.get(
-        `/api/auth/steam/callback?${answerFor(state, changes)}`
-      ).pipe(HttpClientRequest.setHeader("cookie", cookie))
-    );
-  }).pipe(staying);
+  return yield* client.execute(
+    HttpClientRequest.get(address).pipe(
+      HttpClientRequest.setHeader("cookie", cookie)
+    )
+  );
+}, staying);
+
+const remove = Effect.fn("App.test.remove")(function* (
+  address: string,
+  cookie: string
+) {
+  const client = yield* HttpClient.HttpClient;
+
+  return yield* client.execute(
+    HttpClientRequest.delete(address).pipe(
+      HttpClientRequest.setHeader("cookie", cookie)
+    )
+  );
+});
+
+const openSessions = Effect.fn("App.test.openSessions")(function* (
+  cookie: string
+) {
+  const response = yield* get("/api/sessions", cookie);
+
+  return yield* HttpClientResponse.schemaBodyJson(
+    Schema.Array(Account.OpenSession)
+  )(response);
+});
+
+/** What a browser holds when Steam sends it back: its cookie and the address. */
+const returnFromSteam = (
+  changes: Readonly<Record<string, string>> = {},
+  nonce = "abc"
+) =>
+  Effect.gen(function* () {
+    const started = yield* get("/api/auth/steam", "");
+    const question = new URL(started.headers.location ?? "");
+    const answer = yield* steamAnswer({
+      changes,
+      nonce,
+      profileId: player,
+      returnTo: question.searchParams.get("openid.return_to") ?? "",
+    });
+
+    return {
+      address: `/api/auth/steam/callback?${answer.toString()}`,
+      cookie: cookiesOf(started.cookies),
+    };
+  });
+
+const signInWith = (changes: Readonly<Record<string, string>> = {}) =>
+  Effect.flatMap(returnFromSteam(changes), ({ address, cookie }) =>
+    get(address, cookie)
+  );
 
 describe("signing in with Steam", () => {
   it.live("opens a session for the account Steam confirms", () =>
     Effect.gen(function* () {
-      const client = yield* HttpClient.HttpClient;
       const finished = yield* signInWith();
-      const session = yield* client.execute(
-        HttpClientRequest.get("/api/session").pipe(
-          HttpClientRequest.setHeader("cookie", cookiesOf(finished.cookies))
-        )
-      );
+      const session = yield* get("/api/session", cookiesOf(finished.cookies));
       const body = yield* session.json;
 
       assert.strictEqual(finished.headers.location, "/");
@@ -261,6 +297,8 @@ describe("signing in with Steam", () => {
           { "openid.claimed_id": `https://elsewhere.test/id/${player}` },
           { "openid.signed": "signed,op_endpoint" },
           { "openid.mode": "cancel" },
+          { "openid.response_nonce": "2026-01-01T00:00:00Zold" },
+          { "openid.response_nonce": "whenever" },
         ],
         (changes) => signInWith(changes)
       );
@@ -288,6 +326,132 @@ describe("signing in with Steam", () => {
       assert.strictEqual(session.status, 401);
       assert.strictEqual(signedOut.status, 204);
       assert.include(signedOut.headers["set-cookie"] ?? "", "Max-Age=0");
+    }).pipe(Effect.scoped, Effect.provide(Served))
+  );
+
+  it.live("accepts each answer once, even when its copy comes along", () =>
+    Effect.gen(function* () {
+      const { address, cookie } = yield* returnFromSteam();
+      const answers = yield* Effect.all(
+        [get(address, cookie), get(address, cookie), get(address, cookie)],
+        { concurrency: "unbounded" }
+      );
+      const later = yield* get(address, cookie);
+      const places = Array.map(answers, ({ headers }) => headers.location);
+
+      assert.sameMembers(places, [
+        "/",
+        "/?signIn=Rejected",
+        "/?signIn=Rejected",
+      ]);
+      assert.strictEqual(later.headers.location, "/?signIn=Rejected");
+    }).pipe(Effect.scoped, Effect.provide(Served))
+  );
+
+  it.live("two first sign-ins at once share one account", () =>
+    Effect.gen(function* () {
+      const returned = yield* Effect.all([
+        returnFromSteam({}, "one"),
+        returnFromSteam({}, "two"),
+      ]);
+      const finished = yield* Effect.forEach(
+        returned,
+        ({ address, cookie }) => get(address, cookie),
+        { concurrency: "unbounded" }
+      );
+      const [first] = finished;
+      const sessions = yield* openSessions(cookiesOf(first.cookies));
+
+      assert.deepStrictEqual(
+        Array.map(finished, ({ headers }) => headers.location),
+        ["/", "/"]
+      );
+      assert.lengthOf(sessions, 2);
+    }).pipe(Effect.scoped, Effect.provide(Served))
+  );
+});
+
+const chromeOnWindows =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
+
+describe("open sessions", () => {
+  it.live("lists the devices of the player and nobody else's", () =>
+    Effect.gen(function* () {
+      const computer = yield* cookieOf(player, chromeOnWindows);
+      yield* cookieOf(player);
+      yield* cookieOf(stranger);
+      const sessions = yield* openSessions(computer);
+      const response = yield* get("/api/sessions", computer);
+      const text = yield* response.text;
+      const token = decodeURIComponent(computer.split("=")[1] ?? "");
+
+      assert.sameDeepMembers(
+        Array.map(sessions, ({ device, isCurrent }) => ({ device, isCurrent })),
+        [
+          { device: "Chrome on Windows", isCurrent: true },
+          { device: "Unknown device", isCurrent: false },
+        ]
+      );
+      assert.notInclude(text, token.split(".")[0] ?? token);
+    }).pipe(Effect.scoped, Effect.provide(Served))
+  );
+
+  it.live("closing another device stops its next request", () =>
+    Effect.gen(function* () {
+      const computer = yield* cookieOf(player);
+      const phone = yield* cookieOf(player);
+      const phoneClient = yield* connect(phone);
+      yield* phoneClient.Progress.get(player);
+      const sessions = yield* openSessions(phone);
+      const { id } = yield* Effect.fromOption(
+        Array.findFirst(sessions, ({ isCurrent }) => isCurrent)
+      );
+      const closed = yield* remove(`/api/sessions?id=${id}`, computer);
+      const session = yield* get("/api/session", phone);
+      const list = yield* get("/api/sessions", phone);
+      const failures = yield* Effect.all([
+        Effect.flip(phoneClient.Progress.get(player)),
+        Effect.flip(phoneClient.MarkEntries(markSecret)),
+      ]);
+      const own = yield* get("/api/session", computer);
+
+      assert.strictEqual(closed.status, 204);
+      assert.strictEqual(session.status, 401);
+      assert.strictEqual(list.status, 401);
+      assert.deepStrictEqual(
+        Array.map(failures, ({ _tag }) => _tag),
+        ["Unauthorized", "Unauthorized"]
+      );
+      assert.strictEqual(own.status, 200);
+    }).pipe(Effect.scoped, Effect.provide(Served))
+  );
+
+  it.live("nobody closes the session of another player", () =>
+    Effect.gen(function* () {
+      const owner = yield* cookieOf(player);
+      const other = yield* cookieOf(stranger);
+      const [session] = yield* openSessions(owner);
+      const address = `/api/sessions?id=${session?.id}`;
+      const refused = yield* remove(address, other);
+      const anonymous = yield* remove(address, "");
+      const still = yield* get("/api/session", owner);
+
+      assert.strictEqual(refused.status, 404);
+      assert.strictEqual(anonymous.status, 401);
+      assert.strictEqual(still.status, 200);
+    }).pipe(Effect.scoped, Effect.provide(Served))
+  );
+
+  it.live("a copied cookie is worth nothing once its owner signs out", () =>
+    Effect.gen(function* () {
+      const cookie = yield* cookieOf(player);
+      const copied = yield* get("/api/session", cookie);
+      const signedOut = yield* remove("/api/session", cookie);
+      const after = yield* get("/api/session", cookie);
+
+      assert.strictEqual(copied.status, 200);
+      assert.strictEqual(signedOut.status, 204);
+      assert.strictEqual(after.status, 401);
     }).pipe(Effect.scoped, Effect.provide(Served))
   );
 });

@@ -5,7 +5,7 @@ import type { Ids } from "#contracts";
 
 import { makePlace, removePlace, startServer, statusOf } from "./server.ts";
 import type { Place, Server } from "./server.ts";
-import { clientOf, newPlayer } from "./session.ts";
+import { clientOf, cookieOf, newPlayer } from "./session.ts";
 
 const garlic = "weapon:garlic";
 const whip = "weapon:whip";
@@ -36,6 +36,19 @@ test.afterEach(async () => {
   await removePlace(place);
 });
 
+const sessionStatus = async (
+  cookie: string,
+  { origin }: Server,
+  method = "GET"
+) => {
+  const response = await fetch(`${origin}/api/session`, {
+    headers: { cookie },
+    method,
+  });
+
+  return response.status;
+};
+
 const restart = async (running: Server, signal: "SIGINT" | "SIGKILL") => {
   await running.stop(signal);
 
@@ -46,7 +59,7 @@ const restart = async (running: Server, signal: "SIGINT" | "SIGKILL") => {
   return server;
 };
 
-test("el progreso y deshacer sobreviven a reiniciar el servidor", async () => {
+test("el progreso, deshacer y las sesiones sobreviven a reiniciar el servidor", async () => {
   const player = newPlayer();
   const first = await startServer(place);
   server = first;
@@ -64,6 +77,10 @@ test("el progreso y deshacer sobreviven a reiniciar el servidor", async () => {
     );
   }).pipe(Effect.scoped, Effect.runPromise);
   const before = await progressOf(player, first);
+  const open = await cookieOf(player, first.origin);
+  const closed = await cookieOf(player, first.origin);
+
+  expect(await sessionStatus(closed, first, "DELETE")).toBe(204);
 
   expect(Object.keys(before?.marks ?? {})).toStrictEqual([garlic]);
   expect(before?.operations).toHaveLength(2);
@@ -71,6 +88,8 @@ test("el progreso y deshacer sobreviven a reiniciar el servidor", async () => {
   const second = await restart(first, "SIGINT");
 
   expect(await progressOf(player, second)).toStrictEqual(before);
+  expect(await sessionStatus(open, second)).toBe(200);
+  expect(await sessionStatus(closed, second)).toBe(401);
 
   await Effect.gen(function* () {
     const client = yield* clientOf(player, second.origin);
@@ -95,4 +114,5 @@ test("el progreso y deshacer sobreviven a reiniciar el servidor", async () => {
   const third = await restart(second, "SIGKILL");
 
   expect(await progressOf(player, third)).toStrictEqual(undone);
+  expect(await sessionStatus(open, third)).toBe(200);
 });

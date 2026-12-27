@@ -1,8 +1,11 @@
 import {
   Array,
+  Clock,
   Config,
   Context,
   Data,
+  DateTime,
+  Duration,
   Effect,
   Layer,
   Option,
@@ -28,12 +31,27 @@ const MUST_BE_SIGNED = [
   "assoc_handle",
 ];
 
+/** How far from now an answer may be dated, for clocks that disagree. */
+const FRESHNESS = Duration.minutes(5);
+
+/** After this long an answer is refused for its date: no need to remember it. */
+export const ANSWER_LIFETIME = Duration.times(FRESHNESS, 2);
+
+/** When Steam gave it, and something that makes it unique. */
+const NONCE = /^(?<at>\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ)[!-~]{1,235}$/u;
+
 /** The answer is not one Steam gave for this sign-in. */
 export class SignInRejected extends Data.TaggedError("SignInRejected") {}
 
 export class SignInUnavailable extends Data.TaggedError("SignInUnavailable")<{
   readonly cause: unknown;
 }> {}
+
+export interface SteamAnswer {
+  /** Never the same twice, so whoever keeps it can refuse a copy. */
+  readonly answerId: string;
+  readonly profileId: Ids.ProfileId;
+}
 
 /** Signs players in with Steam, which speaks OpenID 2.0. */
 export class SteamOpenId extends Context.Service<
@@ -43,7 +61,7 @@ export class SteamOpenId extends Context.Service<
     readonly verify: (options: {
       readonly answer: URLSearchParams;
       readonly state: string;
-    }) => Effect.Effect<Ids.ProfileId, SignInRejected | SignInUnavailable>;
+    }) => Effect.Effect<SteamAnswer, SignInRejected | SignInUnavailable>;
   }
 >()("VampireSurvivorsGuide/SteamOpenId") {}
 
@@ -66,6 +84,16 @@ const claimedProfile = (answer: URLSearchParams, returnTo: string) => {
     : Option.none();
 };
 
+const isFresh = (nonce: string, now: number) =>
+  Option.fromNullishOr(NONCE.exec(nonce)?.groups?.at).pipe(
+    Option.flatMap(DateTime.make),
+    Option.exists(
+      (at) =>
+        Math.abs(now - DateTime.toEpochMillis(at)) <=
+        Duration.toMillis(FRESHNESS)
+    )
+  );
+
 const make = Effect.fn("SteamOpenId.make")(function* (origin: string) {
   const client = yield* HttpClient.HttpClient;
   const returnToOf = (state: string) =>
@@ -84,7 +112,7 @@ const make = Effect.fn("SteamOpenId.make")(function* (origin: string) {
     return `${STEAM_LOGIN}?${query.toString()}`;
   };
 
-  /** Steam accepts each answer once, so a copied one is refused here. */
+  /** Steam should accept each answer once. Whoever opens the session makes sure. */
   const isGenuine = Effect.fn("SteamOpenId.isGenuine")(
     function* (answer: URLSearchParams) {
       const question = new URLSearchParams(answer);
@@ -114,12 +142,18 @@ const make = Effect.fn("SteamOpenId.make")(function* (origin: string) {
     readonly state: string;
   }) {
     const maybeProfileId = claimedProfile(answer, returnToOf(state));
+    const answerId = answer.get("openid.response_nonce") ?? "";
+    const now = yield* Clock.currentTimeMillis;
 
-    if (Option.isNone(maybeProfileId) || !(yield* isGenuine(answer))) {
+    if (
+      Option.isNone(maybeProfileId) ||
+      !isFresh(answerId, now) ||
+      !(yield* isGenuine(answer))
+    ) {
       return yield* new SignInRejected();
     }
 
-    return maybeProfileId.value;
+    return { answerId, profileId: maybeProfileId.value };
   });
 
   return SteamOpenId.of({ loginUrl, verify });

@@ -12,11 +12,11 @@ export class Session extends RpcMiddleware.Service<
   { provides: CurrentActor }
 >()("VampireSurvivorsGuide/Session", { error: Unauthorized }) {}
 
-/** For clients that are not browsers, which have no session cookie. */
-export const sessionClient = (token: string) =>
+/** For clients that are not browsers, which do not send the cookie by themselves. */
+export const sessionClient = (cookie: string) =>
   RpcMiddleware.layerClient(Session, ({ request, next }) =>
     next({
       ...request,
-      headers: Headers.set(request.headers, "authorization", `Bearer ${token}`),
+      headers: Headers.set(request.headers, "cookie", cookie),
     })
   );

@@ -107,7 +107,15 @@ export const startServer = async ({
   } = process.env;
   const child = spawn(
     path.resolve("node_modules/.bin/alchemy"),
-    ["dev", "--no-input", "--env-file", "/dev/null", "--stage", "restart"],
+    [
+      "dev",
+      "e2e/cloudflare/alchemy.run.ts",
+      "--no-input",
+      "--env-file",
+      "/dev/null",
+      "--stage",
+      "restart",
+    ],
     {
       env: {
         ...inherited,

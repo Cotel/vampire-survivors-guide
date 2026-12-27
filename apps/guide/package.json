@@ -33,6 +33,7 @@
     "@effect/platform-browser": "4.2.2",
     "@guide/contracts": "workspace:*",
     "@guide/planner": "workspace:*",
+    "better-auth": "1.7.32",
     "effect": "4.2.2",
     "react": "19.3.1",
     "react-dom": "19.3.1"

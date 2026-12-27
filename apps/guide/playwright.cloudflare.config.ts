@@ -23,7 +23,7 @@ export default defineConfig({
   use: { baseURL: origin, trace: "retain-on-failure" },
   webServer: {
     command:
-      "env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID alchemy dev --no-input --env-file /dev/null --stage e2e",
+      "env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID alchemy dev e2e/cloudflare/alchemy.run.ts --no-input --env-file /dev/null --stage e2e",
     env: {
       APP_ORIGIN: origin,
       HOME: home,
