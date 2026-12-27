@@ -2,8 +2,7 @@ import { Array, Effect, Option, Schedule, Semaphore, Stream } from "effect";
 import { Atom } from "effect/reactivity";
 
 import { GuideApi, observe, remainingOf } from "#api";
-import { Ids } from "#contracts";
-import type { Planner, Progress } from "#contracts";
+import type { Ids, Planner, Progress } from "#contracts";
 import { makePlannerClient } from "#planner";
 import { Guide, Session } from "#state";
 
@@ -257,11 +256,3 @@ const sessionCommandAtom: Atom.Writable<unknown, Session.Command> =
       { concurrent: true }
     )
   );
-
-export const startRunAtom = runtime.fn<Planner.Run>()(
-  Effect.fnUntraced(function* (run, get) {
-    const id = yield* freshId;
-    const runId = Ids.RunId.make(id);
-    get.set(sessionAtom, Session.Message.StartedRun({ run, runId }));
-  })
-);

@@ -9,6 +9,7 @@ import { Import, importAtom } from "#import";
 import { View } from "#navigation";
 
 import { configureProfileAtom, sentSetupAtom } from "./configure.ts";
+import * as Selection from "./Selection.ts";
 
 const SETUP_FAILED =
   "We couldn't save your DLCs. Your choice is still here: try again.";
@@ -17,15 +18,6 @@ interface ProfileProps {
   readonly catalog: Catalog.Catalog;
   readonly setup: Progress.Setup | null;
 }
-
-const sameIds = (one: readonly string[], other: readonly string[]): boolean =>
-  one.length === other.length && Array.every(one, (id) => other.includes(id));
-
-/** The live copy may show it even when the answer to the request was lost. */
-const isSavedAs = (
-  setup: Progress.Setup | null,
-  dlcs: readonly string[]
-): boolean => setup !== null && sameIds(setup.dlcs, dlcs);
 
 /** Which game the player has: it decides what 100% means for them. */
 const Setup = ({ catalog, setup }: ProfileProps) => {
@@ -37,12 +29,12 @@ const Setup = ({ catalog, setup }: ProfileProps) => {
     (sent ?? setup)?.dlcs ?? []
   );
   const [isSent, setIsSent] = useState(false);
-  const isSaved = isSavedAs(setup, dlcs);
+  const isSaved = Selection.isSavedAs(setup, dlcs);
   const hasFailed =
     AsyncResult.isFailure(configuring) &&
     !configuring.waiting &&
     sent !== null &&
-    sameIds(sent.dlcs, dlcs) &&
+    Selection.sameIds(sent.dlcs, dlcs) &&
     !isSaved;
   const isSaving = configuring.waiting || (isSent && !isSaved && !hasFailed);
   const saveText = Array.isReadonlyArrayEmpty(dlcs)
@@ -116,7 +108,7 @@ export const SetupFailure = ({ setup }: Pick<ProfileProps, "setup">) => {
   return (
     AsyncResult.isFailure(configuring) &&
     sent !== null &&
-    !isSavedAs(setup, sent.setup.dlcs) && (
+    !Selection.isSavedAs(setup, sent.setup.dlcs) && (
       <div className="panel red notice stuck" role="alert">
         <p>{SETUP_FAILED}</p>
         <button

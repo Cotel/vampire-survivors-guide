@@ -5,13 +5,14 @@ import type { ReactNode } from "react";
 
 import { CounterPanel, GoalList, Moments, RunSheet } from "#components";
 import type { PieceActionsProps } from "#components";
-import { sessionAtom, startRunAtom } from "#connection";
+import { sessionAtom } from "#connection";
 import type { Catalog, Planner } from "#contracts";
 import { GoalCard, Lookup, Reason, Session } from "#state";
 
 import { MenuActions } from "./MenuActions.tsx";
 import * as Question from "./Question.ts";
 import { QuestionCard } from "./QuestionCard.tsx";
+import { startRunAtom } from "./start.ts";
 
 const notices: Readonly<Record<Planner.Run["kind"], string | null>> = {
   complete: null,
