@@ -33,19 +33,18 @@ De la wiki solo se guardan datos, con la revisión de la que salen. Los pasos es
 
 Cada objetivo dice en `verification` si está completo o qué falta por saber. Lo que falta en conjunto está en `curated/gaps.ts` y sale en `gaps`. Las que llevan `blocksCertification` impiden asegurar un 100 % real; las demás son avisos.
 
-Los 13 objetivos parciales de hoy, y por qué lo son:
+Los 12 objetivos parciales de hoy, y por qué lo son:
 
 - Nueve recuentos de 5000 u 8000 derrotas en una partida (`Defeat5000Enemies` y ocho `TP_Weapon_GLYPH_*`): que quepan en 30 minutos es una deducción.
 - `EvolveAll`: ninguna fuente dice qué evoluciones son «normales».
 - `Dark_13Chula`: depende de un dado, sin combinación que asegure el +999 %.
-- `pickup-friendship-amulet`: solo sale en cooperativo.
 - `relic-biggus-discus-map`: falta el precio.
 
 Dos rutas piden de más por prudencia. Sypha pide el portón semental, porque la wiki sitúa a sus jefes junto al primer portal. Los cuatro logros del minuto 31 piden la Lanceta temporal y el Laurel, porque la Muerte mata de un golpe y la wiki solo documenta congelarla, resistirla con escudos o resucitar.
 
 ## De 1124 a 1097 objetivos
 
-La primera versión del catálogo (`1c35636`) tenía 1124 objetivos y la actual tiene 1097. No falta ninguno: 27 estaban contados dos veces.
+La primera versión del catálogo (`1c35636`) tenía 1124 objetivos y, tras quitar los repetidos, quedaron 1097. No falta ninguno: 27 estaban contados dos veces.
 
 | Identificador   | Antes    | Ahora    |
 | --------------- | -------- | -------- |
@@ -55,7 +54,7 @@ La primera versión del catálogo (`1c35636`) tenía 1124 objetivos y la actual 
 | `collection:`   | 313      | 286      |
 | **Total único** | **1124** | **1097** |
 
-Son logros que solo se consiguen obteniendo un objeto, como «encuentra un rosario». Ese objeto tenía además su propia entrada de Colección, así que la misma acción sumaba dos. Ahora el logro lleva también la faceta `collection` y la entrada suelta desaparece. El contador de Colección sigue en 529 y el de desbloqueos en 658.
+Son logros que solo se consiguen obteniendo un objeto, como «encuentra un rosario». Ese objeto tenía además su propia entrada de Colección, así que la misma acción sumaba dos. Ahora el logro lleva también la faceta `collection` y la entrada suelta desaparece. El contador de Colección siguió en 529 y el de desbloqueos en 658.
 
 Lo vigila la prueba «cuenta una vez cada entrada de la Colección».
 
@@ -88,6 +87,33 @@ Lo vigila la prueba «cuenta una vez cada entrada de la Colección».
 | Heart Refresh | `collection:pickup-heart-refresh` | `achievement:TP_Sonia_HeartRefresh` |
 | Karma Coin | `collection:pickup-karma-coin` | `achievement:TP_Hector_KarmaCoins` |
 | Mirror of Truth | `collection:pickup-mirror-of-truth` | `achievement:TP_Charlotte_Mirrors` |
+
+## De 1097 a 1094 objetivos
+
+La gema de experiencia, la moneda de oro y el amuleto de la amistad ya están en la Colección de un perfil nuevo. Lo dice la [wiki](https://vampire.survivors.wiki/w/Experience_Gem), y una partida real con más de un millón de gemas no las apunta como recogidas. No hay nada que hacer para conseguirlos, así que ya no son objetivos y el contador de Colección pasa de 529 a 526.
+
+## Cómo se reconoce una partida
+
+`scripts/lib/Bindings.ts` decide qué lista del guardado confirma cada entrada. Se contrastó con una partida real en diciembre de 2026:
+
+| Entrada | Lista del guardado |
+| --- | --- |
+| Logro | `Achievements`, con el mismo nombre que en Steam |
+| Personaje | `BoughtCharacters` u `OpenedCoffins`. Los de un ataúd se juegan sin comprarlos |
+| Arma u objeto pasivo | `CollectedWeapons` |
+| Reliquia u objeto del suelo | `CollectedItems` |
+| Arcana | `UnlockedArcanas`, que son números. El guardado no apunta cuáles se han usado |
+| Secreto | `Secrets` |
+
+`UnlockedCharacters` no sirve para saber qué personajes se pueden usar: incluye los que están a la venta. Los identificadores que la wiki no da, o da de otra forma, están en `curated/saveIds.ts`.
+
+Tener el objeto de un logro no lo da por hecho: el logro puede pedir más. Por eso el contador de Colección se queda corto en esos casos hasta que se consigue el logro.
+
+## Lo que ocupa hueco en una run
+
+La run de un objetivo nombra lo que hay que llevar, no lo que aparece. Las contrapartes de Gemini y los regalos del Amimic no gastan hueco: `holding` (`curated/items.ts`) dice qué objeto los trae y la run pide ese. Las formas de Penshin Fatcha comparten el suyo.
+
+Alucard Shield necesita seis armas evolucionadas y seis pasivos al máximo. La ruta nombra seis que encajan; valen otras.
 
 ## Contenidos que se necesitan a la vez
 

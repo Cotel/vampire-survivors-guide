@@ -91,7 +91,7 @@ test("lo que falta según el guardado llega al motor", async ({ page }, {
   await chooseBaseGame(page);
   await page.getByLabel("Save file").setInputFiles({
     buffer: Buffer.from(
-      JSON.stringify({ KillCount: { BAT1: 40_000 }, UnlockedWeapons: [] })
+      JSON.stringify({ Achievements: [], KillCount: { BAT1: 40_000 } })
     ),
     mimeType: "application/json",
     name: "SaveData",

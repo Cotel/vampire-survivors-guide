@@ -23,6 +23,18 @@ const castleDrop = (needs: readonly Catalog.Requirement[] = []): Draft =>
 
 const gunsDrop = light({ run: { stages: [GUNS] } });
 
+/** Penshin Fatcha turns into each form, so all of them share its slot. */
+const tuna = (name: string, evolutions: number): Draft =>
+  anywhere(
+    `Evolve Penshin Fatcha and always choose the new form: number ${evolutions + 1} is ${name}. Each form evolves at level 6, with no passive item. Unlocked forms carry over between runs.`,
+    {
+      run: {
+        items: [{ item: "weapon:penshin-fatcha", level: 1 }],
+        ...(evolutions > 0 && { minMinute: 10 }),
+      },
+    }
+  );
+
 /** Unions of weapons from two DLCs: without both there is no way to get them. */
 export const ALSO_PACKS: Readonly<
   Record<Catalog.EntityId, readonly [Catalog.PackId]>
@@ -30,24 +42,22 @@ export const ALSO_PACKS: Readonly<
   "weapon:road-to-heaven": ["moonspell"],
 };
 
+/**
+ * Already in the Collection of a new profile, so there is nothing to do. The
+ * wiki says so, and a real save with a million gems does not list them.
+ */
+export const STARTING_COLLECTION: ReadonlySet<Catalog.EntityId> = new Set([
+  "pickup:experience-gem",
+  "pickup:friendship-amulet",
+  "pickup:gold-coin",
+]);
+
 /** Entries that no achievement records and that are not equipment. */
 export const COLLECTION: Readonly<Record<Catalog.EntityId, Draft>> = {
   "pickup:barrier": gunsDrop,
   "pickup:coin-bag": light(),
-  "pickup:experience-gem": anywhere(
-    "Defeat an enemy and pick up the gem it drops."
-  ),
   "pickup:floor-chicken": light(),
-  "pickup:friendship-amulet": anywhere(
-    "Play in co-op with another person. From level 30 it can show up when you level up: choose it.",
-    {
-      gaps: ["The catalog does not model co-op mode, which is required."],
-      luck: "some",
-      run: { minLevel: 30 },
-    }
-  ),
   "pickup:gilded-clover": light({ run: { minLevel: 30 } }),
-  "pickup:gold-coin": light(),
   "pickup:gold-finger": inStage("stage:astral-stair", [
     "Pick up any of the five Gold Fingers on the map.",
   ]),
@@ -96,4 +106,27 @@ export const COLLECTION: Readonly<Record<Catalog.EntityId, Draft>> = {
     {},
     { needs: [done("secret:IAmBlocked")] }
   ),
+  /**
+   * It needs six evolved weapons and six maxed passives in one run. Any six
+   * would do: these start unlocked and share no passive.
+   */
+  "weapon:alucard-shield": {
+    run: {
+      evolve: [
+        "weapon:alucard-shield",
+        "weapon:bloody-tear",
+        "weapon:holy-wand",
+        "weapon:thousand-edge",
+        "weapon:death-spiral",
+        "weapon:unholy-vespers",
+      ],
+      items: [{ item: "passive:spinach", level: 5 }],
+    },
+  },
+  "weapon:tonnado": tuna("Tonnado", 1),
+  "weapon:tonne": tuna("Tonne", 4),
+  "weapon:tonno-subito": tuna("Tonno Subito", 0),
+  "weapon:tonnoddeeo": tuna("Tonn'oddeeo", 3),
+  "weapon:tonnomoto": tuna("Tonn'omoto", 2),
+  "weapon:unsurpassed": tuna("Unsurpassed", 5),
 };

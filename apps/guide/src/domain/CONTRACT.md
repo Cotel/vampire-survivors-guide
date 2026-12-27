@@ -50,7 +50,7 @@ Maria se desbloquea al completar una fase con Shanoa y otra con Juste Belmont. H
 
 `remainingOf(progress.counters, catalog)` da el `remaining` de `PlanRequest`. Solo incluye los objetivos cuyo contador se puede enlazar. `minMinute` no estorba. `stages` solo se acepta si el catálogo enlaza el objetivo con `Binding.counts`, que afirma que cuenta lo conseguido en cualquier sitio. Con cualquier otra condición, como un personaje, el objetivo se queda fuera. Las partidas jugadas después del guardado no cuentan, así que puede sobrar, nunca faltar.
 
-Las claves salen de la [página SaveData del wiki](https://vampire.survivors.wiki/w/SaveData) y de un [editor de guardados](https://github.com/benediktwerner/vampire-survivors-save-editor/blob/master/index.html). Falta probarlas con un guardado real.
+Las claves salen de la [página SaveData del wiki](https://vampire.survivors.wiki/w/SaveData) y de un [editor de guardados](https://github.com/benediktwerner/vampire-survivors-save-editor/blob/master/index.html). Se probaron con un guardado real de Steam en diciembre de 2026. Una entrada puede tener varios `Binding`: basta con que se cumpla uno.
 
 ## Errores que ve la interfaz
 

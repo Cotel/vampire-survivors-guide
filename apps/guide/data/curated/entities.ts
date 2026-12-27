@@ -2,6 +2,8 @@ import { Array, pipe } from "effect";
 
 import type { Catalog } from "#contracts";
 
+import { SAVED_COUNTERPARTS } from "./saveIds.ts";
+
 /** Facts about entities that the wiki only gives in prose. */
 
 /** Unused content and relics that only exist inside adventures. */
@@ -100,14 +102,19 @@ const counterpart = (
   id: string,
   name: string,
   pack: Catalog.PackId = "base"
-): Catalog.Entity => ({
-  id: `weapon:${id}`,
-  initial: false,
-  kind: "weapon",
-  name,
-  pack,
-  sources: ["wiki:Gemini (I)"],
-});
+): Catalog.Entity => {
+  const gameId = SAVED_COUNTERPARTS[`weapon:${id}`];
+
+  return {
+    ...(gameId !== undefined && { gameId }),
+    id: `weapon:${id}`,
+    initial: false,
+    kind: "weapon",
+    name,
+    pack,
+    sources: ["wiki:Gemini (I)"],
+  };
+};
 
 export const EXTRA_ENTITIES: readonly Catalog.Entity[] = [
   feature("hyper-mad-forest", "Hyper Mad Forest"),

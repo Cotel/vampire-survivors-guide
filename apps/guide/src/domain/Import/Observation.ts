@@ -36,7 +36,7 @@ const steamFacts = (achievements: Progress.SteamAchievementList): Facts => {
   };
 };
 
-const saveKey = (list: string, id: string) => `${list}:${id}`;
+const saveKey = (list: string, id: number | string) => `${list}:${id}`;
 
 const saveFacts = (lists: SaveLists): Facts => {
   const names = Array.flatMap(Object.entries(lists), ([list, ids]) =>

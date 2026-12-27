@@ -24,6 +24,12 @@ const skeletonCounts: Catalog.Binding = {
   entryId: "skeletons",
 };
 
+/** Bought, or found in a coffin. */
+const either = (entryId: string, id: string): Catalog.Binding[] => [
+  { entryId, save: { id, list: "BoughtCharacters" } },
+  { entryId, save: { id, list: "OpenedCoffins" } },
+];
+
 describe(parseSave, () => {
   it.effect("keeps the lists it knows and ignores the rest", () =>
     Effect.gen(function* () {
@@ -112,6 +118,48 @@ describe(observe, () => {
       unmapped: ["Secrets:UNHEARD_OF"],
     });
   });
+
+  it.effect("reads arcanas, which the game saves as numbers", () =>
+    Effect.gen(function* () {
+      const save = yield* parseSave('{"UnlockedArcanas":[6,28,99]}');
+      const observation = observe(save, [
+        {
+          entryId: "collection:arcana-sarabande",
+          save: { id: "6", list: "UnlockedArcanas" },
+        },
+        {
+          entryId: "collection:darkana-bolero",
+          save: { id: "28", list: "UnlockedArcanas" },
+        },
+      ]);
+
+      assert.deepStrictEqual(observation.present, [
+        "collection:arcana-sarabande",
+        "collection:darkana-bolero",
+      ]);
+      assert.deepStrictEqual(observation.unmapped, ["UnlockedArcanas:99"]);
+    })
+  );
+
+  it.effect("has a character bought or found in a coffin", () =>
+    Effect.gen(function* () {
+      const save = yield* parseSave(
+        '{"BoughtCharacters":["ARCA"],"OpenedCoffins":["PUGNALA"]}'
+      );
+      const observation = observe(save, [
+        ...either(arca, "ARCA"),
+        ...either("purchase:pugnala", "PUGNALA"),
+        ...either("purchase:porta", "PORTA"),
+      ]);
+
+      assert.deepStrictEqual(observation, {
+        covered: [arca, "purchase:pugnala", "purchase:porta"],
+        present: [arca, "purchase:pugnala"],
+        source: "save",
+        unmapped: [],
+      });
+    })
+  );
 
   it("covers every achievement Steam tracks", () => {
     const observation = observe(

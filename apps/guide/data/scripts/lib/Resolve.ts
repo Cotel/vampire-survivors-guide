@@ -204,6 +204,33 @@ const withoutRun = (
   steps,
 });
 
+type ItemAtLevel = NonNullable<Catalog.RunSpec["items"]>[number];
+
+const isSameItem = (one: ItemAtLevel, other: ItemAtLevel) =>
+  one.item === other.item && one.level === other.level;
+
+/** What the build has to carry to end up with an item. */
+const carrying = (wanted: ItemAtLevel): ItemAtLevel => {
+  const { holding, holdingLevel = 1 } = ITEM_ROUTES[wanted.item] ?? {};
+
+  return holding === undefined
+    ? wanted
+    : { item: holding, level: holdingLevel };
+};
+
+/** What to carry for the items of a run, and what of it they do not name. */
+const carried = ({ items }: Catalog.RunSpec) => {
+  if (items === undefined) {
+    return { brought: [], held: {} };
+  }
+  const needed = Array.dedupeWith(Array.map(items, carrying), isSameItem);
+
+  return {
+    brought: Array.differenceWith(isSameItem)(needed, items),
+    held: { items: needed },
+  };
+};
+
 export const resolver = ({
   collectors,
   entities,
@@ -473,8 +500,10 @@ export const resolver = ({
     const characters = common(wanted);
     const stages = common(places);
     const arcanas = Array.dedupe([...(run.arcanas ?? []), ...need.arcanas]);
+    const { brought, held } = carried(run);
     const spec: Catalog.RunSpec = {
       ...run,
+      ...held,
       ...(characters !== undefined && { characters }),
       ...(stages !== undefined && { stages }),
       ...cards(run.modes ?? [], arcanas),
@@ -518,6 +547,7 @@ export const resolver = ({
       steps: [
         ...setup(spec),
         ...need.steps,
+        ...goals({ items: brought }),
         ...goals(run),
         ...(draft.steps ?? []),
       ],

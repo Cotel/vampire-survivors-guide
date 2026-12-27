@@ -91,7 +91,7 @@ export const RECIPES: readonly Catalog.Recipe[] = [
     "weapon:miracle-of-multiplication",
     "weapon:penshin-fatcha",
     [],
-    "Evolve Penshin Fatcha six or more times in a single run and choose it in the next one."
+    "Evolve Penshin Fatcha at least six times in the same run: from then on you can choose it."
   ),
   recipe(
     "gift",

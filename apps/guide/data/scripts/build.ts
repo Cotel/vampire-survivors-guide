@@ -1,12 +1,12 @@
 import { readFile, writeFile } from "node:fs/promises";
 
-import { Array, Option, pipe, Schema } from "effect";
+import { Array, pipe, Schema } from "effect";
 
 import { Catalog } from "#contracts";
 
-import { COUNTS } from "../curated/counts.ts";
 import { ALIASES } from "../curated/entities.ts";
 import { GAPS } from "../curated/gaps.ts";
+import { bindingsOf } from "./lib/Bindings.ts";
 import { BIONESS_SOURCE, buildsOf, ratingsOf } from "./lib/Bioness.ts";
 import {
   BionessFile,
@@ -116,43 +116,8 @@ const sources: readonly Catalog.Source[] = [
   ),
 ];
 
-const recognised: readonly Catalog.Binding[] = pipe(
-  objectives,
-  Array.flatMap(
-    ({ facets, id, menu, steamApiName }): readonly Catalog.Binding[] => {
-      if (steamApiName !== undefined) {
-        return [{ entryId: id, steam: steamApiName }];
-      }
-      if (facets.includes("secret")) {
-        return [
-          {
-            entryId: id,
-            save: { id: id.slice("secret:".length), list: "Secrets" },
-          },
-        ];
-      }
-      const gameId = pipe(
-        entities,
-        Array.findFirst((entity) => entity.id === menu?.target),
-        Option.getOrUndefined
-      )?.gameId;
-      return gameId === undefined
-        ? []
-        : [{ entryId: id, save: { id: gameId, list: "BoughtCharacters" } }];
-    }
-  )
-);
-
-const bindings = pipe(
-  recognised,
-  Array.map((binding): Catalog.Binding => {
-    const counts = COUNTS[binding.entryId];
-    return counts === undefined ? binding : { ...binding, counts };
-  })
-);
-
 const catalog = Schema.decodeSync(Catalog.Catalog)({
-  bindings,
+  bindings: bindingsOf(entities, objectives),
   builds,
   catalogVersion: `${GAME_VERSION}+${retrievedAt}`,
   entities,

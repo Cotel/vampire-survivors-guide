@@ -365,7 +365,8 @@ export type Rating = typeof Rating.Type;
 
 /**
  * How an import recognises an entry. `save.list` is a top-level key of the
- * SaveData JSON; the entry is met when that array contains `save.id`.
+ * SaveData JSON; the entry is met when that array contains `save.id`, numbers
+ * included. An entry with several bindings is met by any of them.
  */
 export const Binding = Schema.Struct({
   entryId: EntryId,
@@ -373,13 +374,12 @@ export const Binding = Schema.Struct({
   save: Schema.optionalKey(
     Schema.Struct({
       list: Schema.Literals([
+        "Achievements",
         "BoughtCharacters",
-        "UnlockedCharacters",
-        "UnlockedWeapons",
-        "UnlockedStages",
-        "UnlockedHypers",
+        "OpenedCoffins",
         "CollectedWeapons",
         "CollectedItems",
+        "UnlockedArcanas",
         "Secrets",
       ]),
       id: Schema.String,

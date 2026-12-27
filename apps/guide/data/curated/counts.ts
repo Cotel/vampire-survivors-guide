@@ -4,7 +4,8 @@ import type { Catalog } from "#contracts";
  * Totals in the save that add up to an objective, wherever they were earned.
  * The ids come from the enemy and pickup pages of the wiki. Variants that no
  * page says to count are left out: missing one only makes the app believe that
- * more is left. Not checked against a real save.
+ * more is left. So is `secret:skelenun`: a real save has seven times its
+ * target in Scarleton and Skulorosso, and the secret is still pending.
  */
 export const COUNTS: Readonly<
   Record<Catalog.ObjectiveId, NonNullable<Catalog.Binding["counts"]>>
@@ -59,5 +60,4 @@ export const COUNTS: Readonly<
     ids: ["TP_FLEAMAN", "TP_FLEAARMOR", "TP_FLEARIDER"],
     list: "KillCount",
   },
-  "secret:skelenun": { ids: ["SKELANGUE", "SKULOROSSO"], list: "KillCount" },
 };

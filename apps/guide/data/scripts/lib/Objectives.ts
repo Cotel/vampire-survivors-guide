@@ -7,7 +7,11 @@ import {
   EXTRA_NEEDS,
   WHOLE_DESCRIPTIONS,
 } from "../../curated/achievements.ts";
-import { ALSO_PACKS, COLLECTION } from "../../curated/collection.ts";
+import {
+  ALSO_PACKS,
+  COLLECTION,
+  STARTING_COLLECTION,
+} from "../../curated/collection.ts";
 import { SECRET_UNLOCKS, SECRETS } from "../../curated/secrets.ts";
 import type { SteamAchievement, SteamFile, WikiFile } from "./Cache.ts";
 import { readCondition } from "./Conditions.ts";
@@ -65,7 +69,7 @@ export const listAchievements = (
     Array.map((achievement, order) => ({ ...achievement, order }))
   );
 
-/** Entries of the Collection, in the order of the game. */
+/** Entries of the Collection to get, in the order of the game. */
 export const collectionOf = (
   wiki: WikiFile,
   { lookup }: Vocabulary
@@ -104,7 +108,8 @@ export const collectionOf = (
         );
       }
       return id;
-    })
+    }),
+    Array.filter((id) => !STARTING_COLLECTION.has(id))
   );
 
 const NOT_IN_FIRST_SET: ReadonlySet<Catalog.EntityId> = new Set([

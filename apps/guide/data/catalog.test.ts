@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 
 import { assert, describe, it } from "@effect/vitest";
-import { Array, Match, pipe, Schema } from "effect";
+import { Array, Match, pipe, Record, Schema } from "effect";
 
 import { Catalog } from "#contracts";
 
@@ -28,6 +28,17 @@ const duplicates = (ids: readonly string[]): readonly string[] =>
     ids,
     Array.filter((id, index) => ids.indexOf(id) !== index)
   );
+
+/** Where a save says that the player has the entry. */
+const placesOf = (entryId: string) =>
+  pipe(
+    bindings,
+    Array.filter((binding) => binding.entryId === entryId),
+    Array.flatMap(({ save }) => (save ? [`${save.list}:${save.id}`] : []))
+  );
+
+/** What the run of an objective makes the player carry. */
+const heldFor = (id: string) => objectiveById.get(id)?.run?.items;
 
 const leaves = (
   requirement: Catalog.Requirement
@@ -183,7 +194,7 @@ describe("cobertura", () => {
       objectives,
       Array.filter(({ facets }) => facets.includes("collection"))
     );
-    assert.strictEqual(entries.length, 529);
+    assert.strictEqual(entries.length, 526);
     assert.deepStrictEqual(
       duplicates(
         pipe(
@@ -360,7 +371,7 @@ describe("referencias", () => {
       bindings,
       Array.filter(({ counts }) => counts !== undefined)
     );
-    assert.strictEqual(linked.length, 17);
+    assert.strictEqual(linked.length, 16);
     assert.deepStrictEqual(
       pipe(
         linked,
@@ -371,6 +382,139 @@ describe("referencias", () => {
       ),
       []
     );
+  });
+
+  it("reconoce en el guardado los logros, la Colección y los personajes", () => {
+    assert.deepStrictEqual(
+      pipe(
+        objectives,
+        Array.filter(
+          ({ id, steamApiName }) =>
+            steamApiName !== undefined &&
+            !placesOf(id).includes(`Achievements:${steamApiName}`)
+        )
+      ),
+      []
+    );
+
+    const expected = {
+      "character:antonio-belpaese": [
+        "BoughtCharacters:ANTONIO",
+        "OpenedCoffins:ANTONIO",
+      ],
+      "collection:arcana-game-killer": ["UnlockedArcanas:0"],
+      "collection:darkana-hail-from-the-future": ["UnlockedArcanas:32"],
+      "collection:darkana-moonlight-bolero": ["UnlockedArcanas:28"],
+      "collection:weapon-levelineh": ["CollectedWeapons:SANTAJAVELINCOUNTER"],
+      "collection:weapon-red-muscle": ["CollectedWeapons:GUNS_COUNTER"],
+      "passive:karomas-mana": ["CollectedWeapons:DOMINION"],
+      "pickup:little-heart": ["CollectedItems:LITTLEHEART"],
+      "purchase:pugnala-provola": [
+        "BoughtCharacters:PUGNALA",
+        "OpenedCoffins:PUGNALA",
+      ],
+      "secret:PrincessShadow": ["Secrets:RescueFromTheShadows"],
+    };
+
+    assert.deepStrictEqual(
+      Record.map(expected, (_, entryId) => placesOf(entryId)),
+      expected
+    );
+  });
+
+  it("separa los códigos de lo que tiene varios en el juego", () => {
+    assert.deepStrictEqual(placesOf("collection:weapon-tonnado"), [
+      "CollectedWeapons:EX_PENSHIN_EVO2",
+      "CollectedWeapons:EX_PENSHIN_STATIC2",
+    ]);
+    assert.deepStrictEqual(
+      pipe(
+        bindings,
+        Array.filter(
+          ({ save }) => save !== undefined && !/^\w+$/u.test(save.id)
+        )
+      ),
+      []
+    );
+  });
+
+  it("un logro no se da por hecho por tener su objeto", () => {
+    const collected = pipe(
+      bindings,
+      Array.filter(({ save }) => save?.list.startsWith("Collected") === true),
+      Array.filter(({ entryId }) => entryId.startsWith("achievement:"))
+    );
+
+    assert.deepStrictEqual(collected, []);
+  });
+
+  it("no pide los objetos con los que empieza la Colección", () => {
+    const starting = new Set<Catalog.EntityId>([
+      "pickup:experience-gem",
+      "pickup:friendship-amulet",
+      "pickup:gold-coin",
+    ]);
+
+    assert.deepStrictEqual(
+      pipe(
+        objectives,
+        Array.filter(
+          ({ collects }) => collects !== undefined && starting.has(collects)
+        ),
+        Array.map(({ id }) => id)
+      ),
+      []
+    );
+  });
+
+  it("Alucard Shield trae sus seis evoluciones y seis pasivos en la misma run", () => {
+    const run = objectiveById.get("collection:weapon-alucard-shield")?.run;
+    const evolved = pipe(
+      recipes,
+      Array.filter(
+        ({ result, type }) =>
+          type === "evolution" && run?.evolve?.includes(result) === true
+      )
+    );
+    const passives = pipe(
+      evolved,
+      Array.flatMap(({ catalysts }) => catalysts),
+      Array.map(({ item }) => item),
+      Array.appendAll(
+        pipe(
+          run?.items ?? [],
+          Array.map(({ item }) => item)
+        )
+      ),
+      Array.filter((item) => item.startsWith("passive:")),
+      Array.dedupe
+    );
+    // Alucard Swords is the sixth: the route of the shield already takes it.
+    assert.strictEqual(evolved.length, 5);
+    assert.strictEqual(passives.length, 6);
+  });
+
+  it("las formas de Penshin Fatcha comparten un solo hueco", () => {
+    const held = pipe(
+      ["tonno-subito", "tonnado", "tonnomoto", "tonnoddeeo", "tonne"],
+      Array.append("unsurpassed"),
+      Array.flatMap(
+        (form) =>
+          objectiveById.get(`collection:weapon-${form}`)?.run?.items ?? []
+      ),
+      Array.map(({ item }) => item),
+      Array.dedupe
+    );
+    assert.deepStrictEqual(held, ["weapon:penshin-fatcha"]);
+  });
+
+  it("lo que llega con otro objeto pide ese objeto y no gasta hueco", () => {
+    assert.deepStrictEqual(heldFor("collection:weapon-horse-cartridge"), [
+      { item: "weapon:ammo-appalate", level: 1 },
+    ]);
+    assert.deepStrictEqual(heldFor("collection:passive-amimic-omega"), [
+      { item: "passive:amimic", level: 3 },
+    ]);
   });
 
   it("solo pide evoluciones con receta", () => {

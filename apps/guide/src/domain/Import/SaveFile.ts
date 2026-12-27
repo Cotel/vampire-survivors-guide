@@ -4,19 +4,19 @@ import type { Catalog, Progress } from "#contracts";
 
 export type SaveListName = NonNullable<Catalog.Binding["save"]>["list"];
 
-const List = Schema.optionalKey(Schema.Array(Schema.String));
+const Names = Schema.optionalKey(Schema.Array(Schema.String));
+const Numbers = Schema.optionalKey(Schema.Array(Schema.Int));
 
 /** Only the lists the catalog can recognise. Everything else is ignored. */
 const SaveLists = Schema.Struct({
-  BoughtCharacters: List,
-  CollectedItems: List,
-  CollectedWeapons: List,
-  Secrets: List,
-  UnlockedCharacters: List,
-  UnlockedHypers: List,
-  UnlockedStages: List,
-  UnlockedWeapons: List,
-} satisfies Record<SaveListName, typeof List>);
+  Achievements: Names,
+  BoughtCharacters: Names,
+  CollectedItems: Names,
+  CollectedWeapons: Names,
+  OpenedCoffins: Names,
+  Secrets: Names,
+  UnlockedArcanas: Numbers,
+} satisfies Record<SaveListName, typeof Names | typeof Numbers>);
 export type SaveLists = typeof SaveLists.Type;
 
 /** Left unchecked: an odd counter must not spoil the rest of the import. */

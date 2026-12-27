@@ -5,14 +5,14 @@ export const GAPS: readonly Catalog.Gap[] = [
   {
     blocksCertification: true,
     description:
-      "The wiki introduction mentions 512 Collection entries, but its tables add up to 529. The tables are used.",
+      "The wiki introduction mentions 512 Collection entries, but its tables add up to 529. The tables are used, without the three items that every new profile already has.",
     id: "collection-total",
     scope: "collection",
   },
   {
     blocksCertification: true,
     description:
-      "Save file ids come from the wiki and have not been checked against a real save.",
+      "Save file ids come from the wiki. They have been checked against one real save, which does not have everything: the rest may be wrong. Eight Gemini counterparts and 13 Darkanas have no known id, so an import never finds them.",
     id: "save-ids",
     scope: "bindings",
   },
@@ -55,7 +55,7 @@ export const GAPS: readonly Catalog.Gap[] = [
   {
     blocksCertification: true,
     description:
-      "The save totals that count towards each objective come from the wiki and have not been checked against a real save. Bats, shooting enemies and self-destructing enemies have no link: no source says which ones count.",
+      "The save totals that count towards each objective come from the wiki. In one real save they agree with the achievements already done, but not all are done. Bats, shooting enemies, self-destructing enemies, and Scarleton and Skulorosso have no link: it is not known what the game counts.",
     id: "enemy-ids",
     scope: "bindings",
   },

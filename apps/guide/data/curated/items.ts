@@ -5,8 +5,10 @@ export interface ItemRoute {
   readonly characters?: readonly Catalog.EntityId[];
   readonly arcanas?: readonly Catalog.EntityId[];
   readonly gaps?: readonly string[];
-  /** Another weapon that brings this one along. */
+  /** Another item that brings this one along, which then takes no slot. */
   readonly holding?: Catalog.EntityId;
+  /** Level the other item needs. Absent = 1. */
+  readonly holdingLevel?: number;
   readonly needs?: readonly Catalog.EntityId[];
   readonly stages?: readonly Catalog.EntityId[];
   readonly steps: readonly string[];
@@ -37,21 +39,15 @@ const gemini = (base: Catalog.EntityId, name: string): ItemRoute => ({
 
 const exotic = (name: string): ItemRoute => ({
   holding: "passive:amimic",
+  holdingLevel: 3,
   steps: [
-    `Level the Amimic up to level 3: from then on, ${name} can show up when you level up.`,
+    `Once the Amimic is at level 3, ${name} can show up when you level up.`,
   ],
 });
 
 const overhealing = (name: string): ItemRoute => ({
   characters: ["character:spiritoso"],
   steps: [`Heal 64 points above your Max Health to receive ${name}.`],
-});
-
-const tuna = (name: string, evolutions: number): ItemRoute => ({
-  holding: "weapon:penshin-fatcha",
-  steps: [
-    `Evolve Penshin Fatcha and always choose the new form: number ${evolutions + 1} is ${name}. Each form evolves at level 6, with no passive item. Unlocked forms carry over between runs.`,
-  ],
 });
 
 /** Spells that a castle boss drops, so nobody has to start with them. */
@@ -152,12 +148,6 @@ export const ITEM_ROUTES: Readonly<Record<Catalog.EntityId, ItemRoute>> = {
     stages: ["stage:the-lycaeum"],
     steps: ["Pick up Penshin Fatcha from the floor of the map."],
   },
-  "weapon:tonnado": tuna("Tonnado", 1),
-  "weapon:tonne": tuna("Tonne", 4),
-  "weapon:tonno-subito": tuna("Tonno Subito", 0),
-  "weapon:tonnoddeeo": tuna("Tonn'oddeeo", 3),
-  "weapon:tonnomoto": tuna("Tonn'omoto", 2),
-  "weapon:unsurpassed": tuna("Unsurpassed", 5),
   "weapon:twice-upon-a-time": gemini(
     "weapon:eight-the-sparrow",
     "Twice Upon a Time"
