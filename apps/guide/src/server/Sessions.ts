@@ -121,7 +121,12 @@ const make = Effect.fn("Sessions.make")(function* ({
     const { id: currentId, userId } = maybeCurrent.value;
     const { internalAdapter } = yield* context;
     const sessions = yield* persist(
-      Effect.tryPromise(async () => await internalAdapter.listSessions(userId))
+      Effect.tryPromise(
+        async () =>
+          await internalAdapter.listSessions(userId, {
+            onlyActiveSessions: true,
+          })
+      )
     );
 
     return { currentId, sessions };

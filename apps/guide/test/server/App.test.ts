@@ -643,6 +643,31 @@ describe("open sessions", () => {
     }).pipe(Effect.scoped)
   );
 
+  it.live("does not list the expired ones", () =>
+    Effect.gen(function* () {
+      const database = yield* openAccounts;
+
+      yield* Effect.gen(function* () {
+        const phone = yield* cookieOf(player);
+        const computer = yield* cookieOf(player);
+        const { id } = yield* Effect.flatMap(openSessions(phone), (sessions) =>
+          Effect.fromOption(
+            Array.findFirst(sessions, ({ isCurrent }) => isCurrent)
+          )
+        );
+        database
+          .prepare("update session set expiresAt = ? where id = ?")
+          .run("2026-01-01T00:00:00.000Z", id);
+        const sessions = yield* openSessions(computer);
+
+        assert.deepStrictEqual(
+          Array.map(sessions, ({ isCurrent }) => isCurrent),
+          [true]
+        );
+      }).pipe(Effect.provide(servedOn(accountsIn(database))));
+    }).pipe(Effect.scoped)
+  );
+
   it.live("keeps little of what the browser says it is", () =>
     Effect.gen(function* () {
       const database = yield* openAccounts;
