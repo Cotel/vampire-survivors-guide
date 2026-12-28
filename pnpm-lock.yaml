@@ -235,7 +235,7 @@ importers:
         version: 4.2.2(effect@4.2.2)
       '@guide/contracts':
         specifier: workspace:*
-        version: link:../../packages/contracts
+        version: link:../../packages/catalog
       '@guide/planner':
         specifier: workspace:*
         version: link:../../packages/planner
@@ -304,7 +304,7 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@types/node@24.19.5)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.6(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1))
 
-  packages/contracts:
+  packages/catalog:
     dependencies:
       effect:
         specifier: 4.2.2
@@ -321,7 +321,7 @@ importers:
     dependencies:
       '@guide/contracts':
         specifier: workspace:*
-        version: link:../contracts
+        version: link:../catalog
       effect:
         specifier: 4.2.2
         version: 4.2.2
@@ -340,7 +340,7 @@ importers:
         version: 2.0.0-beta.88(@alchemy.run/cloudflare@2.0.0-beta.88(@cloudflare/workers-types@5.20261223.1)(@effect/platform-node@4.2.2(effect@4.2.2)(redis@6.4.0))(@types/node@24.19.5)(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.2(effect@4.2.2)(redis@6.4.0))(@types/react@19.3.4)(effect@4.2.2)(vite@8.4.6(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.4))(effect@4.2.2)(typescript@7.1.2)(vite@8.4.6(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1)))(@distilled.cloud/cloudflare@1.0.0-rc.23(effect@4.2.2))(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.2(effect@4.2.2)(redis@6.4.0))(@types/react@19.3.4)(effect@4.2.2)(vite@8.4.6(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.4))(effect@4.2.2)
       '@guide/contracts':
         specifier: workspace:*
-        version: link:../contracts
+        version: link:../catalog
       effect:
         specifier: 4.2.2
         version: 4.2.2

@@ -72,7 +72,7 @@ export default defineConfig({
   options: { typeAware: true },
   overrides: [
     fence(
-      ["packages/contracts/{src,test}/**"],
+      ["packages/catalog/{src,test}/**"],
       [
         ...platform,
         ...cloud,
