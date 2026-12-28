@@ -1,4 +1,4 @@
-import type { Catalog } from "#contracts";
+import type { Catalog } from "#catalog";
 
 /** Ids that the wiki gives otherwise or not at all, as a real save has them. */
 

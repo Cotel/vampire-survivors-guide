@@ -2,7 +2,8 @@ import * as Domain from "@alchemy.run/domain";
 import { Context } from "effect";
 import type { Effect } from "effect";
 
-import type { Ids, Progress } from "#contracts";
+import type * as Ids from "../Ids.ts";
+import type * as Progress from "../Progress.ts";
 
 /** The player hides their game details on Steam. */
 export class SteamProfilePrivate extends Domain.Rejection(

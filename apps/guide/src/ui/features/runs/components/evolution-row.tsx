@@ -1,7 +1,7 @@
 import { Array } from "effect";
 import { Fragment } from "react";
 
-import type { Catalog } from "#contracts";
+import type { Catalog } from "#catalog";
 import { Sprite } from "#ui/components/sprite.tsx";
 import * as Lookup from "#ui/utils/lookup.ts";
 

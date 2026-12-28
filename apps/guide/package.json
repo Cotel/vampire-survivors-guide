@@ -3,10 +3,12 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#contracts": "@guide/contracts",
+    "#catalog": "@guide/catalog",
     "#domain": "@guide/progress",
     "#api": "@guide/progress/client",
     "#planner": "@guide/planner",
+    "#planner/schema": "@guide/planner/schema",
+    "#account": "./src/account/index.ts",
     "#server": "./src/server/index.ts",
     "#data/*": "./data/*",
     "#ui/*": "./src/ui/*"
@@ -25,7 +27,7 @@
     "@alchemy.run/domain": "2.0.0-beta.88",
     "@effect/atom-react": "4.2.2",
     "@effect/platform-browser": "4.2.2",
-    "@guide/contracts": "workspace:*",
+    "@guide/catalog": "workspace:*",
     "@guide/planner": "workspace:*",
     "@guide/progress": "workspace:*",
     "better-auth": "1.7.32",

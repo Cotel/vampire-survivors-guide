@@ -2,7 +2,8 @@ import { useAtomSet } from "@effect/atom-react";
 import { Array, Option } from "effect";
 import type { Data } from "effect";
 
-import type { Catalog, Progress } from "#contracts";
+import type { Progress } from "#api";
+import type { Catalog } from "#catalog";
 import { count } from "#ui/utils/count.ts";
 import * as Lookup from "#ui/utils/lookup.ts";
 

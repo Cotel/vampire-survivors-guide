@@ -3,7 +3,7 @@ import { Base64Url } from "effect/encoding";
 import { HttpClient, HttpClientResponse } from "effect/http";
 import type { HttpClientRequest } from "effect/http";
 
-import type { Ids } from "#contracts";
+import type { Ids } from "#domain";
 
 /** Answers as Steam would, and keeps what it was asked. Nothing leaves the test. */
 export const fakeSteam = (

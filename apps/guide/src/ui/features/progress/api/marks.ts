@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { Atom } from "effect/reactivity";
 
 import { GuideApi } from "#api";
-import type { Progress } from "#contracts";
+import type { Progress } from "#api";
 import { resend, runtime } from "#ui/lib/client.ts";
 import { startOverWhenSignedOut } from "#ui/stores/account.ts";
 import { identify } from "#ui/stores/identify.ts";

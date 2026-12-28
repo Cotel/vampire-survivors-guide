@@ -3,8 +3,8 @@ import { readFileSync } from "node:fs";
 import { Array, Option, Schema } from "effect";
 import { describe, expect, it } from "vitest";
 
-import { Catalog } from "#contracts";
-import type { Planner } from "#contracts";
+import { Catalog } from "#catalog";
+import type { Planner } from "#planner/schema";
 import * as Evolution from "#ui/features/runs/utils/evolution.ts";
 
 const catalog = Schema.decodeSync(Schema.fromJsonString(Catalog.Catalog))(

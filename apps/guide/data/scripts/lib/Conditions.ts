@@ -1,6 +1,6 @@
 import { Array, Option, pipe } from "effect";
 
-import type { Catalog } from "#contracts";
+import type { Catalog } from "#catalog";
 
 import { HAUNTS } from "../../curated/enemies.ts";
 import type { Draft } from "./Draft.ts";

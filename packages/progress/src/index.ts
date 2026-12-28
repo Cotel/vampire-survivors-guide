@@ -1,6 +1,7 @@
 export * from "./CurrentActor.context.ts";
 export * from "./Guide.model.ts";
 export * from "./GuideApi.api.ts";
+export * as Ids from "./Ids.ts";
 export * from "./import/Observation.ts";
 export * from "./import/Remaining.ts";
 export * from "./import/SaveFile.ts";
@@ -10,5 +11,6 @@ export * from "./profile/RunAlreadyFinished.rejection.ts";
 export * from "./profile/RunNotActive.rejection.ts";
 export { RunInProgress } from "./profile/StartRun.command.ts";
 export * from "./profile/UndoOperation.command.ts";
+export * as Progress from "./Progress.ts";
 export * from "./Session.middleware.ts";
 export * from "./steam/AchievementSource.ts";

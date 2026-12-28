@@ -1,5 +1,5 @@
 /**
- * Planner contract. Owner: "Motor de recomendaciones".
+ * What the planner is asked and what it answers.
  *
  * Everything here is plain JSON, so it can be sent to another thread and stored
  * as `activeRun.guide`. The planner returns ids and numbers; names, steps
@@ -7,9 +7,9 @@
  */
 import { Schema } from "effect";
 
-import { EntryId, Mode, PackId } from "./Catalog.ts";
+import { Catalog } from "#catalog";
 
-const Ids = Schema.Array(EntryId);
+const Ids = Schema.Array(Catalog.EntryId);
 /** Minutes on the in-game clock. */
 const Minute = Schema.Finite;
 
@@ -28,9 +28,9 @@ export type Vetoes = typeof Vetoes.Type;
 
 /** A run in progress that has to be adapted (decision 17). */
 export const InProgress = Schema.Struct({
-  character: EntryId,
-  stage: EntryId,
-  modes: Schema.Array(Mode),
+  character: Catalog.EntryId,
+  stage: Catalog.EntryId,
+  modes: Schema.Array(Catalog.Mode),
   minute: Minute,
   /** What the player confirms they carry. */
   weapons: Ids,
@@ -76,7 +76,7 @@ export type PlanRequest = typeof PlanRequest.Type;
 // ---------------------------------------------------------------------------
 
 export const Piece = Schema.Struct({
-  id: EntryId,
+  id: Catalog.EntryId,
   /** `required` serves a goal, `advice` fills a free slot. */
   role: Schema.Literals(["starting", "held", "required", "advice"]),
   /** Lying on the stage map, so it can be taken with every slot full. */
@@ -100,7 +100,7 @@ export const RunGoal = Schema.Struct({
    * An objective, or a `StepId` when the run does only that part of one: then
    * the step is what gets confirmed, never the objective.
    */
-  id: EntryId,
+  id: Catalog.EntryId,
   /** Clock it needs. Null when the catalog gives no time for it. */
   minute: Schema.NullOr(Minute),
   /** Goals of this same run that have to come first. */
@@ -116,9 +116,9 @@ export const Run = Schema.Struct({
    * `luck`: only rare drops are left.
    */
   kind: Schema.Literals(["complete", "partial", "progress", "luck"]),
-  character: EntryId,
-  stage: EntryId,
-  modes: Schema.Array(Mode),
+  character: Catalog.EntryId,
+  stage: Catalog.EntryId,
+  modes: Schema.Array(Catalog.Mode),
   weapons: Schema.Array(Piece),
   passives: Schema.Array(Piece),
   arcanas: Schema.Array(Piece),
@@ -130,7 +130,7 @@ export const Run = Schema.Struct({
    */
   extras: Schema.Array(
     Schema.Struct({
-      id: EntryId,
+      id: Catalog.EntryId,
       reason: Schema.Literals(["partial", "progress", "luck"]),
     })
   ),
@@ -151,7 +151,7 @@ export const Alternative = Schema.Struct({
 export type Alternative = typeof Alternative.Type;
 
 export const MenuAction = Schema.Struct({
-  goal: EntryId,
+  goal: Catalog.EntryId,
   gold: Schema.optionalKey(Schema.Finite),
   /** The balance is unknown: ask whether the player can pay. */
   confirmGold: Schema.Boolean,
@@ -161,7 +161,7 @@ export const MenuAction = Schema.Struct({
 export type MenuAction = typeof MenuAction.Type;
 
 export const Blocker = Schema.Struct({
-  goal: EntryId,
+  goal: Catalog.EntryId,
   /**
    * `later`: possible now, just not in this run. `requirement`: something in the
    * game comes first. `profile`: we do not know whether the player has `fact`.
@@ -180,9 +180,9 @@ export const Blocker = Schema.Struct({
     "dlc",
   ]),
   /** The missing fact, when there is one. */
-  fact: Schema.optionalKey(EntryId),
+  fact: Schema.optionalKey(Catalog.EntryId),
   /** First thing the player can do today to get there. */
-  first: Schema.optionalKey(EntryId),
+  first: Schema.optionalKey(Catalog.EntryId),
 });
 export type Blocker = typeof Blocker.Type;
 
@@ -191,9 +191,9 @@ export type Blocker = typeof Blocker.Type;
  * not count in `progress`; this is only to tell why.
  */
 export const Excluded = Schema.Struct({
-  goal: EntryId,
+  goal: Catalog.EntryId,
   /** The DLCs left to have it. */
-  missing: Schema.NonEmptyArray(PackId),
+  missing: Schema.NonEmptyArray(Catalog.PackId),
 });
 export type Excluded = typeof Excluded.Type;
 
@@ -221,7 +221,9 @@ export const Plan = Schema.Struct({
    * when `run` could repeat a step: then `fact` is a `StepId`, and `run` is what
    * to play if the player does not know.
    */
-  question: Schema.NullOr(Schema.Struct({ fact: EntryId, unblocks: Ids })),
+  question: Schema.NullOr(
+    Schema.Struct({ fact: Catalog.EntryId, unblocks: Ids })
+  ),
   blockers: Schema.Array(Blocker),
   excluded: Schema.Array(Excluded),
   /** Goals planned before adapting that no longer fit. */

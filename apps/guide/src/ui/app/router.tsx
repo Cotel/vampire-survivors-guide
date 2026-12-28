@@ -2,7 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
-import type { Catalog } from "#contracts";
+import type { Catalog } from "#catalog";
 import { ImportScreen } from "#ui/features/import/components/import-screen.tsx";
 import { SetupFailure } from "#ui/features/profile/components/setup.tsx";
 import { ProgressScreen } from "#ui/features/progress/components/progress-screen.tsx";

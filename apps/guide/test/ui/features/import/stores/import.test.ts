@@ -1,7 +1,7 @@
 import { Array } from "effect";
 import { describe, expect, it } from "vitest";
 
-import type { Progress } from "#contracts";
+import type { Progress } from "#api";
 import * as Import from "#ui/features/import/stores/import.ts";
 
 const { Message } = Import;

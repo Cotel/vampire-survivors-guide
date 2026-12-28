@@ -1,4 +1,4 @@
-import type { Catalog } from "#contracts";
+import type { Catalog } from "#catalog";
 
 /**
  * Totals in the save that add up to an objective, wherever they were earned.

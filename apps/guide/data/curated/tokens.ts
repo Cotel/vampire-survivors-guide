@@ -1,4 +1,4 @@
-import type { Catalog } from "#contracts";
+import type { Catalog } from "#catalog";
 
 /** The build planner names passive items after the stat they raise. */
 export const STAT_ITEMS: Readonly<Record<string, Catalog.EntityId>> = {

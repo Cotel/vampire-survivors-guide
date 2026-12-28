@@ -1,6 +1,6 @@
 import { Array } from "effect";
 
-import type { Progress } from "#contracts";
+import type { Progress } from "#api";
 
 export const sameIds = (
   one: readonly string[],

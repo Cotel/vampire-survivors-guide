@@ -1,6 +1,6 @@
 import { Array, pipe } from "effect";
 
-import type { Catalog } from "#contracts";
+import type { Catalog } from "#catalog";
 
 /** Recipes whose infobox is empty or that depend on the character. */
 

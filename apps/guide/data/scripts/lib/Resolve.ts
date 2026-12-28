@@ -1,6 +1,6 @@
 import { Array, pipe } from "effect";
 
-import type { Catalog } from "#contracts";
+import type { Catalog } from "#catalog";
 
 import { ITEM_ROUTES } from "../../curated/items.ts";
 import type { Draft } from "./Draft.ts";

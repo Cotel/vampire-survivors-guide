@@ -1,4 +1,5 @@
-import type { Catalog, Planner } from "#contracts";
+import type { Catalog } from "#catalog";
+import type { Planner } from "#planner/schema";
 
 export const catalog: Catalog.Catalog = {
   bindings: [],

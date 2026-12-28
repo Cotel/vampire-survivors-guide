@@ -3,7 +3,8 @@ import { Array, Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { useState } from "react";
 
-import type { Catalog, Progress } from "#contracts";
+import type { Progress } from "#api";
+import type { Catalog } from "#catalog";
 
 import { configureProfileAtom, sentSetupAtom } from "../api/configure.ts";
 import * as Selection from "../utils/selection.ts";

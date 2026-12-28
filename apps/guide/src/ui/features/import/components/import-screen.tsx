@@ -1,7 +1,7 @@
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import { Option } from "effect";
 
-import type { Catalog } from "#contracts";
+import type { Catalog } from "#catalog";
 
 import { importAtom, saveFileAtom } from "../stores/import-atom.ts";
 import * as Import from "../stores/import.ts";

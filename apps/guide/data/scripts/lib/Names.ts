@@ -1,4 +1,4 @@
-import type { Catalog } from "#contracts";
+import type { Catalog } from "#catalog";
 
 /** Entity ids come from the English name, which the wiki keeps stable. */
 

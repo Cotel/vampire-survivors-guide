@@ -1,7 +1,7 @@
 import * as Domain from "@alchemy.run/domain";
 import { Schema } from "effect";
 
-import { Ids } from "#contracts";
+import * as Ids from "./Ids.ts";
 
 /** The signed-in player. `Session` provides it to every command and read. */
 export class CurrentActor extends Domain.RequestContext<CurrentActor>()(

@@ -3,7 +3,8 @@ import { Array, Option } from "effect";
 import { useState } from "react";
 import type { ReactNode } from "react";
 
-import type { Catalog, Planner } from "#contracts";
+import type { Catalog } from "#catalog";
+import type { Planner } from "#planner/schema";
 import { sessionAtom } from "#ui/stores/session-atom.ts";
 import * as Session from "#ui/stores/session.ts";
 import * as GoalCard from "#ui/utils/goal-card.ts";

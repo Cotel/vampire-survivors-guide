@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
 
-import type { Catalog, Progress } from "#contracts";
+import type { Catalog } from "#catalog";
 
 import {
   diffImport,
@@ -10,6 +10,7 @@ import {
 } from "../../src/import/Observation.ts";
 import { remainingOf } from "../../src/import/Remaining.ts";
 import { parseSave } from "../../src/import/SaveFile.ts";
+import type * as Progress from "../../src/Progress.ts";
 import {
   arca,
   bindings,

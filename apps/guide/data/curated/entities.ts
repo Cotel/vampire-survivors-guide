@@ -1,6 +1,6 @@
 import { Array, pipe } from "effect";
 
-import type { Catalog } from "#contracts";
+import type { Catalog } from "#catalog";
 
 import { SAVED_COUNTERPARTS } from "./saveIds.ts";
 

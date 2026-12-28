@@ -1,7 +1,8 @@
 import { Array, Match, Record, Struct } from "effect";
 
-import type { Catalog, Progress } from "#contracts";
+import type { Catalog } from "#catalog";
 
+import type * as Progress from "../Progress.ts";
 import type { SaveLists } from "./SaveFile.ts";
 
 export type RawImport =

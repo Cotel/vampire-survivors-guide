@@ -1,9 +1,9 @@
 import { Array, Option, Record, Schema } from "effect";
 import { describe, expect, it } from "vitest";
 
-import { Catalog } from "#contracts";
-import type { Planner } from "#contracts";
+import { Catalog } from "#catalog";
 import catalogJson from "#data/catalog.json" with { type: "json" };
+import type { Planner } from "#planner";
 import { makePlanner } from "#planner";
 
 const real = Schema.decodeUnknownSync(Catalog.Catalog)(catalogJson);

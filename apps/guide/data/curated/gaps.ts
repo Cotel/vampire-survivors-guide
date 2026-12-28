@@ -1,4 +1,4 @@
-import type { Catalog } from "#contracts";
+import type { Catalog } from "#catalog";
 
 /** What the catalog as a whole does not know. */
 export const GAPS: readonly Catalog.Gap[] = [

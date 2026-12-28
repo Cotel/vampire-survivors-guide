@@ -1,6 +1,6 @@
 import { Array, Schema } from "effect";
 
-import { Planner } from "#contracts";
+import { Planner } from "#planner/schema";
 
 /** What is saved in `activeRun.guide`, so the phone and the PC show the same run. */
 export const Guide = Schema.Struct({

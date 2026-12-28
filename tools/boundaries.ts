@@ -10,7 +10,7 @@ const isTest = (file: string) =>
 
 /** A test keeps the limits of the folder it mirrors: `test/ui` those of `src/ui`. */
 const areaOf = (file: string) =>
-  /^(?:packages\/[^/]+|apps\/guide\/(?:data|server|ui(?:\/(?:features\/[^/]+|lib\/planning|[^/]+))?))\//u.exec(
+  /^(?:packages\/[^/]+|apps\/guide\/(?:account|data|server|ui(?:\/(?:features\/[^/]+|lib\/planning|[^/]+))?))\//u.exec(
     file.replace(/(?<=^(?:apps|packages)\/[^/]+\/)(?:src|test)\//u, "")
   )?.[0];
 

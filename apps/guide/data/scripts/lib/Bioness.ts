@@ -1,6 +1,6 @@
 import { Array, Option, pipe, Record } from "effect";
 
-import type { Catalog } from "#contracts";
+import type { Catalog } from "#catalog";
 
 import { STAT_ITEMS } from "../../curated/tokens.ts";
 import type { BionessFile, TokensFile } from "./Cache.ts";

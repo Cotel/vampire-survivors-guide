@@ -30,8 +30,8 @@ import {
 import { Socket } from "effect/socket";
 import { TestClock } from "effect/testing";
 
-import { Account, Ids } from "#contracts";
-import { AchievementSource, GuideApi, sessionClient } from "#domain";
+import { Account } from "#account";
+import { AchievementSource, GuideApi, Ids, sessionClient } from "#domain";
 
 import { GuideLive, makeApp } from "../../src/server/App.ts";
 import * as Sessions from "../../src/server/Sessions.ts";

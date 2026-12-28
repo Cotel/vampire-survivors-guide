@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { Planner } from "#contracts";
+import type { Planner } from "#planner/schema";
 import * as Reason from "#ui/features/runs/utils/reason.ts";
 
 const runOf = (

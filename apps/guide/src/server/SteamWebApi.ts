@@ -10,7 +10,7 @@ import {
 } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
 
-import type { Ids } from "#contracts";
+import type { Ids } from "#domain";
 import {
   AchievementSource,
   SteamProfilePrivate,

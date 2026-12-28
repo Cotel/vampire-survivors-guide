@@ -1,8 +1,9 @@
 import { Effect, Layer } from "effect";
 
-import { Ids } from "#contracts";
-import type { Catalog, Progress } from "#contracts";
+import type { Catalog } from "#catalog";
 
+import * as Ids from "../src/Ids.ts";
+import type * as Progress from "../src/Progress.ts";
 import { AchievementSource } from "../src/steam/AchievementSource.ts";
 
 /** Invented accounts: neither belongs to a real player. */

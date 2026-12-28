@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { Progress } from "#contracts";
+import type { Progress } from "#api";
 import * as Selection from "#ui/features/profile/utils/selection.ts";
 
 const setup: Progress.Setup = {

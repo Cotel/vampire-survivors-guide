@@ -1,6 +1,6 @@
 import { Option } from "effect";
 
-import type { Planner } from "#contracts";
+import type { Planner } from "#planner/schema";
 import { CounterPanel } from "#ui/components/counter-panel.tsx";
 
 import * as Question from "../utils/question.ts";

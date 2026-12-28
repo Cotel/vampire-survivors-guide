@@ -1,6 +1,6 @@
 import { Array } from "effect";
 
-import type { Planner } from "#contracts";
+import type { Planner } from "#planner/schema";
 
 import { Sprite } from "./sprite.tsx";
 

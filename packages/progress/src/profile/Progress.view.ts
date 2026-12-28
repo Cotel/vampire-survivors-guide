@@ -1,8 +1,7 @@
 import * as Domain from "@alchemy.run/domain";
 import { Array, Effect, Struct } from "effect";
 
-import { Progress as ProgressContract } from "#contracts";
-
+import * as ProgressState from "../Progress.ts";
 import { Session } from "../Session.middleware.ts";
 import { mustOwn, NotOwner } from "./NotOwner.rejection.ts";
 import { MAX_OPERATIONS } from "./Operation.ts";
@@ -10,9 +9,9 @@ import type { MarkUpdate, StoredOperation } from "./Operation.ts";
 import { Profile } from "./Profile.aggregate.ts";
 
 const updateMarks = (
-  marks: ProgressContract.Marks,
+  marks: ProgressState.Marks,
   updates: readonly MarkUpdate[]
-): ProgressContract.Marks => {
+): ProgressState.Marks => {
   const next = new Map(Object.entries(marks));
 
   for (const { entryId, mark } of updates) {
@@ -27,12 +26,12 @@ const updateMarks = (
 };
 
 const append = (
-  progress: ProgressContract.Progress,
+  progress: ProgressState.Progress,
   event: {
     readonly operation: StoredOperation;
     readonly updates: readonly MarkUpdate[];
   }
-): ProgressContract.Progress => {
+): ProgressState.Progress => {
   const { at, counters, kind, operationId, summary, undone } = event.operation;
 
   return {
@@ -91,7 +90,7 @@ export class Progress extends Domain.View(
     key: Profile,
     middleware: [Session],
     rejects: [NotOwner],
-    state: ProgressContract.Progress,
+    state: ProgressState.Progress,
   },
   { description: "Everything one player has done, for that player only." }
 ) {}

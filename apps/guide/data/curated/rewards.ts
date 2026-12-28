@@ -1,4 +1,4 @@
-import type { Catalog } from "#contracts";
+import type { Catalog } from "#catalog";
 
 /** Rewards that the wiki table describes in prose, by Steam `api_name`. */
 export const REWARDS: Readonly<

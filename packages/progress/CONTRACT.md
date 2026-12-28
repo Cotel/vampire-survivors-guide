@@ -1,8 +1,8 @@
 # Contrato de progreso
 
-El modelo está en este paquete. Lo que lo aloja y las sesiones, en `apps/guide`: las rutas `src/server`, `test/server` y `e2e` de este documento salen de ahí.
+El modelo está en este paquete. Lo que lo aloja y las sesiones, en `apps/guide`: las rutas `src/account`, `src/server`, `test/server` y `e2e` de este documento salen de ahí.
 
-Los tipos están en `packages/contracts/src/Progress.ts` (`import { Progress } from "#contracts"`). La Api, los errores y las funciones de importación salen de `#domain`. La interfaz usa `#api`, que lleva solo la Api y la importación. El paquete no importa el catálogo, el motor ni la interfaz.
+Los tipos están en `src/Progress.ts` y los identificadores del jugador, en `src/Ids.ts`. Salen de `#domain`, junto con la Api, los errores y las funciones de importación. La interfaz usa `#api`, que lleva solo los tipos, la Api y la importación. Del catálogo, el paquete importa los tipos, nunca los datos. No importa el motor ni la interfaz.
 
 ## Leer
 
@@ -85,7 +85,7 @@ Las cuentas y las sesiones las lleva [Better Auth](https://www.better-auth.com/)
 - Cada respuesta de Steam vale una vez y cinco minutos. Dos altas a la vez, o una que se quedó a medias, acaban en la misma cuenta.
 - Cada entrada borra las sesiones y respuestas caducadas. No hay tarea programada. Si ese borrado falla, se entra igual: lo caducado no abre nada. Si falla cualquier otra consulta, nadie entra y se vuelve a `/?signIn=Unavailable`.
 - Cada petición consulta la base, así que cerrar una sesión rechaza la siguiente al momento. Una vista en vivo ya abierta dura como mucho `LIVE_AUTHORIZATION` (30 segundos, en `Session.ts`): entonces se reconecta y vuelve a preguntar. Pedida por HTTP normal, en vez de por WebSocket, acaba ahí con `Unauthorized` aunque la sesión siga abierta: hay que volver a pedirla. La web usa WebSocket.
-- Las rutas de sesiones están descritas en `Account.Api`, en `packages/contracts`. El servidor y la interfaz usan esa misma descripción.
+- Las rutas de sesiones están descritas en `Account.Api`, en `src/account`. El servidor y la interfaz usan esa misma descripción.
 
 ## Dónde se guarda
 

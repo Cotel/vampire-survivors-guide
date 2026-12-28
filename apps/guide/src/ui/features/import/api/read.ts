@@ -2,7 +2,7 @@ import { Data, Effect, Option } from "effect";
 import type { Atom } from "effect/reactivity";
 
 import { GuideApi, parseSave } from "#api";
-import type { Ids } from "#contracts";
+import type { Ids } from "#api";
 import { resend } from "#ui/lib/client.ts";
 import { connectionAtom, emptyProgress } from "#ui/stores/live-progress.ts";
 import { sessionAtom } from "#ui/stores/session-atom.ts";

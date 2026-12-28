@@ -1,6 +1,6 @@
 import { Array, Option, pipe } from "effect";
 
-import type { Catalog } from "#contracts";
+import type { Catalog } from "#catalog";
 
 import { COUNTS } from "../../curated/counts.ts";
 import { SAVED_DARKANAS, SAVED_SECRETS } from "../../curated/saveIds.ts";

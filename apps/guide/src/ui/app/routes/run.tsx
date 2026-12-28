@@ -1,7 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
 import { Option } from "effect";
 
-import type { Catalog, Progress } from "#contracts";
+import type { Progress } from "#api";
+import type { Catalog } from "#catalog";
 import { ActiveRun } from "#ui/features/runs/components/active-run.tsx";
 import { Closing } from "#ui/features/runs/components/closing.tsx";
 import { NextRun } from "#ui/features/runs/components/next-run.tsx";

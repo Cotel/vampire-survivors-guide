@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 
-import { Ids } from "#contracts";
-import type { Planner } from "#contracts";
+import { Ids } from "#api";
+import type { Planner } from "#planner/schema";
 import { freshId, runtime } from "#ui/lib/client.ts";
 import { sessionAtom } from "#ui/stores/session-atom.ts";
 import * as Session from "#ui/stores/session.ts";

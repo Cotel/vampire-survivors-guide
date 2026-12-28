@@ -1,4 +1,4 @@
-import type { Catalog } from "#contracts";
+import type { Catalog } from "#catalog";
 
 /** A route before its requirements and preparation steps are worked out. */
 export interface Draft {

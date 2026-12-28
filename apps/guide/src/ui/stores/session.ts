@@ -1,6 +1,7 @@
 import { Array, Data, Option } from "effect";
 
-import type { Ids, Planner, Progress } from "#contracts";
+import type { Ids, Progress } from "#api";
+import type { Planner } from "#planner/schema";
 
 import * as Guide from "./guide.ts";
 

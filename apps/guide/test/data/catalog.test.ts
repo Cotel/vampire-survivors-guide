@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { assert, describe, it } from "@effect/vitest";
 import { Array, Match, pipe, Record, Schema } from "effect";
 
-import { Catalog } from "#contracts";
+import { Catalog } from "#catalog";
 
 const catalog = Schema.decodeUnknownSync(Catalog.Catalog)(
   JSON.parse(

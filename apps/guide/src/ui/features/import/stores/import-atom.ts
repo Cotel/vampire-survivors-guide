@@ -2,7 +2,7 @@ import { Effect, Option } from "effect";
 import { Atom } from "effect/reactivity";
 
 import { diffImport, GuideApi, observe, pendingImport } from "#api";
-import type { Progress } from "#contracts";
+import type { Progress } from "#api";
 import { freshId, resend, runtime } from "#ui/lib/client.ts";
 import * as Failure from "#ui/lib/failure.ts";
 import { makeProgram } from "#ui/lib/program.ts";

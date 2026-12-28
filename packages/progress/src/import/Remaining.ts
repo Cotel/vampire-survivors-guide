@@ -1,6 +1,8 @@
 import { Array, Number, Option, Record } from "effect";
 
-import type { Catalog, Progress } from "#contracts";
+import type { Catalog } from "#catalog";
+
+import type * as Progress from "../Progress.ts";
 
 type Counts = NonNullable<Catalog.Binding["counts"]>;
 

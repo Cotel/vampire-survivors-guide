@@ -1,6 +1,6 @@
 import { Array, Option, pipe } from "effect";
 
-import { Catalog } from "#contracts";
+import { Catalog } from "#catalog";
 
 import * as Lookup from "./lookup.ts";
 

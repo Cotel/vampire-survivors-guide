@@ -4,7 +4,7 @@
   "type": "module",
   "sideEffects": false,
   "imports": {
-    "#contracts": "@guide/contracts"
+    "#catalog": "@guide/catalog"
   },
   "exports": {
     ".": "./src/index.ts",
@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@alchemy.run/domain": "2.0.0-beta.88",
-    "@guide/contracts": "workspace:*",
+    "@guide/catalog": "workspace:*",
     "effect": "4.2.2"
   },
   "devDependencies": {

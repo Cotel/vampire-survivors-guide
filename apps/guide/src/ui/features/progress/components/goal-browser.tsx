@@ -3,7 +3,9 @@ import { Array, Option, Record, String } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { useState } from "react";
 
-import type { Catalog, Planner, Progress } from "#contracts";
+import type { Progress } from "#api";
+import type { Catalog } from "#catalog";
+import type { Planner } from "#planner/schema";
 import { GoalPicture, GoalText } from "#ui/components/goal.tsx";
 import { count } from "#ui/utils/count.ts";
 import * as GoalCard from "#ui/utils/goal-card.ts";

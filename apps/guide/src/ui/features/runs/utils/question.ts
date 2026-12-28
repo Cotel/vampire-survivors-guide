@@ -1,6 +1,6 @@
 import { Option, pipe } from "effect";
 
-import type { Catalog } from "#contracts";
+import type { Catalog } from "#catalog";
 import * as Lookup from "#ui/utils/lookup.ts";
 import * as Step from "#ui/utils/step.ts";
 

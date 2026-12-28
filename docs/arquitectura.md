@@ -4,18 +4,31 @@ La raíz reúne los controles y un solo lockfile de pnpm. Cada paquete privado d
 
 | Paquete | Responsabilidad | Depende de |
 | --- | --- | --- |
-| `packages/contracts` | Identificadores y esquemas de catálogo, progreso y planificación | Effect |
-| `packages/planner` | Motor puro: recibe catálogo y petición y devuelve el plan | Contratos y Effect |
-| `packages/progress` | Bounded context del progreso: agregado, comandos, vista, importación, Api y el puerto `AchievementSource` | Contratos, Effect y Alchemy Domain |
-| `apps/guide` | Aplicación React, cliente y Web Worker del planner, servidor, catálogo, pruebas de integración y stack de Alchemy | Contratos, motor y progreso |
+| `packages/catalog` | Esquemas e identificadores del catálogo del juego | Effect |
+| `packages/planner` | Motor puro: recibe catálogo y petición y devuelve el plan. Declara los esquemas de los dos últimos | Catálogo y Effect |
+| `packages/progress` | Bounded context del progreso: tipos, identificadores del jugador, agregado, comandos, vista, importación, Api y el puerto `AchievementSource` | Catálogo, Effect y Alchemy Domain |
+| `apps/guide` | Aplicación React, cliente y Web Worker del planner, servidor, catálogo, pruebas de integración y stack de Alchemy | Catálogo, motor y progreso |
 
-Las bibliotecas exportan TypeScript desde `src/index.ts`. Vite empaqueta aparte el worker que arranca `PlannerWorker.layerBrowser`. El catálogo permanece junto a la aplicación y se descarga como recurso independiente. Para regenerarlo sigue [las instrucciones del catálogo](../apps/guide/data/README.md).
+No hay un paquete común de tipos: cada uno vive con su dueño. El motor y el progreso no se conocen. `PlanRequest` declara lo poco que necesita de las marcas, y la interfaz se lo pasa.
+
+Las bibliotecas exportan TypeScript desde `src/index.ts`. Las que usa la interfaz tienen además una entrada reducida:
+
+| La interfaz importa | De | Qué lleva |
+| --- | --- | --- |
+| `#catalog` | `@guide/catalog` | Los tipos del catálogo |
+| `#api` | `@guide/progress/client` | `Progress`, `Ids`, la Api y las funciones de importación |
+| `#planner/schema` | `@guide/planner/schema` | `Planner`: la petición y el plan, sin la búsqueda |
+| `#account` | `apps/guide/src/account` | `Account`: la Api de las sesiones, que también usa el servidor |
+
+Solo `lib/planning` puede importar además `#planner`, porque ahí se ejecuta el motor.
+
+Vite empaqueta aparte el worker que arranca `PlannerWorker.layerBrowser`. El catálogo permanece junto a la aplicación y se descarga como recurso independiente. Para regenerarlo sigue [las instrucciones del catálogo](../apps/guide/data/README.md).
 
 ## El paquete de progreso
 
 `packages/progress` declara qué se puede hacer con el progreso, sin saber dónde se guarda ni quién lo muestra. Lo que toca el mundo real está en `apps/guide/src/server`: `Session.ts` comprueba la sesión que declara `Session.middleware.ts`, `SteamWebApi.ts` implementa `AchievementSource` y `Hosted.ts` elige los Durable Objects.
 
-Tiene dos entradas. `@guide/progress` (`#domain`) es para el servidor y las pruebas. `@guide/progress/client` (`#api`) lleva solo la Api y las funciones de importación, y es la única que el lint deja usar a la interfaz.
+Tiene dos entradas. `@guide/progress` (`#domain`) es para el servidor y las pruebas. `@guide/progress/client` (`#api`) lleva solo los tipos, la Api y las funciones de importación, y es la única que el lint deja usar a la interfaz.
 
 - **El modelo se llama `Guide` y no puede cambiar.** Su nombre forma la clase del Durable Object (`Guide.Domain`). Con otro nombre, el progreso ya guardado quedaría inaccesible. Los nombres de agregados, eventos y vistas también se guardan. El del paquete, no.
 - **`@distilled.cloud/cloudflare` es solo de desarrollo y nadie la importa.** Sin ella, pnpm instala dos copias de `@alchemy.run/domain`, una para la app y otra para el paquete.
@@ -66,7 +79,7 @@ Las otras funcionalidades son `auth` (entrada con Steam), `import` (lectura, rev
 
 Desde la raíz, `pnpm check` comprueba formato, lint, tipos, reglas y pruebas. Oxlint restringe los alias por capa y la regla `guide/boundaries` resuelve las rutas relativas de imports, reexportaciones e `import()`. Una prueba tiene las fronteras de la carpeta que refleja, y el código no puede importar de `test/`. `guide/layout` rechaza carpetas con mayúsculas y pruebas fuera de `test/`. `guide/ui-layers` hace cumplir las capas de la interfaz por ruta relativa o por alias, y dentro de la interfaz rechaza los `import()` que no llevan un texto literal y los tipos `import("…")`, porque la lista de alias prohibidos no los ve. `guide/ui-names` exige kebab-case y prohíbe `index.ts` en la interfaz. Ninguna regla ve las rutas de `new URL("…", import.meta.url)` ni los alias definidos fuera de `package.json`. `pnpm test:hook` introduce infracciones en un worktree temporal y comprueba también que el hook acepta y formatea código correcto.
 
-Turbo ejecuta `pnpm typecheck`, `pnpm test` y `pnpm build` por paquete. El nodo virtual `sources` propaga el hash de las bibliotecas a las pruebas y al build sin generar JS intermedio. Los tipos dependen de los tipos de los paquetes que consumen. El chequeo de herramientas de la raíz se ejecuta siempre. La caché de build restaura `apps/guide/dist`. Las variables públicas `VITE_*` forman parte de la clave. Tras cambiar un contrato se invalidan motor y app. Tras cambiar una pantalla se reutiliza el motor.
+Turbo ejecuta `pnpm typecheck`, `pnpm test` y `pnpm build` por paquete. El nodo virtual `sources` propaga el hash de las bibliotecas a las pruebas y al build sin generar JS intermedio. Los tipos dependen de los tipos de los paquetes que consumen. El chequeo de herramientas de la raíz se ejecuta siempre. La caché de build restaura `apps/guide/dist`. Las variables públicas `VITE_*` forman parte de la clave. Tras cambiar el catálogo se invalida todo. Tras cambiar los tipos del progreso se reutiliza el motor, y al revés. Tras cambiar una pantalla se reutiliza el motor.
 
 Para inspeccionar las dependencias y las claves usa `pnpm exec turbo run build test typecheck --dry=json`. Ejecuta dos veces `pnpm build` para comprobar los aciertos. Para forzar una ejecución usa `pnpm exec turbo run build --force`.
 

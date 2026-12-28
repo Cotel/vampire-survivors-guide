@@ -1,8 +1,7 @@
 import { Effect, Option, Schema } from "effect";
 import { Atom } from "effect/reactivity";
 
-import { GuideApi } from "#api";
-import { Progress } from "#contracts";
+import { GuideApi, Progress } from "#api";
 import { resend, runtime } from "#ui/lib/client.ts";
 import { startOverWhenSignedOut } from "#ui/stores/account.ts";
 import { identify } from "#ui/stores/identify.ts";

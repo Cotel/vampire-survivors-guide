@@ -1,9 +1,10 @@
 import { Record } from "effect";
 import { describe, expect, it } from "vitest";
 
-import type { Catalog, Planner } from "#contracts";
+import type { Catalog } from "#catalog";
 
 import { makePlanner } from "../src/plan.ts";
+import type * as Planner from "../src/Planner.ts";
 import {
   entity,
   goal,

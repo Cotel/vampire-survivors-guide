@@ -5,8 +5,7 @@ import { request } from "@playwright/test";
 import { Effect } from "effect";
 import { FetchHttpClient } from "effect/http";
 
-import { Ids } from "#contracts";
-import { GuideApi, sessionClient } from "#domain";
+import { GuideApi, Ids, sessionClient } from "#domain";
 
 import { steamAnswer } from "../../test/server/steam.ts";
 

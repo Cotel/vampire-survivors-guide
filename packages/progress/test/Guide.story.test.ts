@@ -2,8 +2,7 @@ import { Story } from "@alchemy.run/domain/Story";
 import { assert, describe, it } from "@effect/vitest";
 import { Array, Layer } from "effect";
 
-import { Catalog } from "#contracts";
-import type { Progress as Contract } from "#contracts";
+import { Catalog } from "#catalog";
 
 import { CurrentActor } from "../src/CurrentActor.context.ts";
 import { Guide, GuideHandlers } from "../src/Guide.model.ts";
@@ -41,6 +40,7 @@ import {
   OperationUndone,
   UndoOperation,
 } from "../src/profile/UndoOperation.command.ts";
+import type * as ProgressState from "../src/Progress.ts";
 import { SteamAchievements } from "../src/steam/SteamAchievements.query.ts";
 import {
   arca,
@@ -73,7 +73,7 @@ const at = "2026-01-01T00:00:00.000Z";
 
 const mark = (
   entryId: Catalog.EntryId,
-  status: Contract.ManualMark["status"] = "confirmed"
+  status: ProgressState.ManualMark["status"] = "confirmed"
 ) => new MarkEntries({ marks: [{ entryId, status }], profileId: player });
 
 const start = (id = runId) =>
@@ -110,23 +110,25 @@ const importing = (
 const undo = (operationId: string) =>
   new UndoOperation({ operationId, profileId: player });
 
-const confirmedBy = (...sources: Contract.Source[]): Contract.Mark => ({
+const confirmedBy = (
+  ...sources: ProgressState.Source[]
+): ProgressState.Mark => ({
   sources,
   status: "confirmed",
 });
 
-const denied: Contract.Mark = { sources: ["manual"], status: "denied" };
+const denied: ProgressState.Mark = { sources: ["manual"], status: "denied" };
 
 /** The operation that takes the progress to `revision`, and what it leaves. */
 const recorded = (
   revision: number,
   options: {
     readonly changes: readonly Change[];
-    readonly counters?: Contract.Counters;
-    readonly kind?: Contract.Operation["kind"];
-    readonly marks: readonly (Contract.Mark | null)[];
+    readonly counters?: ProgressState.Counters;
+    readonly kind?: ProgressState.Operation["kind"];
+    readonly marks: readonly (ProgressState.Mark | null)[];
     readonly run?: StoredOperation["run"];
-    readonly summary?: Partial<Contract.Summary>;
+    readonly summary?: Partial<ProgressState.Summary>;
   }
 ) => ({
   operation: {
@@ -147,7 +149,7 @@ const recorded = (
 
 const change = (
   entryId: Catalog.EntryId,
-  source: Contract.Source,
+  source: ProgressState.Source,
   status: Change["status"] = "confirmed"
 ): Change => ({ entryId, source, status });
 
@@ -203,17 +205,17 @@ const runFinished = (revision: number, entryId: Catalog.EntryId, id = runId) =>
 const undone = (operationId: string, entryId: Catalog.EntryId) =>
   new OperationUndone({ operationId, updates: [{ entryId, mark: null }] });
 
-const counted = (revision: number, counters: Contract.Counters) =>
+const counted = (revision: number, counters: ProgressState.Counters) =>
   new ImportApplied(
     recorded(revision, { changes: [], counters, kind: "import", marks: [] })
   );
 
-const countersAre = (counters: Contract.Counters | undefined) =>
+const countersAre = (counters: ProgressState.Counters | undefined) =>
   Story.view(Progress, profile, (progress) => {
     assert.deepStrictEqual(progress?.counters, counters);
   });
 
-const marksAre = (marks: Contract.Marks) =>
+const marksAre = (marks: ProgressState.Marks) =>
   Story.view(Progress, profile, (progress) => {
     assert.deepStrictEqual(progress?.marks, marks);
   });
@@ -408,12 +410,12 @@ describe("imports", () => {
     )
   );
 
-  const reviewed: Contract.Marks = {
+  const reviewed: ProgressState.Marks = {
     [arca]: confirmedBy("save"),
     [garlic]: denied,
     [secret]: confirmedBy("manual"),
   };
-  const wholeSave: Contract.Observation = {
+  const wholeSave: ProgressState.Observation = {
     covered: [arca, garlic, hollowHeart, secret],
     present: [arca, garlic, hollowHeart, secret],
     source: "save",

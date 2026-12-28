@@ -2,7 +2,7 @@ import { Effect, Schedule } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 import { Atom } from "effect/reactivity";
 
-import { Catalog } from "#contracts";
+import { Catalog } from "#catalog";
 import { patiently, runtime } from "#ui/lib/client.ts";
 
 /** Its own file, so a change in the code does not download it again. */

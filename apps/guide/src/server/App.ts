@@ -8,7 +8,7 @@ import {
 } from "effect/http";
 import { HttpApiBuilder, HttpApiError } from "effect/http-api";
 
-import { Account } from "#contracts";
+import { Account } from "#account";
 import { Guide, GuideApi, GuideHandlers } from "#domain";
 
 import { AppOrigin } from "./AppOrigin.ts";

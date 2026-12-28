@@ -4,8 +4,7 @@ import { Headers } from "effect/http";
 import { Rpc, RpcMessage, RpcSchema } from "effect/rpc";
 import { TestClock } from "effect/testing";
 
-import { Ids } from "#contracts";
-import { GuideApi, Session, Unauthorized } from "#domain";
+import { GuideApi, Ids, Session, Unauthorized } from "#domain";
 
 import { SessionLive } from "../../src/server/Session.ts";
 import { Sessions } from "../../src/server/Sessions.ts";

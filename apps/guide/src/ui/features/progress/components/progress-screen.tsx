@@ -1,6 +1,8 @@
 import { Array } from "effect";
 
-import type { Catalog, Planner, Progress } from "#contracts";
+import type { Progress } from "#api";
+import type { Catalog } from "#catalog";
+import type { Planner } from "#planner/schema";
 import { CounterPanel } from "#ui/components/counter-panel.tsx";
 
 import * as Excluded from "../utils/excluded.ts";

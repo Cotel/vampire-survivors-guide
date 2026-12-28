@@ -12,7 +12,8 @@ import {
   SynchronizedRef,
 } from "effect";
 
-import type { Catalog, Planner } from "#contracts";
+import type { Catalog } from "#catalog";
+import type { Planner } from "#planner/schema";
 
 import * as PlanFailure from "./plan-failure.ts";
 import { PlannerWorker } from "./planner-worker.ts";

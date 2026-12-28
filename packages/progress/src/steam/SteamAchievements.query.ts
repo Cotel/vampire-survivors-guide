@@ -1,9 +1,9 @@
 import * as Domain from "@alchemy.run/domain";
 import { Effect } from "effect";
 
-import { Ids, Progress } from "#contracts";
-
+import * as Ids from "../Ids.ts";
 import { mustOwn, NotOwner } from "../profile/NotOwner.rejection.ts";
+import * as Progress from "../Progress.ts";
 import { Session } from "../Session.middleware.ts";
 import {
   AchievementSource,

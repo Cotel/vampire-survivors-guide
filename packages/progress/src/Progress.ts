@@ -1,13 +1,14 @@
 import { Schema } from "effect";
 
-import { EntryId, PackId } from "./Catalog.ts";
-import { RunId } from "./Ids.ts";
+import { Catalog } from "#catalog";
+
+import * as Ids from "./Ids.ts";
 
 const MAX_ENTRIES = 5000;
 const MAX_GUIDE_CHARACTERS = 64 * 1024;
 const MAX_COUNTED = 500;
 
-export const EntryIds = Schema.Array(EntryId).check(
+export const EntryIds = Schema.Array(Catalog.EntryId).check(
   Schema.isMaxLength(MAX_ENTRIES)
 );
 
@@ -25,7 +26,7 @@ export const Marks = Schema.Record(Schema.String, Mark);
 export type Marks = typeof Marks.Type;
 
 export const Setup = Schema.Struct({
-  dlcs: Schema.Array(PackId),
+  dlcs: Schema.Array(Catalog.PackId),
   gameVersion: Schema.String.check(
     Schema.isMinLength(1),
     Schema.isMaxLength(32)
@@ -45,7 +46,7 @@ export const Guide = Schema.Json.check(
 export const ActiveRun = Schema.Struct({
   guide: Guide,
   objectives: EntryIds,
-  runId: RunId,
+  runId: Ids.RunId,
   /** ISO 8601, UTC. */
   startedAt: Schema.String,
 });
@@ -108,7 +109,7 @@ export const Progress = Schema.Struct({
 export type Progress = typeof Progress.Type;
 
 export const ManualMark = Schema.Struct({
-  entryId: EntryId,
+  entryId: Catalog.EntryId,
   /** `unknown` withdraws what was said by hand and keeps other sources. */
   status: Schema.Literals(["confirmed", "denied", "unknown"]),
 });
@@ -130,7 +131,7 @@ export const Observation = Schema.Struct({
 export type Observation = typeof Observation.Type;
 
 export const Discrepancy = Schema.Struct({
-  entryId: EntryId,
+  entryId: Catalog.EntryId,
   /**
    * `missing`: confirmed here, absent from the import.
    * `denied`: denied by hand here, present in the import.
@@ -140,7 +141,7 @@ export const Discrepancy = Schema.Struct({
 export type Discrepancy = typeof Discrepancy.Type;
 
 export const Resolution = Schema.Struct({
-  entryId: EntryId,
+  entryId: Catalog.EntryId,
   keep: Schema.Literals(["mine", "import"]),
 });
 export type Resolution = typeof Resolution.Type;

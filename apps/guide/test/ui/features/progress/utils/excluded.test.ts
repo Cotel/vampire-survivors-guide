@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { Array, Option, Schema } from "effect";
 import { describe, expect, it } from "vitest";
 
-import { Catalog } from "#contracts";
+import { Catalog } from "#catalog";
 import * as Excluded from "#ui/features/progress/utils/excluded.ts";
 
 const catalog = Schema.decodeSync(Schema.fromJsonString(Catalog.Catalog))(

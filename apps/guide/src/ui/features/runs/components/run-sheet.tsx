@@ -2,7 +2,8 @@ import { Array, Option, pipe } from "effect";
 import { useState } from "react";
 import type { ComponentType } from "react";
 
-import type { Catalog, Planner } from "#contracts";
+import type { Catalog } from "#catalog";
+import type { Planner } from "#planner/schema";
 import { Sprite } from "#ui/components/sprite.tsx";
 import * as Guide from "#ui/stores/guide.ts";
 import { count } from "#ui/utils/count.ts";

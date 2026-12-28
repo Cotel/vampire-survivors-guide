@@ -1,4 +1,4 @@
-import type { Catalog } from "#contracts";
+import type { Catalog } from "#catalog";
 
 /** Where to meet the enemies that achievements ask to defeat in bulk. */
 export const HAUNTS: Readonly<

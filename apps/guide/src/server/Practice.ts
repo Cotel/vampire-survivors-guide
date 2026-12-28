@@ -1,7 +1,6 @@
 import { Effect, Layer } from "effect";
 
-import { Ids } from "#contracts";
-import { AchievementSource } from "#domain";
+import { AchievementSource, Ids } from "#domain";
 
 import { SteamOpenId } from "./SteamOpenId.ts";
 

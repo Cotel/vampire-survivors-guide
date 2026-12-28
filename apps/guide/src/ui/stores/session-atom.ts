@@ -2,7 +2,7 @@ import { Array, Effect, Layer, Option, Semaphore } from "effect";
 import { Atom, AtomRegistry } from "effect/reactivity";
 
 import { GuideApi, observe, remainingOf } from "#api";
-import type { Ids } from "#contracts";
+import type { Ids } from "#api";
 import { freshId, resend, runtime } from "#ui/lib/client.ts";
 import * as Failure from "#ui/lib/failure.ts";
 import { PlannerClient } from "#ui/lib/planning/planner-client.ts";

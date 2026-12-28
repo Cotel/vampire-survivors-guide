@@ -1,6 +1,6 @@
 import { Array, Option, pipe } from "effect";
 
-import type { Catalog } from "#contracts";
+import type { Catalog } from "#catalog";
 
 interface Named {
   readonly name: string;

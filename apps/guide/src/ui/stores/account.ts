@@ -2,7 +2,7 @@ import { Effect, Option } from "effect";
 import { HttpApiClient } from "effect/http-api";
 import { Atom } from "effect/reactivity";
 
-import { Account } from "#contracts";
+import { Account } from "#account";
 import { patiently, runtime } from "#ui/lib/client.ts";
 import type * as Failure from "#ui/lib/failure.ts";
 

@@ -1,6 +1,6 @@
 import { Array, pipe } from "effect";
 
-import type { Catalog } from "#contracts";
+import type { Catalog } from "#catalog";
 
 import type { Draft } from "../scripts/lib/Draft.ts";
 import { BASE_ACHIEVEMENTS } from "./achievements-base.ts";

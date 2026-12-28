@@ -3,15 +3,18 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#contracts": "@guide/contracts"
+    "#catalog": "@guide/catalog"
   },
-  "exports": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./schema": "./src/schema.ts"
+  },
   "scripts": {
     "typecheck": "effect-tsgo tsrs --noEmit",
     "test": "vitest run --maxWorkers=2 --testTimeout=20000"
   },
   "dependencies": {
-    "@guide/contracts": "workspace:*",
+    "@guide/catalog": "workspace:*",
     "effect": "4.2.2"
   },
   "devDependencies": {

@@ -13,16 +13,17 @@ App web en inglés que guarda tu progreso en Vampire Survivors y te dice qué ru
 
 | Carpeta | Qué contiene | Qué puede importar |
 | --- | --- | --- |
-| `packages/contracts/src` | Tipos compartidos en Effect Schema | `effect` |
-| `apps/guide/data` | Catálogo versionado, fuentes y validación | contratos |
-| `packages/planner/src` | Motor de recomendaciones: entra catálogo y petición, sale plan | contratos |
-| `packages/progress/src` | Progreso del jugador: agregado, comandos, vista, importación y Api | contratos y `@alchemy.run/domain` |
+| `packages/catalog/src` | Tipos del catálogo del juego en Effect Schema | `effect` |
+| `apps/guide/data` | Catálogo versionado, fuentes y validación | catálogo |
+| `packages/planner/src` | Motor de recomendaciones: entra catálogo y petición, sale plan. También los tipos de ambos | catálogo |
+| `packages/progress/src` | Progreso del jugador: tipos, identificadores, agregado, comandos, vista, importación y Api | catálogo y `@alchemy.run/domain` |
+| `apps/guide/src/account` | Api de la cuenta y sus sesiones, que comparten servidor e interfaz | `effect` y `#api` |
 | `apps/guide/src/server` | Worker de Cloudflare, sesiones (Better Auth y D1) y Steam | todo menos la interfaz |
 | `apps/guide/tools` | Arranque de `pnpm dev`: configuración y proxy para la LAN | Node y `http-proxy-3` |
-| `apps/guide/src/ui` | React 19 y Effect Atom | contratos y la Api del dominio. Por dentro, las capas de abajo |
-| `apps/guide/src/ui/lib/planning` | Cliente del motor, su Web Worker y el protocolo entre ambos | contratos y motor |
+| `apps/guide/src/ui` | React 19 y Effect Atom | `#catalog`, `#api`, `#planner/schema` y `#account`. Por dentro, las capas de abajo |
+| `apps/guide/src/ui/lib/planning` | Cliente del motor, su Web Worker y el protocolo entre ambos | catálogo y motor |
 
-El paquete de progreso tiene dos entradas: `#domain` para el servidor y `#api`, la única que puede usar la UI. Fuera de la interfaz, cada carpeta se importa por su `index.ts` y su alias: `import { Catalog } from "#contracts"`. Dentro de una carpeta, rutas relativas con extensión `.ts`. El lint hace cumplir la tabla.
+Cada tipo vive con su dueño: no hay un paquete común. El progreso tiene dos entradas: `#domain` para el servidor y `#api`, la única que puede usar la UI. El motor, otras dos: `#planner` y `#planner/schema`, que lleva solo los tipos de la petición y del plan. Fuera de la interfaz, cada carpeta se importa por su `index.ts` y su alias: `import { Catalog } from "#catalog"`. Dentro de una carpeta, rutas relativas con extensión `.ts`. El lint hace cumplir la tabla.
 
 - Un paquete de dominio se llama como su bounded context, no `domain`. Dentro sigue la [organización de Alchemy Domain](.claude/skills/alchemy-domain/references/layout.md): un bloque por archivo, `Profile.aggregate.ts`.
 - Las carpetas van en minúsculas.
@@ -50,7 +51,7 @@ El paquete de progreso tiene dos entradas: `#domain` para el servidor y `#api`, 
 - `pnpm dev`: la web y el servidor con Alchemy, con un perfil de práctica y sin cuenta. Lee `apps/guide/.env` y guarda su estado en `apps/guide/.alchemy`.
 - `pnpm check`: formato, lint, tipos, pruebas y reglas de Traits en paralelo.
 - `pnpm test:e2e`: navegador, en escritorio y móvil.
-- `pnpm test:cloudflare`: la web y el servidor juntos en el motor de Cloudflare, en este equipo y sin cuenta. Tarda más de un minuto. Ejecútala si tocas `apps/guide/src/server`, `packages/progress` o `apps/guide/alchemy.run.ts`.
+- `pnpm test:cloudflare`: la web y el servidor juntos en el motor de Cloudflare, en este equipo y sin cuenta. Tarda más de un minuto. Ejecútala si tocas `apps/guide/src/server`, `apps/guide/src/account`, `packages/progress` o `apps/guide/alchemy.run.ts`.
 - `pnpm test:restart`: el progreso sigue ahí después de parar y volver a arrancar el servidor. Ejecútala en los mismos casos, pero nunca a la vez que la anterior.
 - `pnpm test:hook`: demuestra que el pre-commit bloquea infracciones conocidas.
 

@@ -13,7 +13,7 @@ import {
 } from "effect";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
-import { Ids } from "#contracts";
+import { Ids } from "#domain";
 
 import { AppOrigin } from "./AppOrigin.ts";
 

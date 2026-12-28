@@ -1,7 +1,8 @@
 import { Array, Option } from "effect";
 import { describe, expect, it } from "vitest";
 
-import type { Catalog, Planner } from "#contracts";
+import type { Catalog } from "#catalog";
+import type { Planner } from "#planner/schema";
 import * as Pending from "#ui/utils/pending.ts";
 
 const objective = (

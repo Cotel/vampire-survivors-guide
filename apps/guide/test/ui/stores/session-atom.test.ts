@@ -3,8 +3,8 @@ import { Array, Effect, Option } from "effect";
 import { AsyncResult, AtomRegistry } from "effect/reactivity";
 import { vi } from "vitest";
 
-import { Ids } from "#contracts";
-import type { Catalog } from "#contracts";
+import { Ids } from "#api";
+import type { Catalog } from "#catalog";
 import { accountAtom } from "#ui/stores/account.ts";
 import { catalogAtom } from "#ui/stores/catalog.ts";
 import { emptyProgress } from "#ui/stores/live-progress.ts";

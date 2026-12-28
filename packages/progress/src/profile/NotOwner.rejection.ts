@@ -1,9 +1,8 @@
 import * as Domain from "@alchemy.run/domain";
 import { Effect } from "effect";
 
-import type { Ids } from "#contracts";
-
 import { CurrentActor } from "../CurrentActor.context.ts";
+import type * as Ids from "../Ids.ts";
 
 /** The profile belongs to another player. */
 export class NotOwner extends Domain.Rejection("NotOwner") {}

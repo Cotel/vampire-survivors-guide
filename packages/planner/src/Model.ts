@@ -1,18 +1,17 @@
 import { Match } from "effect";
 
-import { Catalog as Contract } from "#contracts";
-import type { Planner } from "#contracts";
+import { Catalog } from "#catalog";
 
+import type * as Planner from "./Planner.ts";
 import { all, always, any, fact } from "./requirement.ts";
 import type { Condition } from "./requirement.ts";
 
-type Catalog = Contract.Catalog;
-type Entity = Contract.Entity;
-type Mode = Contract.Mode;
-type Objective = Contract.Objective;
-type Recipe = Contract.Recipe;
-type Requirement = Contract.Requirement;
-type RunSpec = Contract.RunSpec;
+type Entity = Catalog.Entity;
+type Mode = Catalog.Mode;
+type Objective = Catalog.Objective;
+type Recipe = Catalog.Recipe;
+type Requirement = Catalog.Requirement;
+type RunSpec = Catalog.RunSpec;
 
 /**
  * What a run can finish for sure, only try because the catalog has a gap, only
@@ -88,7 +87,7 @@ export interface Stage {
 }
 
 export interface Model {
-  readonly catalog: Catalog;
+  readonly catalog: Catalog.Catalog;
   readonly goals: ReadonlyMap<string, Goal>;
   readonly excluded: readonly Planner.Excluded[];
   readonly characters: ReadonlyMap<string, Character>;
@@ -207,7 +206,7 @@ const stepsOf = ({ run }: Objective): Steps | null =>
   run.stages === undefined
     ? {
         characters: run.characters.map((id) => ({
-          fact: Contract.completedWith(id),
+          fact: Catalog.completedWith(id),
           id,
         })),
         target: run.cumulative.target,
@@ -215,7 +214,10 @@ const stepsOf = ({ run }: Objective): Steps | null =>
     : null;
 
 /** Prepares the catalog for one set of packs. Pure and slow: do it once. */
-export const makeModel = (catalog: Catalog, dlcs: readonly string[]): Model => {
+export const makeModel = (
+  catalog: Catalog.Catalog,
+  dlcs: readonly string[]
+): Model => {
   const packs = new Set<string>(["base", ...dlcs]);
   const entities = new Map(
     catalog.entities

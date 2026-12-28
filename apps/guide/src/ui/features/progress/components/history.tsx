@@ -3,7 +3,7 @@ import { Array, Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { useState } from "react";
 
-import type { Progress } from "#contracts";
+import type { Progress } from "#api";
 import * as Failure from "#ui/lib/failure.ts";
 import { timeOf } from "#ui/utils/time-of.ts";
 

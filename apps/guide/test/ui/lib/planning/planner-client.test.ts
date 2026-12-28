@@ -1,8 +1,8 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Array, Effect, Exit, Fiber, Layer, Queue, Scope } from "effect";
 
-import type { Planner } from "#contracts";
 import { makePlanner } from "#planner";
+import type { Planner } from "#planner/schema";
 import * as PlanFailure from "#ui/lib/planning/plan-failure.ts";
 import { PlannerClient } from "#ui/lib/planning/planner-client.ts";
 import { PlannerWorker } from "#ui/lib/planning/planner-worker.ts";

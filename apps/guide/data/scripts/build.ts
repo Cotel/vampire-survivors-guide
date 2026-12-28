@@ -2,7 +2,7 @@ import { readFile, writeFile } from "node:fs/promises";
 
 import { Array, pipe, Schema } from "effect";
 
-import { Catalog } from "#contracts";
+import { Catalog } from "#catalog";
 
 import { ALIASES } from "../curated/entities.ts";
 import { GAPS } from "../curated/gaps.ts";

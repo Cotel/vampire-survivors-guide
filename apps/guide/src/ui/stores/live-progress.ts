@@ -2,7 +2,7 @@ import { Effect, Option, Schedule, Stream } from "effect";
 import { Atom } from "effect/reactivity";
 
 import { GuideApi } from "#api";
-import type { Progress } from "#contracts";
+import type { Progress } from "#api";
 import { runtime } from "#ui/lib/client.ts";
 
 import { accountAtom, startOverWhenSignedOut } from "./account.ts";

@@ -1,6 +1,6 @@
 import { Array } from "effect";
 
-import type { Planner } from "#contracts";
+import type { Planner } from "#planner/schema";
 import { count } from "#ui/utils/count.ts";
 import type * as GoalCard from "#ui/utils/goal-card.ts";
 

@@ -1,6 +1,6 @@
 import * as Domain from "@alchemy.run/domain";
 
-import { Progress } from "#contracts";
+import * as Progress from "../Progress.ts";
 
 /** This run was already closed with a different result, or was undone. */
 export class RunAlreadyFinished extends Domain.Rejection("RunAlreadyFinished", {

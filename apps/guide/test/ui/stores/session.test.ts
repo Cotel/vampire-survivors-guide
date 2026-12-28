@@ -1,8 +1,9 @@
 import { Array, Option } from "effect";
 import { describe, expect, it } from "vitest";
 
-import { Ids } from "#contracts";
-import type { Planner, Progress } from "#contracts";
+import { Ids } from "#api";
+import type { Progress } from "#api";
+import type { Planner } from "#planner/schema";
 import * as Guide from "#ui/stores/guide.ts";
 import * as Session from "#ui/stores/session.ts";
 

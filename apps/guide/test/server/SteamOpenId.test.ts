@@ -3,7 +3,7 @@ import { Array, DateTime, Effect, Layer, Logger, Result } from "effect";
 import type { Duration } from "effect";
 import type { HttpClientRequest } from "effect/http";
 
-import { Ids } from "#contracts";
+import { Ids } from "#domain";
 
 import { layerOrigin, SteamOpenId } from "../../src/server/SteamOpenId.ts";
 import { confirmAnswer, fakeSteam, steamAnswer } from "./steam.ts";

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { Effect } from "effect";
 
-import type { Ids } from "#contracts";
+import type { Ids } from "#domain";
 
 import { makePlace, removePlace, startServer, statusOf } from "./server.ts";
 import type { Place, Server } from "./server.ts";

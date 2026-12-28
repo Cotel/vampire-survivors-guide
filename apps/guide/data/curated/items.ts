@@ -1,4 +1,4 @@
-import type { Catalog } from "#contracts";
+import type { Catalog } from "#catalog";
 
 /** Where to get items that are neither unlocked first nor a starting weapon. */
 export interface ItemRoute {

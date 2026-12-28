@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { HttpApiClient } from "effect/http-api";
 import { Atom } from "effect/reactivity";
 
-import { Account } from "#contracts";
+import { Account } from "#account";
 import { runtime } from "#ui/lib/client.ts";
 import { startOverWhenSignedOut } from "#ui/stores/account.ts";
 

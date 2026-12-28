@@ -1,4 +1,6 @@
-import type { Catalog, Planner } from "#contracts";
+import type { Catalog } from "#catalog";
+
+import type * as Planner from "../src/Planner.ts";
 
 /** Small catalogs for tests: only what each test cares about. */
 

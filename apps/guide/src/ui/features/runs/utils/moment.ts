@@ -1,6 +1,6 @@
 import { Array, Option } from "effect";
 
-import type { Planner } from "#contracts";
+import type { Planner } from "#planner/schema";
 
 /** Goals of a run that are due at the same minute of the game's clock. */
 export interface Moment {

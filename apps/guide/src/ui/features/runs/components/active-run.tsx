@@ -1,7 +1,7 @@
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import { Array, Option } from "effect";
 
-import type { Catalog } from "#contracts";
+import type { Catalog } from "#catalog";
 import { Sprite } from "#ui/components/sprite.tsx";
 import * as Guide from "#ui/stores/guide.ts";
 import { sessionAtom } from "#ui/stores/session-atom.ts";

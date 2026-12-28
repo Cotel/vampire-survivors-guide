@@ -1,4 +1,4 @@
-import type { Progress } from "#contracts";
+import type { Progress } from "#api";
 
 export const sourceNames: Readonly<Record<Progress.ImportSource, string>> = {
   save: "your save file",

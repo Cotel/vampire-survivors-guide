@@ -1,6 +1,7 @@
 import { Array, Option, pipe } from "effect";
 
-import type { Catalog, Planner } from "#contracts";
+import type { Catalog } from "#catalog";
+import type { Planner } from "#planner/schema";
 
 import * as Lookup from "./lookup.ts";
 import * as Pending from "./pending.ts";

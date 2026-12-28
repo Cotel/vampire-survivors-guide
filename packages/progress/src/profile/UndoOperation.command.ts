@@ -1,8 +1,8 @@
 import * as Domain from "@alchemy.run/domain";
 import { Schema } from "effect";
 
-import { Ids, Progress } from "#contracts";
-
+import * as Ids from "../Ids.ts";
+import * as Progress from "../Progress.ts";
 import { Session } from "../Session.middleware.ts";
 import { NotOwner } from "./NotOwner.rejection.ts";
 import { MarkUpdate } from "./Operation.ts";

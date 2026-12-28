@@ -1,8 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Effect, Layer, Redacted } from "effect";
 
-import { Ids } from "#contracts";
-import { AchievementSource } from "#domain";
+import { AchievementSource, Ids } from "#domain";
 
 import { layerKey } from "../../src/server/SteamWebApi.ts";
 import { fakeSteam } from "./steam.ts";

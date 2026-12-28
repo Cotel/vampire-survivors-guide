@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 
-import { Catalog, Planner } from "#contracts";
+import { Catalog } from "#catalog";
+import { Planner } from "#planner/schema";
 
 /**
  * Send `load` once, then one `plan` at a time: the search is synchronous, so the

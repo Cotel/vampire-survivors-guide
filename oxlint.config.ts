@@ -82,12 +82,12 @@ export default defineConfig({
         "**/ui/**",
         "**/server/**",
       ],
-      "Los contratos son Effect Schema puro."
+      "El catálogo es Effect Schema puro."
     ),
     fence(
       ["packages/planner/{src,test}/**"],
-      [...platform, ...cloud, ...outside, "@guide/**", "#*", "!#contracts"],
-      "El motor es TypeScript puro: solo contratos y effect."
+      [...platform, ...cloud, ...outside, "@guide/**", "#*", "!#catalog"],
+      "El motor es TypeScript puro: solo catálogo y effect."
     ),
     fence(
       ["packages/progress/{src,test}/**"],
@@ -104,6 +104,8 @@ export default defineConfig({
         "#server*",
         ...ui,
         "#planner",
+        "#planner/*",
+        "#account",
         "#api",
         "#data/*",
         "@guide/**",
@@ -112,8 +114,13 @@ export default defineConfig({
     ),
     fence(
       ["apps/guide/{data,test/data}/**"],
-      [...platform, ...cloud, "@guide/**", "#*", "!#contracts"],
-      "Los datos solo dependen de contratos."
+      [...platform, ...cloud, "@guide/**", "#*", "!#catalog"],
+      "Los datos solo dependen del catálogo."
+    ),
+    fence(
+      ["apps/guide/{src,test}/account/**"],
+      [...platform, ...cloud, "@guide/**", "#*", "!#api"],
+      "La cuenta la comparten servidor e interfaz: solo effect y los ids del jugador."
     ),
     fence(
       ["apps/guide/{src,test}/server/**"],
@@ -122,7 +129,15 @@ export default defineConfig({
     ),
     fence(
       ["apps/guide/src/ui/**"],
-      [...cloud, "#server*", "#domain", "#planner", "@guide/**", "#data/*"],
+      [
+        ...cloud,
+        "#server*",
+        "#domain",
+        "#planner",
+        "!#planner/schema",
+        "@guide/**",
+        "#data/*",
+      ],
       "La interfaz llega al servidor solo por la Api y al motor por lib/planning."
     ),
     fence(
@@ -134,10 +149,11 @@ export default defineConfig({
         "#server*",
         "#domain",
         "#api",
+        "#account",
         "@guide/**",
         "#data/*",
       ],
-      "El cliente del planner solo conoce contratos y el motor."
+      "El cliente del planner solo conoce el catálogo y el motor."
     ),
     {
       // Their tsconfig has no DOM or Node types either.

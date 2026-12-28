@@ -1,6 +1,7 @@
 import { useAtomSet } from "@effect/atom-react";
 
-import type { Catalog, Progress } from "#contracts";
+import type { Progress } from "#api";
+import type { Catalog } from "#catalog";
 import { importAtom } from "#ui/features/import/stores/import-atom.ts";
 import * as Import from "#ui/features/import/stores/import.ts";
 import { ProfileScreen } from "#ui/features/profile/components/profile-screen.tsx";

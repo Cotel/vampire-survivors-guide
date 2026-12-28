@@ -1,6 +1,8 @@
 import { Array, Data, Effect, Number, Record, Schema } from "effect";
 
-import type { Catalog, Progress } from "#contracts";
+import type { Catalog } from "#catalog";
+
+import type * as Progress from "../Progress.ts";
 
 export type SaveListName = NonNullable<Catalog.Binding["save"]>["list"];
 

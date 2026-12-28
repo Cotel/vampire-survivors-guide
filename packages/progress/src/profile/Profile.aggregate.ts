@@ -1,9 +1,10 @@
 import * as Domain from "@alchemy.run/domain";
 import { Array, DateTime, Effect, Equal, Option, Schema } from "effect";
 
-import { Ids, Progress } from "#contracts";
-import type { Catalog } from "#contracts";
+import type { Catalog } from "#catalog";
 
+import * as Ids from "../Ids.ts";
+import * as Progress from "../Progress.ts";
 import { AdaptRun, RunAdapted } from "./AdaptRun.command.ts";
 import {
   ApplyImport,

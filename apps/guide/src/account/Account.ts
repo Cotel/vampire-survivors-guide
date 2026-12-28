@@ -7,10 +7,10 @@ import {
   HttpApiSchema,
 } from "effect/http-api";
 
-import { ProfileId } from "./Ids.ts";
+import { Ids } from "#api";
 
 /** Who is signed in there. */
-export const SignedIn = Schema.Struct({ profileId: ProfileId });
+export const SignedIn = Schema.Struct({ profileId: Ids.ProfileId });
 export type SignedIn = typeof SignedIn.Type;
 
 /** A device where the player is signed in. It never carries the session's token. */

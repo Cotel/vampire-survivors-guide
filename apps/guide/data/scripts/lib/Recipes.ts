@@ -1,6 +1,6 @@
 import { Array, Option, pipe, Record } from "effect";
 
-import type { Catalog } from "#contracts";
+import type { Catalog } from "#catalog";
 
 import { RECIPES } from "../../curated/recipes.ts";
 import type { Lookup, Page } from "./Entities.ts";

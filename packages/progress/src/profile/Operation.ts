@@ -1,6 +1,9 @@
 import { Array, Option, Record, Schema } from "effect";
 
-import { Catalog, Ids, Progress } from "#contracts";
+import { Catalog } from "#catalog";
+
+import * as Ids from "../Ids.ts";
+import * as Progress from "../Progress.ts";
 
 /** What each source says about one entry. */
 export const Evidence = Schema.Struct({

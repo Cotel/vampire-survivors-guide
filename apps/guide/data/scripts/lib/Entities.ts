@@ -1,6 +1,6 @@
 import { Array, Option, pipe, Record } from "effect";
 
-import type { Catalog } from "#contracts";
+import type { Catalog } from "#catalog";
 
 import {
   EXCLUDED_PAGES,

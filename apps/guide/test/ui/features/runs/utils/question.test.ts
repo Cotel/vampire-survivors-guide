@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { Array, Option, Schema } from "effect";
 import { describe, expect, it } from "vitest";
 
-import { Catalog } from "#contracts";
+import { Catalog } from "#catalog";
 import * as Question from "#ui/features/runs/utils/question.ts";
 import * as Step from "#ui/utils/step.ts";
 

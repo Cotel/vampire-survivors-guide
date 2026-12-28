@@ -5,7 +5,7 @@ import { DateTime, Duration, Effect, Option } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { Base64Url } from "effect/encoding";
 
-import type { Ids } from "#contracts";
+import type { Ids } from "#domain";
 
 import { ANSWER_LIFETIME, SignInRejected, SteamOpenId } from "./SteamOpenId.ts";
 import type { SteamAnswer } from "./SteamOpenId.ts";

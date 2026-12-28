@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { Array, Effect, Schema, Stream } from "effect";
 
-import { Account } from "#contracts";
+import { Account } from "#account";
 
 import {
   clientWith,

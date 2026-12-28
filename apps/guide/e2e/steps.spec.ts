@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { Array, Effect, Option } from "effect";
 
-import { Catalog, Ids } from "#contracts";
+import { Catalog } from "#catalog";
+import { Ids } from "#domain";
 
 import { catalog, deviceOf, signIn } from "./profile.ts";
 

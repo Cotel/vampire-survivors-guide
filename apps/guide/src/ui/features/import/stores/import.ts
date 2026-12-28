@@ -1,6 +1,6 @@
 import { Array, Data, Option } from "effect";
 
-import type { Progress } from "#contracts";
+import type { Progress } from "#api";
 
 // oxlint-disable-next-line typescript/no-generated-empty-object-type -- Data.TaggedEnum needs `{}` for a variant without fields.
 type Empty = Record<never, never>;

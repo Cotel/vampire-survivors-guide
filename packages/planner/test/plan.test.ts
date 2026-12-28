@@ -1,10 +1,10 @@
 import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
 
-import { Planner } from "#contracts";
-import type { Catalog } from "#contracts";
+import type { Catalog } from "#catalog";
 
 import { coverageOf, makePlanner } from "../src/plan.ts";
+import * as Planner from "../src/Planner.ts";
 import {
   entity,
   goal,

@@ -4,7 +4,7 @@ import path from "node:path";
 import { assert, describe, it } from "@effect/vitest";
 import { Array, Order, Schema, String } from "effect";
 
-import { Catalog } from "#contracts";
+import { Catalog } from "#catalog";
 
 /** Everyday Spanish words that are neither English nor code. */
 const SPANISH =

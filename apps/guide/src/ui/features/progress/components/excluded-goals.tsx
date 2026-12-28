@@ -1,6 +1,6 @@
 import { Array } from "effect";
 
-import type { Catalog } from "#contracts";
+import type { Catalog } from "#catalog";
 
 /** Goals the total leaves out, and why. */
 export const ExcludedGoals = ({

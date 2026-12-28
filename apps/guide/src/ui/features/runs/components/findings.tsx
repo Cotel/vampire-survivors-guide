@@ -3,7 +3,7 @@ import { Array, Option, String } from "effect";
 import type { Data } from "effect";
 import { useState } from "react";
 
-import type { Catalog } from "#contracts";
+import type { Catalog } from "#catalog";
 import type * as Guide from "#ui/stores/guide.ts";
 import { sessionAtom } from "#ui/stores/session-atom.ts";
 import * as Session from "#ui/stores/session.ts";

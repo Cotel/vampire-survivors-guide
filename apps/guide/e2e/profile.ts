@@ -5,8 +5,8 @@ import type { Page } from "@playwright/test";
 import { Array, Effect, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
 
-import { Catalog, Ids } from "#contracts";
-import { GuideApi, sessionClient } from "#domain";
+import { Catalog } from "#catalog";
+import { GuideApi, Ids, sessionClient } from "#domain";
 
 import { signIn as comeBackFromSteam } from "./cloudflare/session.ts";
 

@@ -15,8 +15,8 @@ import type { Redacted } from "effect";
 import { Cookies, HttpServerResponse } from "effect/http";
 import type { Headers } from "effect/http";
 
-import { Ids } from "#contracts";
-import type { Account } from "#contracts";
+import type { Account } from "#account";
+import { Ids } from "#domain";
 
 import { SessionSecret } from "./Accounts.ts";
 import { AppOrigin } from "./AppOrigin.ts";

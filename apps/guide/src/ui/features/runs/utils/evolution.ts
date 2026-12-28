@@ -1,6 +1,7 @@
 import { Array, Order, pipe } from "effect";
 
-import type { Catalog, Planner } from "#contracts";
+import type { Catalog } from "#catalog";
+import type { Planner } from "#planner/schema";
 import * as Guide from "#ui/stores/guide.ts";
 
 export interface Evolution {

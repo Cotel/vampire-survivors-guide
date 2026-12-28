@@ -1,7 +1,6 @@
 import * as Domain from "@alchemy.run/domain";
 
-import { Ids } from "#contracts";
-
+import * as Ids from "../Ids.ts";
 import { Session } from "../Session.middleware.ts";
 import { NotOwner } from "./NotOwner.rejection.ts";
 import { RunAlreadyFinished } from "./RunAlreadyFinished.rejection.ts";
