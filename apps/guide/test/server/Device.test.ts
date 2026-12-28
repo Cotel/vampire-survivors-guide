@@ -1,6 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
 
-import { deviceOf } from "./Device.ts";
+import { deviceOf } from "../../src/server/Device.ts";
 
 const cases = [
   [

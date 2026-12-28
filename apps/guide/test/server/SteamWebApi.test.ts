@@ -4,8 +4,8 @@ import { Effect, Layer, Redacted } from "effect";
 import { Ids } from "#contracts";
 import { AchievementSource } from "#domain";
 
-import { layerKey } from "./SteamWebApi.ts";
-import { fakeSteam } from "./testing/steam.ts";
+import { layerKey } from "../../src/server/SteamWebApi.ts";
+import { fakeSteam } from "./steam.ts";
 
 const player = Ids.ProfileId.make("76561190000000001");
 const apiKey = "not-a-real-key";

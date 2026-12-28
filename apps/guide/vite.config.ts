@@ -6,7 +6,7 @@ const localServer = `http://127.0.0.1:${process.env.API_PORT ?? 8787}`;
 
 export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss()],
-  // The local server: `node src/server/local.ts`. `vite preview` uses it too.
+  // The local server: `node test/server/local.ts`. `vite preview` uses it too.
   // Under `alchemy dev` the Gateway Worker answers instead.
   server:
     mode === "cloudflare"

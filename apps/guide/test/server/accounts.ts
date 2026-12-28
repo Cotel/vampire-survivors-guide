@@ -3,10 +3,10 @@ import { DatabaseSync } from "node:sqlite";
 
 import { Effect, Layer } from "effect";
 
-import { AccountsDatabase } from "../AccountsDatabase.ts";
+import { AccountsDatabase } from "../../src/server/AccountsDatabase.ts";
 
 const migration = new URL(
-  "../../../migrations/0001_accounts.sql",
+  "../../migrations/0001_accounts.sql",
   import.meta.url
 );
 

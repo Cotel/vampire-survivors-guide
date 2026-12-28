@@ -8,7 +8,7 @@ import { FetchHttpClient } from "effect/http";
 import { Ids } from "#contracts";
 import { GuideApi, sessionClient } from "#domain";
 
-import { steamAnswer } from "../../src/server/testing/steam.ts";
+import { steamAnswer } from "../../test/server/steam.ts";
 
 /** Only signs sessions of the server these tests start. */
 export const SESSION_SECRET = "only for the tests on this computer";

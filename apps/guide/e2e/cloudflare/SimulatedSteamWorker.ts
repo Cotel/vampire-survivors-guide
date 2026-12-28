@@ -5,7 +5,7 @@ import { HttpClient, HttpClientResponse } from "effect/http";
 import { makeApp } from "../../src/server/App.ts";
 import { HostedLive } from "../../src/server/Hosted.ts";
 import { rehearse, rehearseSessions } from "../../src/server/Rehearsal.ts";
-import { confirmAnswer } from "../../src/server/testing/steam.ts";
+import { confirmAnswer } from "../../test/server/steam.ts";
 
 rehearse();
 void rehearseSessions();

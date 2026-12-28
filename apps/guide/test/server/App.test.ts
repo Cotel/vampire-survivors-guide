@@ -19,16 +19,12 @@ import { Socket } from "effect/socket";
 import { Account, Ids } from "#contracts";
 import { AchievementSource, GuideApi, sessionClient } from "#domain";
 
-import { AccountsDatabase } from "./AccountsDatabase.ts";
-import { GuideLive, makeApp } from "./App.ts";
-import * as Sessions from "./Sessions.ts";
-import * as SteamOpenId from "./SteamOpenId.ts";
-import {
-  accountsIn,
-  InMemoryAccounts,
-  openAccounts,
-} from "./testing/accounts.ts";
-import { confirmAnswer, fakeSteam, steamAnswer } from "./testing/steam.ts";
+import { AccountsDatabase } from "../../src/server/AccountsDatabase.ts";
+import { GuideLive, makeApp } from "../../src/server/App.ts";
+import * as Sessions from "../../src/server/Sessions.ts";
+import * as SteamOpenId from "../../src/server/SteamOpenId.ts";
+import { accountsIn, InMemoryAccounts, openAccounts } from "./accounts.ts";
+import { confirmAnswer, fakeSteam, steamAnswer } from "./steam.ts";
 
 const player = Ids.ProfileId.make("76561190000000001");
 const stranger = Ids.ProfileId.make("76561190000000002");

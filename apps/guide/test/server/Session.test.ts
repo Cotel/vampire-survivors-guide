@@ -7,8 +7,8 @@ import { TestClock } from "effect/testing";
 import { Ids } from "#contracts";
 import { GuideApi, Session, Unauthorized } from "#domain";
 
-import { LIVE_AUTHORIZATION, SessionLive } from "./Session.ts";
-import { Sessions } from "./Sessions.ts";
+import { LIVE_AUTHORIZATION, SessionLive } from "../../src/server/Session.ts";
+import { Sessions } from "../../src/server/Sessions.ts";
 
 const SignedIn = SessionLive.pipe(
   Layer.provide(

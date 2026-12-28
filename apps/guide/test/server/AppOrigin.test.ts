@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { ConfigProvider, Effect } from "effect";
 
-import { AppOrigin } from "./AppOrigin.ts";
+import { AppOrigin } from "../../src/server/AppOrigin.ts";
 
 const read = (address: string) =>
   AppOrigin.parse(ConfigProvider.fromUnknown({ APP_ORIGIN: address }));

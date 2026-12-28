@@ -1,6 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
 
-import { devConfig } from "../tools/devConfig.ts";
+import { devConfig } from "../../tools/devConfig.ts";
 
 describe("pnpm dev configuration", () => {
   it("keeps practice separate even when Steam credentials exist", () => {

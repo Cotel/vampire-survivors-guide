@@ -82,7 +82,7 @@ export default defineConfig({
   options: { typeAware: true },
   overrides: [
     fence(
-      ["packages/contracts/src/**"],
+      ["packages/contracts/{src,test}/**"],
       [
         ...platform,
         ...cloud,
@@ -116,22 +116,22 @@ export default defineConfig({
       "El dominio no sabe dónde se aloja ni quién lo muestra."
     ),
     fence(
-      ["apps/guide/data/**"],
+      ["apps/guide/{data,test/data}/**"],
       [...platform, ...cloud, "@guide/*", "#*", "!#contracts"],
       "Los datos solo dependen de contratos."
     ),
     fence(
-      ["apps/guide/src/server/**"],
+      ["apps/guide/{src,test}/server/**"],
       [...platform, ...ui, "@guide/*"],
       "El servidor no conoce la interfaz."
     ),
     fence(
-      ["apps/guide/src/ui/**"],
+      ["apps/guide/{src,test}/ui/**"],
       [...cloud, "#server*", "#domain", "#planner", "@guide/*", "#data/*"],
       "La interfaz llega al servidor solo por la Api y al motor por #planning."
     ),
     fence(
-      ["apps/guide/src/ui/planning/**"],
+      ["apps/guide/{src,test}/ui/planning/**"],
       [
         ...platform,
         ...cloud,

@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
 
-import { Catalog, Ids } from "#contracts";
+import { Catalog, Ids } from "../src/index.ts";
 
 describe("ProfileId", () => {
   it.effect("accepts a SteamID64", () =>

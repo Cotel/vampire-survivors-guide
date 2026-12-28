@@ -1,6 +1,6 @@
 /**
  * The server on this computer, for development and browser tests:
- * `node src/server/local.ts`. Progress lives in memory and Steam is never
+ * `node test/server/local.ts`. Progress lives in memory and Steam is never
  * asked, so it needs no secrets. Never deploy it: anyone can sign in as anyone.
  * Sessions are Better Auth's own, on an SQLite that is lost when it stops.
  *
@@ -18,10 +18,13 @@ import { HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import { Ids } from "#contracts";
 
-import { GuideLive, makeApp } from "./App.ts";
-import { LocalAchievements, LocalSteamOpenId } from "./Practice.ts";
-import * as Sessions from "./Sessions.ts";
-import { InMemoryAccounts } from "./testing/accounts.ts";
+import { GuideLive, makeApp } from "../../src/server/App.ts";
+import {
+  LocalAchievements,
+  LocalSteamOpenId,
+} from "../../src/server/Practice.ts";
+import * as Sessions from "../../src/server/Sessions.ts";
+import { InMemoryAccounts } from "./accounts.ts";
 
 const testSession = Effect.gen(function* () {
   const request = yield* HttpServerRequest.HttpServerRequest;

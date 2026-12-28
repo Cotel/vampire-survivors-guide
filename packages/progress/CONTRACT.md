@@ -113,7 +113,7 @@ Medido el 2026-12-26, antes de Better Auth, con workerd en local: Worker y objet
 
 ## En local
 
-`node src/server/local.ts` sirve todo en `http://127.0.0.1:8787`, en memoria, sin secretos y sin llamar a Steam. Las sesiones de prueba están explicadas al principio de ese archivo. Usa Better Auth de verdad sobre un SQLite en memoria.
+`node test/server/local.ts` sirve todo en `http://127.0.0.1:8787`, en memoria, sin secretos y sin llamar a Steam. Las sesiones de prueba están explicadas al principio de ese archivo. Usa Better Auth de verdad sobre un SQLite en memoria.
 
 Lo necesitan las pruebas de navegador, que entran como muchos jugadores distintos. Tiene un límite: su modo en memoria no entrega el rechazo de una vista en vivo (`@alchemy.run/domain` 2.0.0-beta.88). Un dispositivo cerrado desde otro deja de recibir datos, pero no vuelve a la pantalla de entrada hasta que pide algo. En el motor de Cloudflare sí vuelve, y lo comprueba `pnpm test:cloudflare`.
 

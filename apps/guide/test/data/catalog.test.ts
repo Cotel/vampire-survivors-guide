@@ -6,7 +6,9 @@ import { Array, Match, pipe, Record, Schema } from "effect";
 import { Catalog } from "#contracts";
 
 const catalog = Schema.decodeUnknownSync(Catalog.Catalog)(
-  JSON.parse(readFileSync(new URL("catalog.json", import.meta.url), "utf-8"))
+  JSON.parse(
+    readFileSync(new URL("../../data/catalog.json", import.meta.url), "utf-8")
+  )
 );
 const { bindings, builds, entities, objectives, packs, ratings, recipes } =
   catalog;

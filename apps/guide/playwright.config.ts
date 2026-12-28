@@ -19,7 +19,7 @@ export default defineConfig({
   use: { baseURL, trace: "retain-on-failure" },
   webServer: [
     {
-      command: "node src/server/local.ts",
+      command: "node test/server/local.ts",
       env: { PORT: String(apiPort) },
       port: apiPort,
       reuseExistingServer: false,

@@ -4,8 +4,8 @@ import type { HttpClientRequest } from "effect/http";
 
 import { Ids } from "#contracts";
 
-import { layerOrigin, SteamOpenId } from "./SteamOpenId.ts";
-import { confirmAnswer, fakeSteam, steamAnswer } from "./testing/steam.ts";
+import { layerOrigin, SteamOpenId } from "../../src/server/SteamOpenId.ts";
+import { confirmAnswer, fakeSteam, steamAnswer } from "./steam.ts";
 
 const player = Ids.ProfileId.make("76561190000000001");
 const origin = "https://guide.test";

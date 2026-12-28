@@ -51,7 +51,7 @@ La prueba automática `pnpm test:restart` no necesita cuenta ni claves. No la la
 
 No necesita cuenta ni claves:
 
-1. Para esta prueba interna, abre dos terminales en `apps/guide`. Ejecuta `node src/server/local.ts` en una y `pnpm exec vite` en la otra.
+1. Para esta prueba interna, abre dos terminales en `apps/guide`. Ejecuta `node test/server/local.ts` en una y `pnpm exec vite` en la otra.
 2. Abre la dirección que muestra Vite, añadiendo `/api/test-session?profileId=76561190000000101`. Para repetir la prueba desde cero, cambia los últimos dígitos; que no acabe en 8 ni en 9.
 3. En las herramientas del navegador, bloquea las peticiones a `*/api/rpc/`, con la barra final.
 4. Marca un DLC y pulsa «Save my DLCs». A los pocos segundos sale «We couldn't save your DLCs» y, en Profile, el DLC sigue marcado. Import muestra además su propio aviso de conexión, porque el bloqueo también corta la lectura de Steam.
