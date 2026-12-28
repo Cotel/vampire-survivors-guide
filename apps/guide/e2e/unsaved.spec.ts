@@ -1,10 +1,11 @@
 import { expect, test } from "@playwright/test";
-import type { Page, Route } from "@playwright/test";
+import type { Page, Route, WebSocketRoute } from "@playwright/test";
 import { Array, Effect, Schema } from "effect";
 
 import {
   chooseBaseGame,
   deviceOf,
+  openSection,
   profileFor,
   readProgress,
   settled,
@@ -272,4 +273,91 @@ test("empezar, marcar y terminar sin servidor llega entero y en orden", async ({
 
   expect(progress?.activeRun).toBeNull();
   expect(progress?.operations).toMatchObject([{ kind: "run" }]);
+});
+
+const signInLink = (page: Page) =>
+  page.getByRole("link", { name: "Sign in with Steam" });
+
+const expectSignInSaysSo = async (page: Page) => {
+  await expect(signInLink(page)).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveText(
+    "Your session ended, and your last changes may not have been saved. Please sign in again."
+  );
+  await expect(page).toHaveURL("/");
+};
+
+/** Every question of the browser: nobody should have to answer one here. */
+const recordQuestions = (page: Page) => {
+  const questions = Array.empty<string>();
+  page.on("dialog", async (question) => {
+    questions.push(question.type());
+    await question.accept();
+  });
+
+  return questions;
+};
+
+test("si la sesión caducó, el guardado pendiente no se pierde en silencio", async ({
+  page,
+}, { project }) => {
+  await play(page, profileFor(67, project.name));
+  const questions = recordQuestions(page);
+  const server = await loseSaves(page);
+  await tickTwo(page);
+
+  await expect(page.getByText(unsaved)).toBeVisible();
+
+  await page.context().clearCookies();
+  server.isDown = false;
+  await expectSignInSaysSo(page);
+
+  expect(questions).toStrictEqual([]);
+});
+
+for (const { hasPending, id, name } of [
+  { hasPending: true, id: 68, name: "lo dice si queda algo pendiente" },
+  { hasPending: false, id: 69, name: "no avisa si estaba todo guardado" },
+]) {
+  test(`si la vista en vivo descubre que la sesión caducó, ${name}`, async ({
+    page,
+  }, { project }) => {
+    const live = Array.empty<WebSocketRoute>();
+    await page.routeWebSocket(/\/api\/rpc/u, (socket) => {
+      live.push(socket);
+      socket.connectToServer();
+    });
+    await play(page, profileFor(id, project.name));
+    const questions = recordQuestions(page);
+    await loseSaves(page);
+
+    if (hasPending) {
+      await tickTwo(page);
+
+      await expect(page.getByText(unsaved)).toBeVisible();
+    }
+
+    await page.context().clearCookies();
+    await live.at(-1)?.close({ code: 1012 });
+
+    await (hasPending
+      ? expectSignInSaysSo(page)
+      : expect(signInLink(page)).toBeVisible());
+
+    await expect(page.getByRole("alert")).toHaveCount(hasPending ? 1 : 0);
+
+    expect(questions).toStrictEqual([]);
+  });
+}
+
+test("si la sesión caducó, marcar un objetivo tampoco se pierde en silencio", async ({
+  page,
+}, { project }) => {
+  await signIn(page, profileFor(70, project.name));
+  await chooseBaseGame(page);
+  await openSection(page, "Progress");
+  const goals = page.getByRole("region", { name: "All your goals" });
+  await goals.getByRole("checkbox").first().check();
+  await page.context().clearCookies();
+  await goals.getByRole("button", { name: "Save 1 change" }).click();
+  await expectSignInSaysSo(page);
 });

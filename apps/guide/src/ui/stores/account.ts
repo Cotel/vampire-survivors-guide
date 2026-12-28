@@ -1,6 +1,6 @@
 import { Effect, Option } from "effect";
 import { HttpApiClient } from "effect/http-api";
-import { Atom } from "effect/reactivity";
+import { Atom, AtomRegistry } from "effect/reactivity";
 
 import { Account } from "#account";
 import { patiently, runtime } from "#ui/lib/client.ts";
@@ -25,8 +25,21 @@ export const startOver = Effect.sync(() => {
   window.location.assign("/");
 });
 
-const startOverIfSignedOut = ({ _tag }: Failure.Tagged) =>
-  _tag === "Unauthorized" || _tag === "NotOwner" ? startOver : Effect.void;
+/** The app starts over then: only it knows whether something was left unsaved. */
+export const hasSessionEndedAtom = Atom.keepAlive(Atom.make(false));
+
+const startOverIfSignedOut = Effect.fnUntraced(function* ({
+  _tag,
+}: Failure.Tagged) {
+  if (_tag === "Unauthorized") {
+    const registry = yield* AtomRegistry.AtomRegistry;
+    registry.set(hasSessionEndedAtom, true);
+  }
+
+  if (_tag === "NotOwner") {
+    yield* startOver;
+  }
+});
 
 /** The session ended, or another tab signed in with another account. */
 export const startOverWhenSignedOut = <
@@ -35,7 +48,7 @@ export const startOverWhenSignedOut = <
   Requirements,
 >(
   effect: Effect.Effect<Success, Error, Requirements>
-): Effect.Effect<Success, Error, Requirements> =>
+): Effect.Effect<Success, Error, Requirements | AtomRegistry.AtomRegistry> =>
   Effect.tapError(effect, startOverIfSignedOut);
 
 /** Kept alive: leaving the screen must not leave the player signed in. */

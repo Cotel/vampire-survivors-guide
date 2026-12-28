@@ -23,10 +23,14 @@ const failures = [
     reason: "Unavailable",
     text: "Signing in isn't working right now. Please try again in a few minutes.",
   },
+  {
+    reason: "Unsaved",
+    text: "Your session ended, and your last changes may not have been saved. Please sign in again.",
+  },
 ];
 
 for (const { reason, text } of failures) {
-  test(`si la entrada con Steam acaba en ${reason}, lo explica y deja reintentar`, async ({
+  test(`si se vuelve a la entrada con ${reason}, lo explica y deja reintentar`, async ({
     page,
   }) => {
     await page.goto(`/?signIn=${reason}`);
