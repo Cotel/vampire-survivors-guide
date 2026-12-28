@@ -2,9 +2,10 @@ import { assert, describe, it } from "@effect/vitest";
 import { Effect, Queue } from "effect";
 import { vi } from "vitest";
 
+import { PlannerWorker } from "#planning";
+
+import type * as Protocol from "../../../src/ui/planning/Protocol.ts";
 import { catalog } from "./fixture.ts";
-import { PlannerWorker } from "./PlannerWorker.ts";
-import type * as Protocol from "./Protocol.ts";
 
 const load: Protocol.Request = { catalog, type: "load" };
 

@@ -3,12 +3,10 @@ import { Array, Effect, Exit, Fiber, Layer, Queue, Scope } from "effect";
 
 import type { Planner } from "#contracts";
 import { makePlanner } from "#planner";
+import { PlanFailure, PlannerClient, PlannerWorker } from "#planning";
 
+import type * as Protocol from "../../../src/ui/planning/Protocol.ts";
 import { catalog, request } from "./fixture.ts";
-import * as PlanFailure from "./PlanFailure.ts";
-import { PlannerClient } from "./PlannerClient.ts";
-import { PlannerWorker } from "./PlannerWorker.ts";
-import type * as Protocol from "./Protocol.ts";
 
 /** Requests that can be told apart in what the worker receives. */
 const requestFor = (gold: number): Planner.PlanRequest => ({

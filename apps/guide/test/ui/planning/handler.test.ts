@@ -3,8 +3,8 @@ import { Effect, Option } from "effect";
 
 import { makePlanner } from "#planner";
 
+import { makeHandler } from "../../../src/ui/planning/handler.ts";
 import { catalog, request } from "./fixture.ts";
-import { makeHandler } from "./handler.ts";
 
 const ask = { request, requestId: 7, type: "plan" };
 
