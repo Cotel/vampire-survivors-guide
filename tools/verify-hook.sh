@@ -98,7 +98,7 @@ while IFS="|" read -r _ file code _; do
   mkdir -p "$(dirname "apps/guide/$file")"
   printf '%s\n' "$code" > "apps/guide/$file"
 done <<<"$cases"
-git add apps/guide
+git add apps/guide/package.json apps/guide/src apps/guide/test
 
 if output=$(hook); then
   echo "$output"
@@ -138,7 +138,7 @@ import * as Import from "./import.ts";
 
 export const initial = Import.Import.Idle();
 TS
-git add apps/guide
+git add apps/guide/package.json apps/guide/src apps/guide/test
 printf 'export const answer   =   42\n' > packages/planner/src/unformatted.ts
 git add packages/planner/src/unformatted.ts
 
