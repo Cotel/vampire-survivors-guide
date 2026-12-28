@@ -320,7 +320,8 @@ test("un rechazo HTTP permanente se enseña como error y no se reintenta", async
     sent += 1;
     await route.fulfill({ status: 403 });
   });
-  await goalsOf(page).getByRole("checkbox").first().check();
+  // Not `check`: the refusal may untick it before Playwright looks.
+  await goalsOf(page).getByRole("checkbox").first().click();
 
   await expect(alertOf(page)).toContainText(
     "Your last changes to it weren't saved."
