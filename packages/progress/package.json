@@ -1,0 +1,26 @@
+{
+  "name": "@guide/progress",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#contracts": "@guide/contracts"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client/index.ts"
+  },
+  "scripts": {
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "test": "vitest run --maxWorkers=2 --testTimeout=20000"
+  },
+  "dependencies": {
+    "@alchemy.run/domain": "2.0.0-beta.88",
+    "@guide/contracts": "workspace:*",
+    "effect": "4.2.2"
+  },
+  "devDependencies": {
+    "@distilled.cloud/cloudflare": "1.0.0-rc.23",
+    "@effect/vitest": "4.2.2",
+    "vitest": "5.1.2"
+  }
+}

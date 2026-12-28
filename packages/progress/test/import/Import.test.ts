@@ -4,6 +4,13 @@ import { Effect } from "effect";
 import type { Catalog, Progress } from "#contracts";
 
 import {
+  diffImport,
+  observe,
+  pendingImport,
+} from "../../src/import/Observation.ts";
+import { remainingOf } from "../../src/import/Remaining.ts";
+import { parseSave } from "../../src/import/SaveFile.ts";
+import {
   arca,
   bindings,
   entity,
@@ -11,10 +18,7 @@ import {
   hollowHeart,
   objective,
   secret,
-} from "../testing/fixtures.ts";
-import { diffImport, observe, pendingImport } from "./Observation.ts";
-import { remainingOf } from "./Remaining.ts";
-import { parseSave } from "./SaveFile.ts";
+} from "../fixtures.ts";
 
 const confirmed: Progress.Mark = { sources: ["manual"], status: "confirmed" };
 const denied: Progress.Mark = { sources: ["manual"], status: "denied" };

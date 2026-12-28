@@ -236,6 +236,9 @@ importers:
       '@guide/planner':
         specifier: workspace:*
         version: link:../../packages/planner
+      '@guide/progress':
+        specifier: workspace:*
+        version: link:../../packages/progress
       better-auth:
         specifier: 1.7.32
         version: 1.7.32(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@types/node@24.19.5)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.6(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1)))
@@ -315,10 +318,32 @@ importers:
     devDependencies:
       '@effect/vitest':
         specifier: 4.2.2
-        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@24.19.5)(jsdom@31.3.0)(vite@8.4.6(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1)))
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@24.19.5)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.6(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1)))
       vitest:
         specifier: 5.1.2
-        version: 5.1.2(@types/node@24.19.5)(jsdom@31.3.0)(vite@8.4.6(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1))
+        version: 5.1.2(@types/node@24.19.5)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.6(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/progress:
+    dependencies:
+      '@alchemy.run/domain':
+        specifier: 2.0.0-beta.88
+        version: 2.0.0-beta.88(@alchemy.run/cloudflare@2.0.0-beta.88(@cloudflare/workers-types@5.20261223.1)(@effect/platform-node@4.2.2(effect@4.2.2)(redis@6.4.0))(@types/node@24.19.5)(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.2(effect@4.2.2)(redis@6.4.0))(@types/react@19.3.4)(effect@4.2.2)(vite@8.4.6(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.4))(effect@4.2.2)(typescript@7.1.2)(vite@8.4.6(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1)))(@distilled.cloud/cloudflare@1.0.0-rc.23(effect@4.2.2))(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.2(effect@4.2.2)(redis@6.4.0))(@types/react@19.3.4)(effect@4.2.2)(vite@8.4.6(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.4))(effect@4.2.2)
+      '@guide/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      effect:
+        specifier: 4.2.2
+        version: 4.2.2
+    devDependencies:
+      '@distilled.cloud/cloudflare':
+        specifier: 1.0.0-rc.23
+        version: 1.0.0-rc.23(effect@4.2.2)
+      '@effect/vitest':
+        specifier: 4.2.2
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@24.19.5)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.6(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1)))
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@24.19.5)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.6(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1))
 
 packages:
 
@@ -3419,11 +3444,6 @@ snapshots:
       effect: 4.2.2
       vitest: 5.1.2(@types/node@24.19.5)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.6(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1))
 
-  '@effect/vitest@4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@24.19.5)(jsdom@31.3.0)(vite@8.4.6(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1)))':
-    dependencies:
-      effect: 4.2.2
-      vitest: 5.1.2(@types/node@24.19.5)(jsdom@31.3.0)(vite@8.4.6(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1))
-
   '@emnapi/core@1.11.2':
     dependencies:
       '@emnapi/wasi-threads': 1.2.2
@@ -3444,8 +3464,6 @@ snapshots:
     dependencies:
       tslib: 2.9.1
     optional: true
-
-  '@exodus/bytes@1.16.0': {}
 
   '@exodus/bytes@1.16.0(@noble/hashes@2.5.1)':
     optionalDependencies:
@@ -4307,13 +4325,6 @@ snapshots:
 
   csstype@3.2.4: {}
 
-  data-urls@8.0.0:
-    dependencies:
-      whatwg-mimetype: 5.0.0
-      whatwg-url: 17.3.2
-    transitivePeerDependencies:
-      - '@noble/hashes'
-
   data-urls@8.0.0(@noble/hashes@2.5.1):
     dependencies:
       whatwg-mimetype: 5.0.0
@@ -4441,12 +4452,6 @@ snapshots:
 
   graceful-fs@4.2.12: {}
 
-  html-encoding-sniffer@7.0.0:
-    dependencies:
-      '@exodus/bytes': 1.16.0
-    transitivePeerDependencies:
-      - '@noble/hashes'
-
   html-encoding-sniffer@7.0.0(@noble/hashes@2.5.1):
     dependencies:
       '@exodus/bytes': 1.16.0(@noble/hashes@2.5.1)
@@ -4496,30 +4501,6 @@ snapshots:
   jose@6.3.1: {}
 
   js-tokens@4.0.0: {}
-
-  jsdom@31.3.0:
-    dependencies:
-      '@exodus/bytes': 1.16.0
-      bcp-47: 3.0.1
-      bcp-47-match: 3.0.0
-      character-entities: 2.0.2
-      data-urls: 8.0.0
-      decimal.js: 10.6.0
-      html-encoding-sniffer: 7.0.0
-      is-potential-custom-element-name: 1.0.1
-      lru-cache: 11.6.6
-      parse5: 8.1.1
-      parse5-parser-stream: 8.1.1
-      saxes: 6.0.0
-      tough-cookie: 6.1.1
-      undici: 8.14.1
-      w3c-xmlserializer: 6.0.0
-      webidl-conversions: 8.0.1
-      whatwg-mimetype: 5.0.0
-      whatwg-url: 17.3.2
-      xml-name-validator: 5.0.0
-    transitivePeerDependencies:
-      - '@noble/hashes'
 
   jsdom@31.3.0(@noble/hashes@2.5.1):
     dependencies:
@@ -5168,28 +5149,6 @@ snapshots:
     transitivePeerDependencies:
       - msw
 
-  vitest@5.1.2(@types/node@24.19.5)(jsdom@31.3.0)(vite@8.4.6(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1)):
-    dependencies:
-      '@types/chai': 5.2.3
-      '@vitest/mocker': 5.1.2(vite@8.4.6(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1))
-      chai: 6.3.0
-      es-module-lexer: 2.3.2
-      expect-type: 1.4.0
-      magic-string: 1.5.3
-      obug: 3.0.0
-      picomatch: 4.0.7
-      std-env: 4.3.0
-      tinybench: 6.2.6
-      tinyexec: 1.6.0
-      tinyglobby: 0.2.17
-      vite: 8.4.6(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1)
-      why-is-node-running: 3.2.1
-    optionalDependencies:
-      '@types/node': 24.19.5
-      jsdom: 31.3.0
-    transitivePeerDependencies:
-      - msw
-
   w3c-xmlserializer@6.0.0:
     dependencies:
       xml-name-validator: 5.0.0
@@ -5197,14 +5156,6 @@ snapshots:
   webidl-conversions@8.0.1: {}
 
   whatwg-mimetype@5.0.0: {}
-
-  whatwg-url@17.3.2:
-    dependencies:
-      '@exodus/bytes': 1.16.0
-      tr46: 7.0.0
-      webidl-conversions: 8.0.1
-    transitivePeerDependencies:
-      - '@noble/hashes'
 
   whatwg-url@17.3.2(@noble/hashes@2.5.1):
     dependencies:

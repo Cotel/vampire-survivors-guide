@@ -3,7 +3,7 @@ import { Effect, Layer } from "effect";
 import { Ids } from "#contracts";
 import type { Catalog, Progress } from "#contracts";
 
-import { AchievementSource } from "../Steam/AchievementSource.ts";
+import { AchievementSource } from "../src/steam/AchievementSource.ts";
 
 /** Invented accounts: neither belongs to a real player. */
 export const player = Ids.ProfileId.make("76561190000000001");

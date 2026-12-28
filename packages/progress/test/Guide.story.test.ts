@@ -5,39 +5,42 @@ import { Array, Layer } from "effect";
 import { Catalog } from "#contracts";
 import type { Progress as Contract } from "#contracts";
 
-import { CurrentActor } from "./CurrentActor.context.ts";
-import { Guide, GuideHandlers } from "./Guide.model.ts";
-import { pendingImport } from "./Import/Observation.ts";
-import { AdaptRun, RunAdapted } from "./Profile/AdaptRun.command.ts";
+import { CurrentActor } from "../src/CurrentActor.context.ts";
+import { Guide, GuideHandlers } from "../src/Guide.model.ts";
+import { pendingImport } from "../src/import/Observation.ts";
+import { AdaptRun, RunAdapted } from "../src/profile/AdaptRun.command.ts";
 import {
   ApplyImport,
   ImportApplied,
   StalePreview,
-} from "./Profile/ApplyImport.command.ts";
+} from "../src/profile/ApplyImport.command.ts";
 import {
   ConfigureProfile,
   ProfileConfigured,
-} from "./Profile/ConfigureProfile.command.ts";
-import { DiscardRun, RunDiscarded } from "./Profile/DiscardRun.command.ts";
-import { FinishRun, RunFinished } from "./Profile/FinishRun.command.ts";
-import { EntriesMarked, MarkEntries } from "./Profile/MarkEntries.command.ts";
-import { NotOwner } from "./Profile/NotOwner.rejection.ts";
-import { MAX_OPERATIONS } from "./Profile/Operation.ts";
-import type { Change, StoredOperation } from "./Profile/Operation.ts";
-import { Profile } from "./Profile/Profile.aggregate.ts";
-import { Progress } from "./Profile/Progress.view.ts";
+} from "../src/profile/ConfigureProfile.command.ts";
+import { DiscardRun, RunDiscarded } from "../src/profile/DiscardRun.command.ts";
+import { FinishRun, RunFinished } from "../src/profile/FinishRun.command.ts";
+import {
+  EntriesMarked,
+  MarkEntries,
+} from "../src/profile/MarkEntries.command.ts";
+import { NotOwner } from "../src/profile/NotOwner.rejection.ts";
+import { MAX_OPERATIONS } from "../src/profile/Operation.ts";
+import type { Change, StoredOperation } from "../src/profile/Operation.ts";
+import { Profile } from "../src/profile/Profile.aggregate.ts";
+import { Progress } from "../src/profile/Progress.view.ts";
 import {
   RunAlreadyFinished,
   RunInProgress,
   RunNotActive,
-} from "./Profile/Run.rejection.ts";
-import { RunStarted, StartRun } from "./Profile/StartRun.command.ts";
+} from "../src/profile/Run.rejection.ts";
+import { RunStarted, StartRun } from "../src/profile/StartRun.command.ts";
 import {
   OperationNotFound,
   OperationUndone,
   UndoOperation,
-} from "./Profile/UndoOperation.command.ts";
-import { SteamAchievements } from "./Steam/SteamAchievements.query.ts";
+} from "../src/profile/UndoOperation.command.ts";
+import { SteamAchievements } from "../src/steam/SteamAchievements.query.ts";
 import {
   arca,
   garlic,
@@ -49,7 +52,7 @@ import {
   setup,
   steamAnswers,
   stranger,
-} from "./testing/fixtures.ts";
+} from "./fixtures.ts";
 
 const achievements = { achieved: ["GARLIC"], tracked: ["GARLIC"] };
 

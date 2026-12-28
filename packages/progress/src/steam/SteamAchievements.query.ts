@@ -3,7 +3,7 @@ import { Effect } from "effect";
 
 import { Ids, Progress } from "#contracts";
 
-import { mustOwn, NotOwner } from "../Profile/NotOwner.rejection.ts";
+import { mustOwn, NotOwner } from "../profile/NotOwner.rejection.ts";
 import { Session } from "../Session.middleware.ts";
 import {
   AchievementSource,

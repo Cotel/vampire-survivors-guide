@@ -2,9 +2,13 @@ import path from "node:path";
 
 import type { ESTree, Plugin } from "@oxlint/plugins";
 
+const isTest = (file: string) =>
+  /^(?:apps|packages)\/[^/]+\/test\//u.test(file);
+
+/** A test keeps the limits of the folder it mirrors: `test/ui` those of `src/ui`. */
 const areaOf = (file: string) =>
-  /^(?:packages\/(?:contracts|planner)\/src|apps\/guide\/(?:data|src\/(?:domain|server|ui(?:\/(?:features\/[^/]+|planning))?)))\//u.exec(
-    file
+  /^(?:packages\/[^/]+|apps\/guide\/(?:data|server|ui(?:\/(?:features\/[^/]+|planning))?))\//u.exec(
+    file.replace(/(?<=^(?:apps|packages)\/[^/]+\/)(?:src|test)\//u, "")
   )?.[0];
 
 const plugin: Plugin = {
@@ -29,6 +33,13 @@ const plugin: Plugin = {
             context.report({
               node,
               message: "Use the public alias to cross a module boundary.",
+            });
+          }
+
+          if (isTest(target) && !isTest(file)) {
+            context.report({
+              node,
+              message: "Code must not import its tests.",
             });
           }
         };

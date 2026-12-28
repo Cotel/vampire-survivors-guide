@@ -4,8 +4,8 @@
   "type": "module",
   "imports": {
     "#contracts": "@guide/contracts",
-    "#domain": "./src/domain/index.ts",
-    "#api": "./src/domain/client/index.ts",
+    "#domain": "@guide/progress",
+    "#api": "@guide/progress/client",
     "#planner": "@guide/planner",
     "#server": "./src/server/index.ts",
     "#data/*": "./data/*",
@@ -34,6 +34,7 @@
     "@effect/platform-browser": "4.2.2",
     "@guide/contracts": "workspace:*",
     "@guide/planner": "workspace:*",
+    "@guide/progress": "workspace:*",
     "better-auth": "1.7.32",
     "effect": "4.2.2",
     "react": "19.3.1",

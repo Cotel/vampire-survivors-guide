@@ -100,7 +100,7 @@ export default defineConfig({
       "El motor es TypeScript puro: solo contratos y effect."
     ),
     fence(
-      ["apps/guide/src/domain/**"],
+      ["packages/progress/{src,test}/**"],
       [
         ...platform,
         "alchemy",

@@ -9,7 +9,7 @@ trap 'cd "$root"; git -C "$root" worktree remove --force "$sandbox/repo" >/dev/n
 
 git -C "$root" worktree add --quiet --detach "$sandbox/repo" HEAD
 ln -s "$root/node_modules" "$sandbox/repo/node_modules"
-for package in apps/guide packages/contracts packages/planner; do
+for package in apps/guide packages/*; do
   ln -s "$root/$package/node_modules" "$sandbox/repo/$package/node_modules"
 done
 cd "$sandbox/repo"

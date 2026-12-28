@@ -56,7 +56,12 @@ const linesOf = (file: string) =>
   );
 
 const sources = Array.flatMap(
-  ["src", "../../packages/contracts/src", "../../packages/planner/src"],
+  [
+    "src",
+    "../../packages/contracts/src",
+    "../../packages/planner/src",
+    "../../packages/progress/src",
+  ],
   (folder) =>
     Array.map(
       Array.filter(
