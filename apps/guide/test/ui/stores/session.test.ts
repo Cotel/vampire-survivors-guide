@@ -234,6 +234,28 @@ describe("jugar la run", () => {
     ]);
   });
 
+  it("dos piezas imposibles seguidas cuentan las dos, aunque el primer plan no haya llegado", () => {
+    const [adapting, commands] = play(
+      [
+        Message.ReportedImpossible({ id: "passive:hollow-heart", minute: 3 }),
+        Message.ReportedImpossible({ id: "weapon:fire-wand", minute: 4 }),
+      ],
+      playing
+    );
+    const both = ["passive:hollow-heart", "weapon:fire-wand"];
+
+    expect(commands.at(-1)).toMatchObject({
+      request: { inProgress: { impossible: both, minute: 4 } },
+    });
+
+    const [session] = play(
+      [Message.ReceivedPlan({ plan, requestId: adapting.lastRequestId })],
+      adapting
+    );
+
+    expect(guideOf(session).impossible).toStrictEqual(both);
+  });
+
   it("si ya no cabe ningún objetivo, deja los hechos y aplaza el resto", () => {
     const [adapting] = play(
       [Message.ReportedImpossible({ id: "weapon:fire-wand", minute: 3 })],

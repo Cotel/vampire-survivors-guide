@@ -21,8 +21,7 @@ export type Edit = Data.TaggedEnum<{
   SetGoal: { readonly goal: Planner.RunGoal; readonly isAchieved: boolean };
   SetPiece: { readonly itemId: string; readonly isHeld: boolean };
   Adapt: {
-    readonly impossibleId: string;
-    /** The run as it was when the plan for the rest of it was made. */
+    /** The run as it was when the plan for the rest of it was made, with what is impossible. */
     readonly inProgress: Planner.InProgress;
     readonly plan: Planner.Plan;
   };
@@ -111,12 +110,12 @@ const heldAmong = (guide: Guide, piecesOfKind: readonly Planner.Piece[]) =>
 
 export const toInProgress = (
   guide: Guide,
-  { minute, impossibleId }: { minute: number; impossibleId: string }
+  { impossible, minute }: Pick<Planner.InProgress, "impossible" | "minute">
 ): Planner.InProgress => ({
   achieved: guide.achieved,
   arcanas: heldAmong(guide, guide.run.arcanas),
   character: guide.run.character,
-  impossible: Array.dedupe([...guide.impossible, impossibleId]),
+  impossible: Array.dedupe([...guide.impossible, ...impossible]),
   minute,
   modes: guide.run.modes,
   passives: heldAmong(guide, guide.run.passives),
@@ -128,7 +127,7 @@ export const toInProgress = (
 /** Goals already done stay listed even though the planner no longer schedules them. */
 export const adapt = (
   guide: Guide,
-  { impossibleId, plan }: { impossibleId: string; plan: Planner.Plan }
+  { inProgress, plan }: Data.TaggedEnum.Value<Edit, "Adapt">
 ): Guide => {
   const replacement = plan.run ?? { ...guide.run, goals: [] };
   const doneGoals = Array.filter(guide.run.goals, ({ id }) =>
@@ -143,7 +142,7 @@ export const adapt = (
 
   return {
     ...guide,
-    impossible: Array.dedupe([...guide.impossible, impossibleId]),
+    impossible: Array.dedupe([...guide.impossible, ...inProgress.impossible]),
     // One that was left for another run may fit again in what is left of this.
     postponed: Array.filter(
       Array.dedupe([...guide.postponed, ...plan.postponed]),

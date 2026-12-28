@@ -523,13 +523,12 @@ const play = Effect.fnUntraced(function* (steps: readonly Step[]) {
       phoneEdit(({ guide }) => {
         const impossibleId = guide.run.weapons[index]?.id ?? weaponOf(index);
         const inProgress = Guide.toInProgress(guide, {
-          impossibleId,
+          impossible: [impossibleId],
           minute: 5,
         });
 
         return Option.some(
           Guide.Edit.Adapt({
-            impossibleId,
             inProgress,
             plan: planFor(inProgress),
           })

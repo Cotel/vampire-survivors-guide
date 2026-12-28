@@ -66,18 +66,13 @@ export const makeDelivery = <Failed, Requirements>({
       return edit;
     }
 
-    const { impossibleId } = edit;
-    const inProgress = Guide.toInProgress(guide, {
-      impossibleId,
-      minute: edit.inProgress.minute,
-    });
+    const inProgress = Guide.toInProgress(guide, edit.inProgress);
 
     if (Equal.equals(inProgress, edit.inProgress)) {
       return edit;
     }
 
     const replanned = Guide.Edit.Adapt({
-      impossibleId,
       inProgress,
       plan: yield* Effect.mapError(
         plan(inProgress),

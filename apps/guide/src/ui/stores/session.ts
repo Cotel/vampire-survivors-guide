@@ -21,7 +21,6 @@ export const Planning = Data.taggedEnum<Planning>();
 export type RunPhase = Data.TaggedEnum<{
   Following: Empty;
   Adapting: {
-    readonly impossibleId: string;
     readonly inProgress: Planner.InProgress;
     readonly requestId: number;
     readonly runId: Ids.RunId;
@@ -493,8 +492,12 @@ const reportImpossible = (
   Option.match(Option.all([activeRun(session), session.maybeProgress]), {
     onNone: (): Update => [session, []],
     onSome: ([{ guide, runId }, progress]): Update => {
+      // The guide does not have yet what is still waiting for its plan.
+      const waiting = RunPhase.$is("Adapting")(session.phase)
+        ? session.phase.inProgress.impossible
+        : [];
       const inProgress = Guide.toInProgress(guide, {
-        impossibleId: id,
+        impossible: [...waiting, id],
         minute,
       });
       const requestId = session.lastRequestId + 1;
@@ -504,7 +507,6 @@ const reportImpossible = (
           ...session,
           lastRequestId: requestId,
           phase: RunPhase.Adapting({
-            impossibleId: id,
             inProgress,
             requestId,
             runId,
@@ -528,11 +530,11 @@ const receivePlan = (session: Session, plan: Planner.Plan): Update => {
     return [{ ...readySession, maybePlan: Option.some(plan) }, []];
   }
 
-  const { impossibleId, inProgress } = session.phase;
+  const { inProgress } = session.phase;
 
   const [nextSession, saving] = editGuide(
     { ...readySession, phase: RunPhase.Following() },
-    () => Option.some(Guide.Edit.Adapt({ impossibleId, inProgress, plan }))
+    () => Option.some(Guide.Edit.Adapt({ inProgress, plan }))
   );
   // This plan only covers the rest of the run, and may have replaced a full one.
   const [recalculated, calculating] = recalculate(nextSession);
