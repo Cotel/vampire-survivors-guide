@@ -1,5 +1,5 @@
-import type { Model, Route, Stage } from "./model.ts";
-import { SLOTS } from "./model.ts";
+import type { Model, Route, Stage } from "./Model.ts";
+import { SLOTS } from "./Model.ts";
 import { holds, openFacts } from "./requirement.ts";
 import type { Condition } from "./requirement.ts";
 

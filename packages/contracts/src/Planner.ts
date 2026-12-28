@@ -7,7 +7,7 @@
  */
 import { Schema } from "effect";
 
-import { EntryId, Mode, PackId } from "./catalog.ts";
+import { EntryId, Mode, PackId } from "./Catalog.ts";
 
 const Ids = Schema.Array(EntryId);
 /** Minutes on the in-game clock. */

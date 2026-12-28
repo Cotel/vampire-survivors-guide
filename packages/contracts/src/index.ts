@@ -1,5 +1,5 @@
-export * as Account from "./account.ts";
-export * as Catalog from "./catalog.ts";
-export * as Ids from "./ids.ts";
-export * as Planner from "./planner.ts";
-export * as Progress from "./progress.ts";
+export * as Account from "./Account.ts";
+export * as Catalog from "./Catalog.ts";
+export * as Ids from "./Ids.ts";
+export * as Planner from "./Planner.ts";
+export * as Progress from "./Progress.ts";

@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 
-import { EntryId, PackId } from "./catalog.ts";
-import { RunId } from "./ids.ts";
+import { EntryId, PackId } from "./Catalog.ts";
+import { RunId } from "./Ids.ts";
 
 const MAX_ENTRIES = 5000;
 const MAX_GUIDE_CHARACTERS = 64 * 1024;

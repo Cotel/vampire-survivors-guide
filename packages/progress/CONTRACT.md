@@ -1,6 +1,6 @@
 # Contrato de progreso (`src/domain`, `src/server`)
 
-Los tipos están en `packages/contracts/src/progress.ts` (`import { Progress } from "#contracts"`). La Api, los errores y las funciones de importación salen de `#domain`. El dominio no importa `data/`, `packages/planner/src` ni `src/ui`.
+Los tipos están en `packages/contracts/src/Progress.ts` (`import { Progress } from "#contracts"`). La Api, los errores y las funciones de importación salen de `#domain`. El dominio no importa `data/`, `packages/planner/src` ni `src/ui`.
 
 ## Leer
 

@@ -1,7 +1,7 @@
 import type { Catalog, Planner } from "#contracts";
 
-import { SLOTS, makeModel } from "./model.ts";
-import type { Goal, ItemKind, Model, Route, Tier } from "./model.ts";
+import { SLOTS, makeModel } from "./Model.ts";
+import type { Goal, ItemKind, Model, Route, Tier } from "./Model.ts";
 import { any, holds, missingFor } from "./requirement.ts";
 import type { Condition } from "./requirement.ts";
 import { orderRoutes, search } from "./search.ts";
