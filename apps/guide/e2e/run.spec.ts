@@ -7,6 +7,7 @@ import {
   confirmAllBut,
   openSection,
   profileFor,
+  settled,
   signIn,
 } from "./profile.ts";
 
@@ -172,6 +173,7 @@ test("pregunta por el paso hecho y propone el que falta", async ({ page }, {
   await expect(goals).toContainText("Step towards “Maria Renard”");
 
   await question.getByRole("button", { exact: true, name: "Yes" }).click();
+  await settled(page);
 
   await expect(question).toBeHidden();
   await expect(goals.getByRole("listitem")).toHaveCount(1);

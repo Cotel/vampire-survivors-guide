@@ -8,6 +8,8 @@ import {
   deviceOf,
   openSection,
   profileFor,
+  readProgress,
+  settled,
   signIn,
   startRun,
 } from "./profile.ts";
@@ -37,11 +39,11 @@ for (const { reason, text } of failures) {
     ).toHaveAttribute("href", "/api/auth/steam");
 
     await page.reload();
+    await settled(page);
 
     await expect(
       page.getByRole("link", { name: "Sign in with Steam" })
     ).toBeVisible();
-    await expect(page.getByRole("alert")).toBeHidden();
   });
 }
 
@@ -50,11 +52,11 @@ for (const reason of ["nonsense", "__proto__", "constructor"]) {
     page,
   }) => {
     await page.goto(`/?signIn=${reason}`);
+    await settled(page);
 
     await expect(
       page.getByRole("link", { name: "Sign in with Steam" })
     ).toBeVisible();
-    await expect(page.getByRole("alert")).toBeHidden();
     await expect(page).toHaveURL("/");
   });
 }
@@ -92,10 +94,9 @@ test("empieza una run, la recupera al recargar, la cierra y la deshace", async (
     .getByRole("checkbox")
     .first();
   await goal.check();
-
-  await expect(page.getByText("Saving…")).toBeHidden();
-
+  await settled(page);
   await page.reload();
+  await settled(page);
 
   await expect(goal).toBeChecked();
 
@@ -114,6 +115,7 @@ test("empieza una run, la recupera al recargar, la cierra y la deshace", async (
   );
 
   await page.getByRole("button", { name: "Save result" }).click();
+  await settled(page);
 
   await expect(page.getByRole("region", { name: "Next run" })).toBeVisible();
 
@@ -140,6 +142,7 @@ test("deshacer un cambio que el servidor ya no guarda dice que es tarde", async 
   await page.getByRole("button", { name: "Finish run" }).click();
   await page.getByRole("button", { name: "I got them all" }).click();
   await page.getByRole("button", { name: "Save result" }).click();
+  await settled(page);
 
   await expect(page.getByRole("region", { name: "Next run" })).toBeVisible();
 
@@ -169,8 +172,6 @@ test("marcar dos objetivos seguidos guarda los dos y deja de avisar", async ({
   await chooseBaseGame(page);
   await startRun(page);
 
-  await expect(page.getByText("Saving…")).toBeHidden();
-
   const held = Promise.withResolvers<null>();
   await page.route("**/api/rpc/", async (route) => {
     await held.promise;
@@ -184,10 +185,13 @@ test("marcar dos objetivos seguidos guarda los dos y deja de avisar", async ({
   await expect(page.getByText("Saving…")).toBeVisible();
 
   held.resolve(null);
+  await settled(page);
+  const progress = await readProgress(page);
 
-  await expect(page.getByText("Saving…")).toBeHidden();
+  expect(progress?.activeRun?.guide).toHaveProperty("achieved.length", 2);
 
   await page.reload();
+  await settled(page);
 
   await expect(goals.getByRole("checkbox", { checked: true })).toHaveCount(2);
 });
@@ -207,6 +211,7 @@ test("descartar una run pide confirmación y no guarda nada", async ({ page }, {
 
   await page.getByRole("button", { exact: true, name: "Discard" }).click();
   await page.getByRole("button", { name: "Discard it" }).click();
+  await settled(page);
 
   await expect(page.getByRole("region", { name: "Next run" })).toBeVisible();
 
@@ -263,6 +268,7 @@ test("la pregunta avisa mientras guarda y admite no saberlo", async ({ page }, {
   await expect(page.getByRole("region", { name: "Next run" })).toBeVisible();
 
   await page.reload();
+  await settled(page);
 
   await expect(question).toBeVisible();
 
@@ -279,8 +285,8 @@ test("la pregunta avisa mientras guarda y admite no saberlo", async ({ page }, {
   ).toBeDisabled();
 
   held.resolve(null);
+  await settled(page);
 
-  await expect(page.getByText("Saving…")).toBeHidden();
   await expect(question.getByText(first ?? "", { exact: true })).toBeHidden();
 });
 

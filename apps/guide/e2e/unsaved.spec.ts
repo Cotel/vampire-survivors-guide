@@ -7,6 +7,7 @@ import {
   deviceOf,
   profileFor,
   readProgress,
+  settled,
   signIn,
   startRun,
 } from "./profile.ts";
@@ -37,8 +38,7 @@ const play = async (page: Page, profile: string) => {
   await signIn(page, profile);
   await chooseBaseGame(page);
   await startRun(page);
-
-  await expect(page.getByText("Saving…")).toBeHidden();
+  await settled(page);
 };
 
 const tickTwo = async (page: Page) => {
@@ -81,15 +81,13 @@ const outlastRetries = async (page: Page, act: () => Promise<void>) => {
 };
 
 const expectBothSaved = async (page: Page) => {
-  await expect(page.getByText(unsaved)).toBeHidden();
-  await expect(page.getByText("Saving…")).toBeHidden();
-  await expect(page.getByRole("alert")).toBeHidden();
-
+  await settled(page);
   const run = await readRun(page);
 
   expect(run?.guide.achieved).toHaveLength(2);
 
   await page.reload();
+  await settled(page);
 
   await expect(
     goalsOf(page).getByRole("checkbox", { checked: true })
@@ -266,10 +264,9 @@ test("empezar, marcar y terminar sin servidor llega entero y en orden", async ({
   await expect(page.getByText(unsaved)).toBeInViewport();
 
   isDown = false;
+  await settled(page);
 
   await expect(page.getByRole("region", { name: "Next run" })).toBeVisible();
-  await expect(page.getByText(unsaved)).toBeHidden();
-  await expect(page.getByRole("alert")).toBeHidden();
 
   const progress = await readProgress(page);
 

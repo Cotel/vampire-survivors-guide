@@ -4,7 +4,7 @@ import { Array, Effect, Option } from "effect";
 import { Catalog } from "#catalog";
 import { Ids } from "#domain";
 
-import { catalog, deviceOf, signIn } from "./profile.ts";
+import { catalog, deviceOf, settled, signIn } from "./profile.ts";
 
 const maria = "achievement:TP_Maria_unlock";
 const packs = new Set<Catalog.PackId>(["base", "castlevania"]);
@@ -91,6 +91,7 @@ test("Maria pide una run con cada personaje, y deshacer devuelve el paso", async
   await expect(heading).toContainText(`${other.name} in `);
 
   await page.reload();
+  await settled(page);
 
   await expect(heading).toContainText(`${other.name} in `);
 

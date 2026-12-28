@@ -18,8 +18,25 @@ export const catalog = Schema.decodeSync(
 export const profileFor = (id: number, project: string) =>
   `7656119${String(Date.now()).slice(-7)}${String(id).padStart(2, "0")}${project === "móvil" ? 1 : 2}`;
 
+/**
+ * While the page says that it is busy it is slow, not wrong: only the limit of
+ * the whole test counts. Whatever goes wrong meanwhile has to be on screen.
+ */
+export const settled = async (page: Page) => {
+  const busy = page
+    .getByRole("status")
+    .or(page.getByRole("button"))
+    .filter({ hasText: /…$|^Not saved yet/u });
+
+  await expect(page.getByRole("main").filter({ hasNot: busy })).toBeVisible({
+    timeout: 0,
+  });
+  await expect(page.getByRole("alert")).toBeHidden();
+};
+
 export const signIn = async (page: Page, profile: string) => {
   await comeBackFromSteam(page, Ids.ProfileId.make(profile));
+  await settled(page);
 
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 };
@@ -34,6 +51,7 @@ export const openSection = async (page: Page, name: string) => {
 /** The first set-up reads Steam by itself: it ends in the review of what it found. */
 export const chooseBaseGame = async (page: Page) => {
   await page.getByRole("button", { name: "I only have the base game" }).click();
+  await settled(page);
 
   await expect(
     page.getByRole("region", { name: "Review the import" })
