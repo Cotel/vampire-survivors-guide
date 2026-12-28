@@ -12,7 +12,7 @@ import {
   Schedule,
 } from "effect";
 import type { Redacted } from "effect";
-import { Cookies } from "effect/http";
+import { Cookies, HttpServerResponse } from "effect/http";
 import type { Headers } from "effect/http";
 
 import { Ids } from "#contracts";
@@ -208,11 +208,25 @@ const make = Effect.fn("Sessions.make")(function* ({
     });
   });
 
+  // A browser on its way in would be left on an empty page.
+  const unavailable = HttpServerResponse.redirect("/?signIn=Unavailable");
+  const routes = auth.fetch.pipe(
+    Effect.map((response) => (response.status >= 500 ? unavailable : response)),
+    // Better Auth asks the database before it handles anything, and then dies.
+    Effect.catchDefect((defect) =>
+      Effect.as(
+        Effect.logError("Better Auth did not start", defect),
+        unavailable
+      )
+    ),
+    Effect.provide(RuntimeContext.phantom)
+  );
+
   return Sessions.of({
     close,
     find,
     list,
-    routes: auth.fetch.pipe(Effect.provide(RuntimeContext.phantom)),
+    routes,
     signOut,
   });
 });

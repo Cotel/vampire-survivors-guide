@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { DatabaseSync } from "node:sqlite";
 
 import type { Database } from "@alchemy.run/better-auth";
 import * as Domain from "@alchemy.run/domain";
@@ -449,6 +450,73 @@ describe("signing in with Steam", () => {
       );
       assert.lengthOf(sessions, 2);
     }).pipe(Effect.scoped, Effect.provide(Served))
+  );
+});
+
+/** Each question to the database that matches fails, until it is restored. */
+const failOn = (database: DatabaseSync, matching: RegExp) => {
+  const prepare = database.prepare.bind(database);
+  database.prepare = (sql) => {
+    if (matching.test(sql)) {
+      throw new Error("The database failed");
+    }
+
+    return prepare(sql);
+  };
+
+  return () => {
+    database.prepare = prepare;
+  };
+};
+
+/** Comes back from Steam while those questions to the database fail. */
+const signInFailingOn = Effect.fn("App.test.signInFailingOn")(function* (
+  matching: RegExp
+) {
+  const database = yield* openAccounts;
+  const finished = yield* Effect.gen(function* () {
+    const { address, cookie } = yield* returnFromSteam();
+    const restore = failOn(database, matching);
+    const answer = yield* get(address, cookie);
+    restore();
+
+    return answer;
+  }).pipe(Effect.provide(servedOn(accountsIn(database))));
+
+  return {
+    // The one Steam's answer is tied to may be there, but never a session.
+    cookie: cookiesOf(Cookies.remove(finished.cookies, "steam_state")),
+    place: finished.headers.location,
+    sessions: database.prepare("select id from session").all().length,
+  };
+}, Effect.scoped);
+
+describe("signing in while the database fails", () => {
+  it.live("nobody gets in, and the app says it is not available", () =>
+    Effect.gen(function* () {
+      const attempts = yield* Effect.forEach(
+        [/./u, /"verification"/u, /"user"/u, /^insert into "session"/u],
+        signInFailingOn
+      );
+
+      assert.deepStrictEqual(
+        attempts,
+        Array.makeBy(4, () => ({
+          cookie: "",
+          place: "/?signIn=Unavailable",
+          sessions: 0,
+        }))
+      );
+    })
+  );
+
+  it.live("not deleting what expired stops nobody", () =>
+    Effect.gen(function* () {
+      const attempt = yield* signInFailingOn(/^delete/u);
+
+      assert.strictEqual(attempt.place, "/");
+      assert.strictEqual(attempt.sessions, 1);
+    })
   );
 });
 

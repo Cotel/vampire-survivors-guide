@@ -24,6 +24,7 @@ const stateCookie = {
   secure: true,
 } as const;
 
+/** Only tidies up: an expired row opens nothing, so failing stops nobody. */
 const deleteExpired = (adapter: AuthContext["adapter"], now: Date) =>
   Effect.forEach(
     ["session", "verification"],
@@ -34,6 +35,10 @@ const deleteExpired = (adapter: AuthContext["adapter"], now: Date) =>
             model,
             where: [{ field: "expiresAt", operator: "lt", value: now }],
           })
+      ).pipe(
+        Effect.catch(({ cause }) =>
+          Effect.logWarning("Expired rows were not deleted", cause)
+        )
       ),
     { discard: true }
   );
