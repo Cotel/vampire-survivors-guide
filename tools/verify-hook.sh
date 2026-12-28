@@ -124,7 +124,7 @@ while IFS="|" read -r _ file code _; do
   mkdir -p "$(dirname "$file")"
   printf '%s\n' "$code" > "$file"
 done <<<"$cases"
-git add apps/guide/package.json apps/guide/src apps/guide/test packages
+git add apps/guide/package.json apps/guide/src apps/guide/test packages/*/src
 
 if output=$(hook); then
   echo "$output"
