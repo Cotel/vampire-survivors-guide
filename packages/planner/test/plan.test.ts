@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { Planner } from "#contracts";
 import type { Catalog } from "#contracts";
 
+import { coverageOf, makePlanner } from "../src/plan.ts";
 import {
   entity,
   goal,
@@ -12,7 +13,6 @@ import {
   makeRequest,
   needs,
 } from "./fixture.ts";
-import { coverageOf, makePlanner } from "./plan.ts";
 
 const antonio = entity("character:antonio", {
   startingWeapons: ["weapon:whip"],

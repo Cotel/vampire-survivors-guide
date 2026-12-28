@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Catalog, Planner } from "#contracts";
 
+import { makePlanner } from "../src/plan.ts";
 import {
   entity,
   goal,
@@ -10,7 +11,6 @@ import {
   makeRandom,
   makeRequest,
 } from "./fixture.ts";
-import { makePlanner } from "./plan.ts";
 
 /**
  * Compares the planner with an oracle that tries every character, stage and set

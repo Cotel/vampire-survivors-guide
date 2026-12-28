@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { Planner } from "#contracts";
 
+import { makePlanner } from "../src/plan.ts";
 import { entity, goal, makeCatalog, makeRequest, needs } from "./fixture.ts";
-import { makePlanner } from "./plan.ts";
 
 const MARIA = "achievement:maria";
 const ANA = "completed:ana";

@@ -95,7 +95,7 @@ export default defineConfig({
       "Los contratos son Effect Schema puro."
     ),
     fence(
-      ["packages/planner/src/**"],
+      ["packages/planner/{src,test}/**"],
       [...platform, ...cloud, ...outside, "@guide/*", "#*", "!#contracts"],
       "El motor es TypeScript puro: solo contratos y effect."
     ),
@@ -146,7 +146,7 @@ export default defineConfig({
     ),
     {
       // Their tsconfig has no DOM or Node types either.
-      files: ["packages/*/src/**"],
+      files: ["packages/*/{src,test}/**"],
       rules: {
         "no-restricted-globals": [
           "error",
@@ -160,7 +160,7 @@ export default defineConfig({
     ...traitExemptions,
     {
       // The search is a hot loop over native arrays: plain TypeScript by design.
-      files: ["packages/planner/src/**"],
+      files: ["packages/planner/{src,test}/**"],
       rules: {
         "effect/prefer-effect-array-helpers": "off",
         "effecttsgo/prefer-effect-array": "off",
