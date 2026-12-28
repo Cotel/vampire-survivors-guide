@@ -15,7 +15,7 @@ App web en inglés que guarda tu progreso en Vampire Survivors y te dice qué ru
 | --- | --- | --- |
 | `packages/catalog/src` | Tipos del catálogo del juego en Effect Schema | `effect` |
 | `apps/guide/data` | Catálogo versionado, fuentes y validación | catálogo |
-| `packages/planner/src` | Motor de recomendaciones: entra catálogo y petición, sale plan. También los tipos de ambos | catálogo |
+| `packages/planner/src` | Motor de recomendaciones: entra catálogo y petición, sale plan. También los tipos de la petición y del plan | catálogo |
 | `packages/progress/src` | Progreso del jugador: tipos, identificadores, agregado, comandos, vista, importación y Api | catálogo y `@alchemy.run/domain` |
 | `apps/guide/src/account` | Api de la cuenta y sus sesiones, que comparten servidor e interfaz | `effect` y `#api` |
 | `apps/guide/src/server` | Worker de Cloudflare, sesiones (Better Auth y D1) y Steam | todo menos la interfaz |
