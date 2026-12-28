@@ -6,12 +6,15 @@ import { Ids } from "#domain";
 import * as Guide from "#ui/stores/guide.ts";
 
 import {
+  breakCommands,
   cutCommands,
+  failedInside,
   goalsOf,
   isSave,
   onPhone,
   play,
   readRun,
+  serverFailing,
   tickTwo,
   unsaved,
 } from "./outage.ts";
@@ -140,7 +143,7 @@ test("un fallo interno del servidor no deja una marca en el limbo", async ({
     sent.push(/"commandId":"(?<id>[^"]+)"/u.exec(body)?.groups?.id ?? "");
     const requestId = /"id":(?<id>"?[^",}]+"?)/u.exec(body)?.groups?.id ?? "";
     await route.fulfill({
-      body: `{"_tag":"Exit","requestId":${requestId},"exit":{"_tag":"Failure","cause":[{"_tag":"Die","defect":"internal error"}]}}\n`,
+      body: failedInside(requestId),
       contentType: "application/ndjson",
     });
   });
@@ -324,8 +327,103 @@ test("un rechazo HTTP permanente se enseña como error y no se reintenta", async
   await goalsOf(page).getByRole("checkbox").first().click();
 
   await expect(alertOf(page)).toContainText(
-    "Your last changes to it weren't saved."
+    "Reload the page to see what was saved."
   );
   await expect(goalsOf(page).getByRole("checkbox").first()).not.toBeChecked();
   expect(sent).toBe(1);
+});
+
+for (const { id, reason } of [
+  { id: 80, reason: "Die" },
+  { id: 81, reason: "Interrupt" },
+] as const) {
+  test(`la vista en vivo se reabre sola si el servidor la cierra con ${reason}`, async ({
+    page,
+  }, { project }) => {
+    const views = Array.empty<() => void>();
+    await page.routeWebSocket(/api\/rpc/u, (socket) => {
+      let requestId = "";
+      socket.connectToServer().onMessage((message) => {
+        requestId =
+          /"requestId":(?<id>"?[^",}]+"?)/u.exec(String(message))?.groups?.id ??
+          requestId;
+        socket.send(message);
+      });
+      views.push(() => {
+        socket.send(failedInside(requestId, reason));
+      });
+    });
+    await play(page, profileFor(id, project.name));
+    const { guide, objectives, runId } = await currentRun(page);
+    views.at(-1)?.();
+
+    await expect(page.getByText("No connection.")).toBeVisible();
+
+    await onPhone(page, (api, profileId) =>
+      api.AdaptRun({
+        guide: { ...guide, achieved: Array.take(objectives, 1) },
+        objectives,
+        profileId,
+        replaces: guide,
+        runId,
+      })
+    );
+
+    await expect(
+      goalsOf(page).getByRole("checkbox", { checked: true })
+    ).toHaveCount(1, { timeout: 15_000 });
+    await expect(page.getByText("No connection.")).toBeHidden();
+  });
+}
+
+test("si el servidor falla mucho rato lo dice, y al volver guarda la run entera", async ({
+  page,
+}, { project }) => {
+  await signIn(page, profileFor(82, project.name));
+  await chooseBaseGame(page);
+  const server = await breakCommands(page);
+  await startRun(page);
+  await tickTwo(page);
+
+  await expect(page.getByText(serverFailing)).toBeInViewport({
+    timeout: 15_000,
+  });
+
+  // Longer than what it used to insist before taking the run away.
+  await expect.poll(() => server.sent, { timeout: 30_000 }).toBeGreaterThan(7);
+  await expect(alertOf(page)).toBeHidden();
+  await expect(
+    goalsOf(page).getByRole("checkbox", { checked: true })
+  ).toHaveCount(2);
+
+  server.isBroken = false;
+  await settled(page);
+  const { guide } = await currentRun(page);
+
+  expect(guide.achieved).toHaveLength(2);
+});
+
+test("mientras se guarda el resultado no se puede añadir ni quitar nada", async ({
+  page,
+}, { project }) => {
+  await play(page, profileFor(83, project.name));
+  await page.getByRole("button", { name: "Finish run" }).click();
+  const findings = page.getByRole("region", { name: "Anything else" });
+  await findings.getByRole("searchbox").fill("a");
+  await findings.getByRole("button").first().click();
+
+  await expect(
+    findings.getByRole("button", { name: /^Remove/u })
+  ).toBeVisible();
+
+  const network = await cutCommands(page);
+  await page.getByRole("button", { name: "Save result" }).click();
+
+  await expect(findings.getByRole("searchbox")).toBeDisabled();
+  await expect(findings.locator("button:enabled")).toHaveCount(0);
+
+  network.isDown = false;
+  await settled(page);
+
+  await expect(page.getByRole("region", { name: "Next run" })).toBeVisible();
 });

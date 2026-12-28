@@ -4,6 +4,7 @@ import { GuideChanged, RunNotActive } from "#api";
 import type { ConsistencyTimeout, GuideApi, Ids } from "#api";
 import type { Planner } from "#planner/schema";
 import { freshId, resendUntilAnswered } from "#ui/lib/client.ts";
+import type { Delay } from "#ui/lib/client.ts";
 import type * as Failure from "#ui/lib/failure.ts";
 
 import * as Guide from "./guide.ts";
@@ -31,7 +32,7 @@ export const makeDelivery = <Failed, Requirements>({
     Effect.Success<typeof GuideApi.client>,
     "AdaptRun" | "DiscardRun" | "FinishRun" | "StartRun"
   >;
-  readonly onDelay: Effect.Effect<void>;
+  readonly onDelay: (delay: Delay) => Effect.Effect<void>;
   readonly onReplan: (replanned: {
     readonly edit: Guide.Edit;
     readonly id: number;

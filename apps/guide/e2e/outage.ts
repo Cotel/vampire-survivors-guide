@@ -14,7 +14,10 @@ import {
 } from "./profile.ts";
 
 export const unsaved =
-  "Not saved yet. Keep this page open until the connection is back.";
+  "Still saving. Keep this page open until the connection is back.";
+
+export const serverFailing =
+  "Our server is having problems. We're still trying to save what you did: keep this page open.";
 
 export const goalsOf = (page: Page) =>
   page.getByRole("region", { name: "Goals" });
@@ -91,6 +94,41 @@ export const onPhone = async <Success, Failure>(
     Effect.scoped,
     Effect.runPromise
   );
+};
+
+/** How the server says that it broke, or that it was stopped halfway. */
+const internalFailures = {
+  Die: `{"_tag":"Die","defect":"internal error"}`,
+  Interrupt: `{"_tag":"Interrupt","fiberId":1}`,
+};
+
+export const failedInside = (
+  requestId: string,
+  reason: keyof typeof internalFailures = "Die"
+) =>
+  `{"_tag":"Exit","requestId":${requestId},"exit":{"_tag":"Failure","cause":[${internalFailures[reason]}]}}\n`;
+
+/** The server breaks on every command until told otherwise. */
+export const breakCommands = async (page: Page) => {
+  const server = { isBroken: true, sent: 0 };
+  await page.route("**/api/rpc/", async (route) => {
+    if (!server.isBroken) {
+      await route.continue();
+
+      return;
+    }
+
+    server.sent += 1;
+    const requestId =
+      /"id":(?<id>"?[^",}]+"?)/u.exec(route.request().postData() ?? "")?.groups
+        ?.id ?? "";
+    await route.fulfill({
+      body: failedInside(requestId),
+      contentType: "application/ndjson",
+    });
+  });
+
+  return server;
 };
 
 /** Every command the page sends is lost until told otherwise. */

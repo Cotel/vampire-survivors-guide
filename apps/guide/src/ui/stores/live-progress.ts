@@ -3,7 +3,7 @@ import { Atom } from "effect/reactivity";
 
 import { GuideApi } from "#api";
 import type { Progress } from "#api";
-import { runtime } from "#ui/lib/client.ts";
+import { runtime, withVerdict } from "#ui/lib/client.ts";
 
 import { accountAtom, startOverWhenSignedOut } from "./account.ts";
 import { sessionAtom } from "./session-atom.ts";
@@ -63,6 +63,7 @@ export const liveProgressAtom = Atom.keepAlive(
             );
           })
         ),
+        withVerdict,
         startOverWhenSignedOut,
         Effect.tapError(() =>
           Effect.sync(() => {

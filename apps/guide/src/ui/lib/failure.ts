@@ -12,7 +12,8 @@ const texts: Readonly<Record<string, string>> = {
   NoFile: "Choose your save file.",
   NotASave: "This file is not a Vampire Survivors save.",
   PlanningFailed: planning,
-  RequestRefused: "The server didn't accept it. Reload the page and try again.",
+  RequestRefused:
+    "The server didn't accept it. Reload the page to see what was saved.",
   RunAlreadyFinished: "This run is already closed, maybe from another device.",
   RunInProgress:
     "Another run is already in progress. Finish or discard it before starting a new one.",
@@ -30,7 +31,7 @@ const texts: Readonly<Record<string, string>> = {
 const connection = "We couldn't connect. Check your connection and try again.";
 
 /** After the reason, what the player has lost with each action on a run. */
-export const lost = {
+const lost = {
   Discard: "The run wasn't discarded.",
   Edit: "Your last changes to it weren't saved.",
   Finish: "The result you entered wasn't saved.",
@@ -39,3 +40,9 @@ export const lost = {
 
 /** What to tell the player. Whatever has no text of its own is a lost connection. */
 export const textOf = ({ _tag }: Tagged): string => texts[_tag] ?? connection;
+
+/** A refusal before the Api says nothing about earlier attempts: they may be saved. */
+export const textOfLost = (error: Tagged, action: keyof typeof lost): string =>
+  error._tag === "RequestRefused"
+    ? textOf(error)
+    : `${textOf(error)} ${lost[action]}`;

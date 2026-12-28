@@ -1,11 +1,12 @@
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import { Option } from "effect";
 
+import type { Delay } from "#ui/lib/client.ts";
 import { connectionAtom } from "#ui/stores/live-progress.ts";
 import { sessionAtom } from "#ui/stores/session-atom.ts";
 import * as Session from "#ui/stores/session.ts";
 
-import { isUnsavedAtom } from "../stores/unsaved.ts";
+import { unsavedAtom } from "../stores/unsaved.ts";
 
 /** What went wrong with the last action, until the player closes it. */
 export const FailureNotice = () => {
@@ -33,10 +34,10 @@ export const FailureNotice = () => {
 /** One place to see whether what was just tapped is safe already. */
 export const SavingNotice = () => {
   const session = useAtomValue(sessionAtom);
-  const isUnsaved = useAtomValue(isUnsavedAtom);
+  const maybeDelay = useAtomValue(unsavedAtom);
   const connection = useAtomValue(connectionAtom);
 
-  if (isUnsaved) {
+  if (Option.isSome(maybeDelay)) {
     return null;
   }
 
@@ -53,10 +54,19 @@ export const SavingNotice = () => {
   );
 };
 
+const delays: Readonly<Record<Delay, string>> = {
+  Failing:
+    "Our server is having problems. We're still trying to save what you did: keep this page open.",
+  Unanswered: "Still saving. Keep this page open until the connection is back.",
+};
+
 /** In sight wherever the player is in the page, until the server has it all. */
-export const UnsavedNotice = () =>
-  useAtomValue(isUnsavedAtom) && (
-    <output className="status stuck">
-      Not saved yet. Keep this page open until the connection is back.
-    </output>
+export const UnsavedNotice = () => {
+  const maybeDelay = useAtomValue(unsavedAtom);
+
+  return (
+    Option.isSome(maybeDelay) && (
+      <output className="status stuck">{delays[maybeDelay.value]}</output>
+    )
   );
+};

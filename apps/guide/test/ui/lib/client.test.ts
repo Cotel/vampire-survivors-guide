@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Effect, Exit, Fiber, Ref } from "effect";
+import { Array, Effect, Exit, Fiber, Ref } from "effect";
 import {
   HttpClientError,
   HttpClientRequest,
@@ -9,6 +9,7 @@ import { RpcClientError } from "effect/rpc";
 import { TestClock } from "effect/testing";
 
 import { resend, resendUntilAnswered } from "#ui/lib/client.ts";
+import type { Delay } from "#ui/lib/client.ts";
 import type * as Failure from "#ui/lib/failure.ts";
 
 const request = HttpClientRequest.post("https://guide.test/api/rpc");
@@ -28,7 +29,7 @@ const answeredWith = (status: number) =>
     ),
   });
 
-const untilAnswered = resendUntilAnswered(Effect.void);
+const untilAnswered = resendUntilAnswered(() => Effect.void);
 
 const forAnHour = Effect.fnUntraced(function* (
   attempt: Effect.Effect<never, Failure.Tagged>,
@@ -52,16 +53,74 @@ const forAnHour = Effect.fnUntraced(function* (
 
 describe("reenviar", () => {
   it.effect.each([
-    { name: "con paciencia", send: untilAnswered },
-    { name: "unas pocas veces", send: resend },
-  ])("un servidor que falla siempre acaba en un error, $name", ({ send }) =>
+    { failure: Effect.die("broken"), name: "que falla" },
+    { failure: Effect.interrupt, name: "que se detiene a medias" },
+  ])(
+    "un servidor $name siempre acaba en un error, si no se insiste",
+    ({ failure }) =>
+      Effect.gen(function* () {
+        const { fiber, sent } = yield* forAnHour(failure, resend);
+
+        const outcome = yield* Fiber.join(fiber);
+
+        assert.strictEqual(outcome, "ServerFailed");
+        assert.isAbove(sent, 1);
+      })
+  );
+
+  it.effect.each([
+    { failure: Effect.die("broken"), name: "que falla" },
+    { failure: Effect.interrupt, name: "que se detiene a medias" },
+    { failure: Effect.fail(answeredWith(500)), name: "que responde 500" },
+  ])("a un servidor $name se le insiste sin límite", ({ failure }) =>
     Effect.gen(function* () {
-      const { fiber, sent } = yield* forAnHour(Effect.die("broken"), send);
+      const { fiber, sent } = yield* forAnHour(failure);
 
-      const outcome = yield* Fiber.join(fiber);
+      assert.isUndefined(fiber.pollUnsafe());
+      assert.isAbove(sent, 100);
+    })
+  );
 
-      assert.strictEqual(outcome, "ServerFailed");
-      assert.isAbove(sent, 1);
+  it.effect(
+    "distingue un servidor que no contesta de uno que sigue fallando",
+    () =>
+      Effect.gen(function* () {
+        const delays = Array.empty<Delay>();
+        const answer = yield* Ref.make<Effect.Effect<never, Failure.Tagged>>(
+          Effect.die("broken")
+        );
+        yield* Ref.get(answer).pipe(
+          Effect.flatten,
+          resendUntilAnswered((delay) =>
+            Effect.sync(() => {
+              delays.push(delay);
+            })
+          ),
+          Effect.forkScoped
+        );
+        yield* TestClock.adjust("1 second");
+
+        assert.deepStrictEqual(Array.dedupe(delays), ["Unanswered"]);
+
+        yield* TestClock.adjust("10 seconds");
+
+        assert.strictEqual(delays.at(-1), "Failing");
+
+        yield* Ref.set(answer, Effect.fail(answeredWith(503)));
+        yield* TestClock.adjust("10 seconds");
+
+        assert.strictEqual(delays.at(-1), "Unanswered");
+      })
+  );
+
+  it.effect("dejar de esperar detiene los reenvíos", () =>
+    Effect.gen(function* () {
+      const { fiber } = yield* forAnHour(Effect.never);
+      yield* Fiber.interrupt(fiber);
+
+      const exit = yield* Fiber.await(fiber);
+
+      assert.isTrue(Exit.hasInterrupts(exit));
     })
   );
 

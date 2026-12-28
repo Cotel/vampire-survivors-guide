@@ -278,12 +278,12 @@ describe("lo que aún no tiene el servidor", () => {
 
   it("deja de estar pendiente cuando el servidor lo tiene", () => {
     const [session] = play(
-      [Message.DelayedIntention(), confirmed(ticked, 3)],
+      [Message.DelayedIntention({ delay: "Failing" }), confirmed(ticked, 3)],
       ticked
     );
 
     expect(Session.isSaving(session)).toBeFalsy();
-    expect(session.isUnanswered).toBeFalsy();
+    expect(session.maybeDelay).toStrictEqual(Option.none());
     expect(guideOf(session).achieved).toStrictEqual([goalId]);
   });
 

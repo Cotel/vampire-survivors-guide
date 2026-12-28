@@ -10,7 +10,7 @@ import { configureProfileAtom, sentSetupAtom } from "../api/configure.ts";
 import * as Selection from "../utils/selection.ts";
 
 const SETUP_FAILED =
-  "We couldn't save your DLCs. Your choice is still here: try again.";
+  "We couldn't confirm that your DLCs were saved. Your choice is still here: try again.";
 
 export interface SetupProps {
   readonly catalog: Catalog.Catalog;

@@ -2,6 +2,7 @@ import { Array, Data, Option, Predicate } from "effect";
 
 import type { Ids, Progress } from "#api";
 import type { Planner } from "#planner/schema";
+import type { Delay } from "#ui/lib/client.ts";
 
 import * as Guide from "./guide.ts";
 
@@ -71,8 +72,8 @@ export interface Session {
   /** In the order they were made, which is the order they are sent in. */
   readonly intentions: readonly Intention[];
   readonly lastIntentionId: number;
-  /** The server does not answer, and the app keeps sending. */
-  readonly isUnanswered: boolean;
+  /** What keeps the first intention waiting, while the app keeps sending it. */
+  readonly maybeDelay: Option.Option<Delay>;
   /** Of the profile, as the live view last showed it. */
   readonly version: number;
   readonly maybeFailure: Option.Option<string>;
@@ -111,7 +112,7 @@ export type Message = Data.TaggedEnum<{
   SucceededIntention: { readonly id: number; readonly version: number };
   /** The plan it came with was for a guide that another device has changed. */
   ReplannedIntention: { readonly id: number; readonly edit: Guide.Edit };
-  DelayedIntention: Empty;
+  DelayedIntention: { readonly delay: Delay };
   FailedIntention: { readonly id: number; readonly reason: string };
   DismissedFailure: Empty;
 }>;
@@ -138,10 +139,10 @@ const noVetoes: Planner.Vetoes = { characters: [], items: [], stages: [] };
 
 export const initial: Session = {
   intentions: [],
-  isUnanswered: false,
   lastIntentionId: 0,
   lastRequestId: 0,
   maybeAnswering: Option.none(),
+  maybeDelay: Option.none(),
   maybeFailure: Option.none(),
   maybePlan: Option.none(),
   maybeProgress: Option.none(),
@@ -408,7 +409,7 @@ const confirm = (
       ...intention,
       maybeVersion: Option.some(version),
     })),
-    isUnanswered: false,
+    maybeDelay: Option.none(),
   };
   const nextSession: Session = {
     ...answered,
@@ -457,7 +458,7 @@ const refuse = (
           session.intentions,
           Predicate.not(isLostWith(refused))
         ),
-        isUnanswered: false,
+        maybeDelay: Option.none(),
         maybeFailure: Option.some(reason),
       }),
     }
@@ -576,7 +577,10 @@ const receive = (session: Session, message: Message): Update =>
         runId,
       });
     },
-    DelayedIntention: (): Update => [{ ...session, isUnanswered: true }, []],
+    DelayedIntention: ({ delay }): Update => [
+      { ...session, maybeDelay: Option.some(delay) },
+      [],
+    ],
     DetectedAchievements: ({ entryIds }) =>
       editClosing(session, () => ({ detectedBySteam: entryIds })),
     DiscardedRun: () =>

@@ -144,11 +144,12 @@ const lostConnection = new RpcClientError.RpcClientError({
   }),
 });
 
-type Network = "answerLost" | "broken" | "cut" | "up";
+type Network = "answerBroken" | "answerLost" | "broken" | "cut" | "up";
 
 const Step = Schema.Struct({
   act: Schema.Literals([
     "adapt",
+    "answerBroken",
     "answered",
     "answerLost",
     "broken",
@@ -189,7 +190,8 @@ const play = Effect.fnUntraced(function* (steps: readonly Step[]) {
   const accepted = new Map<number, number>();
   const closedByPage = new Set<string>();
   const refusedStarts = new Set<string>();
-  const ofPage = new Set<string>();
+  /** What the page left in each run, by goal or weapon. */
+  const ofPage = new Map<string, boolean>();
   /** What the phone left in each run, by goal or weapon. */
   const ofPhone = new Map<string, boolean>();
   let started = 0;
@@ -293,6 +295,10 @@ const play = Effect.fnUntraced(function* (steps: readonly Step[]) {
 
       const answer = yield* send;
 
+      if (state === "answerBroken") {
+        return yield* Effect.die("broken");
+      }
+
       return yield* state === "answerLost"
         ? lostConnection
         : Effect.succeed(answer);
@@ -322,7 +328,7 @@ const play = Effect.fnUntraced(function* (steps: readonly Step[]) {
       },
       StartRun: (input, options) => through(phone.StartRun(input, options)),
     },
-    onDelay: Effect.suspend(() => dispatch(Message.DelayedIntention())),
+    onDelay: (delay) => dispatch(Message.DelayedIntention({ delay })),
     onReplan: (replanned) => dispatch(Message.ReplannedIntention(replanned)),
     plan: (inProgress) => Effect.succeed(planFor(inProgress)),
     profileId,
@@ -451,10 +457,23 @@ const play = Effect.fnUntraced(function* (steps: readonly Step[]) {
     );
 
   /** From then on, the last one to change it wins. */
-  const touched = (key: string) =>
-    Effect.sync(() => {
-      ofPage.add(key);
-    });
+  const touch = (
+    makeMessage: (id: string) => Session.Message,
+    findId: (run: Session.ActiveRun) => string
+  ) =>
+    withScreenRun((run) => makeMessage(findId(run))).pipe(
+      Effect.andThen(
+        Effect.sync(() => {
+          for (const run of Option.toArray(Session.activeRun(screen.session))) {
+            const id = findId(run);
+            ofPage.set(
+              `${run.runId} ${id}`,
+              [...run.guide.achieved, ...run.guide.held].includes(id)
+            );
+          }
+        })
+      )
+    );
 
   /** The clock moves, and the server gets its turn. At most two minutes. */
   const waitUntil = Effect.fnUntraced(function* (isDone: () => boolean) {
@@ -487,6 +506,7 @@ const play = Effect.fnUntraced(function* (steps: readonly Step[]) {
           minute: 5,
         })
       ),
+    answerBroken: () => Ref.set(network, "answerBroken"),
     answered: () => waitUntil(() => !Session.isSaving(screen.session)),
     answerLost: () => Ref.set(network, "answerLost"),
     broken: () => Ref.set(network, "broken"),
@@ -549,17 +569,9 @@ const play = Effect.fnUntraced(function* (steps: readonly Step[]) {
     phoneTick: (index) =>
       phoneEdit((run) => Guide.toggleGoal(run.guide, goalAt(run, index))),
     piece: (index) =>
-      withScreenRun(() =>
-        Message.ToggledPiece({ itemId: weaponOf(index) })
-      ).pipe(
-        Effect.andThen(
-          Effect.suspend(() =>
-            Option.match(Session.activeRun(screen.session), {
-              onNone: () => Effect.void,
-              onSome: ({ runId }) => touched(`${runId} ${weaponOf(index)}`),
-            })
-          )
-        )
+      touch(
+        (itemId) => Message.ToggledPiece({ itemId }),
+        () => weaponOf(index)
       ),
     send: () =>
       Effect.orDie(Effect.flatMap(read, (view) => Queue.offer(inbox, view))),
@@ -572,17 +584,9 @@ const play = Effect.fnUntraced(function* (steps: readonly Step[]) {
       );
     },
     tick: (index) =>
-      withScreenRun((run) =>
-        Message.ToggledGoal({ goalId: goalAt(run, index) })
-      ).pipe(
-        Effect.andThen(
-          Effect.suspend(() =>
-            Option.match(Session.activeRun(screen.session), {
-              onNone: () => Effect.void,
-              onSome: (run) => touched(`${run.runId} ${goalAt(run, index)}`),
-            })
-          )
-        )
+      touch(
+        (goalId) => Message.ToggledGoal({ goalId }),
+        (run) => goalAt(run, index)
       ),
     up: () => Ref.set(network, "up"),
     wait: () => TestClock.adjust("1 second"),
@@ -598,7 +602,10 @@ const play = Effect.fnUntraced(function* (steps: readonly Step[]) {
 
   return {
     problems,
-    ofPhone: Array.filter([...ofPhone], ([key]) => !ofPage.has(key)),
+    changes: [
+      ...Array.filter([...ofPhone], ([key]) => !ofPage.has(key)),
+      ...Array.filter([...ofPage], ([key]) => !ofPhone.has(key)),
+    ],
     saved: yield* savedRun,
     session: screen.session,
     told,
@@ -606,15 +613,15 @@ const play = Effect.fnUntraced(function* (steps: readonly Step[]) {
 });
 
 const check = Effect.fnUntraced(function* (steps: readonly Step[]) {
-  const { ofPhone, problems, saved, session, told } = yield* play(steps);
+  const { changes, problems, saved, session, told } = yield* play(steps);
   const acts = Array.map(steps, ({ act }) => act);
 
   assert.isEmpty(problems, problems[0]);
   assert.isEmpty(session.intentions, "something is still being saved");
   assert.deepStrictEqual(Session.activeRun(session), saved);
 
-  if (!Array.some(acts, (act) => act.startsWith("phone") || act === "broken")) {
-    assert.isEmpty(told, "alone and without failures, nothing is refused");
+  if (!Array.some(acts, (act) => act.startsWith("phone"))) {
+    assert.isEmpty(told, "alone, nothing is refused");
   }
 
   if (Option.isSome(saved)) {
@@ -624,14 +631,14 @@ const check = Effect.fnUntraced(function* (steps: readonly Step[]) {
     assert.isEmpty(Array.intersection(guide.impossible, possible));
     assert.isEmpty(Array.intersection(guide.postponed, Guide.goalIds(guide)));
 
-    for (const [key, isPresent] of ofPhone) {
+    for (const [key, isPresent] of changes) {
       const [ofRun, id = ""] = key.split(" ");
 
       if (ofRun === runId) {
         assert.strictEqual(
           [...guide.achieved, ...guide.held].includes(id),
           isPresent,
-          `the phone's change to ${id} was undone`
+          `the change to ${id} was lost`
         );
       }
     }
@@ -705,11 +712,17 @@ const combinations = Array.map(
       [
         ["start", "settled", "answerLost"],
         ["start", "settled", "broken"],
+        ["start", "settled", "answerBroken"],
+        ["broken", "start"],
+        ["answerBroken", "start"],
       ],
       pageChanges,
       pageEndings,
       [[], ["phoneTick"]],
-      [["wait", "up", "answered"]]
+      [
+        ["wait", "up", "answered"],
+        ["answered", "up", "answered"],
+      ]
     ),
   ],
   sequences

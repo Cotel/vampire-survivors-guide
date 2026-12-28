@@ -224,7 +224,9 @@ export const GoalBrowser = ({ catalog, plan, progress }: BrowserProps) => {
       {(Array.isReadonlyArrayNonEmpty(entries) || isSaving) && (
         <div className="save-bar">
           {hasFailed && draft.isSent && (
-            <p role="alert">We couldn&apos;t save it. Try again.</p>
+            <p role="alert">
+              We couldn&apos;t confirm that it was saved. Try again.
+            </p>
           )}
           <button
             className="button green"

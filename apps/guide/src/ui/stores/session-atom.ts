@@ -72,7 +72,8 @@ const sessionCommandAtom: Atom.Writable<unknown, Session.Command> =
         });
         const deliver = makeDelivery({
           client,
-          onDelay: dispatch(Session.Message.DelayedIntention()),
+          onDelay: (delay) =>
+            dispatch(Session.Message.DelayedIntention({ delay })),
           onReplan: (replanned) =>
             dispatch(Session.Message.ReplannedIntention(replanned)),
           plan: (inProgress) =>
@@ -155,7 +156,7 @@ const sessionCommandAtom: Atom.Writable<unknown, Session.Command> =
                 onFailure: (error) =>
                   Session.Message.FailedIntention({
                     id: intention.id,
-                    reason: `${Failure.textOf(error)} ${Failure.lost[intention.action._tag]}`,
+                    reason: Failure.textOfLost(error, intention.action._tag),
                   }),
                 onSuccess: (version) =>
                   Session.Message.SucceededIntention({

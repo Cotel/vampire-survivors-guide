@@ -26,7 +26,7 @@ export const settled = async (page: Page) => {
   const busy = page
     .getByRole("status")
     .or(page.getByRole("button"))
-    .filter({ hasText: /…$|^Not saved yet/u });
+    .filter({ hasText: /…$|keep this page open/iu });
 
   await expect(page.getByRole("main").filter({ hasNot: busy })).toBeVisible({
     timeout: 0,

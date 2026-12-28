@@ -1,5 +1,5 @@
 import { BrowserSocket } from "@effect/platform-browser";
-import { Data, Effect, Layer, Schedule } from "effect";
+import { Cause, Data, Effect, Layer, Predicate, Schedule } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { FetchHttpClient, HttpClient, HttpClientError } from "effect/http";
 import { Atom } from "effect/reactivity";
@@ -60,12 +60,20 @@ const judge = <Failed extends Failure.Tagged>(failure: Failed) => {
     : failure;
 };
 
-const withVerdict = <Success, Error extends Failure.Tagged, Requirements>(
+/** Gives every way of failing of the server a name, so that it can be retried. */
+export const withVerdict = <
+  Success,
+  Error extends Failure.Tagged,
+  Requirements,
+>(
   effect: Effect.Effect<Success, Error, Requirements>
 ) =>
   effect.pipe(
     Effect.mapError(judge),
-    Effect.catchDefect(() => Effect.fail(new ServerFailed()))
+    // A server stopped halfway interrupts. Whoever stops waiting here skips this.
+    Effect.catchCauseIf(Predicate.not(Cause.hasFails), () =>
+      Effect.fail(new ServerFailed())
+    )
   );
 
 const isServerFailure = ({ _tag }: Failure.Tagged) => _tag === "ServerFailed";
@@ -91,24 +99,37 @@ const patience = Schedule.min([
 const isUnanswered = ({ _tag }: Failure.Tagged) =>
   _tag === "RpcClientError" || _tag === "TimeoutError";
 
+/** Why the server has not said yet that it has something. */
+export type Delay = "Failing" | "Unanswered";
+
+/** Some 5 seconds breaking: it is not going to pass at once. */
+const MANY_FAILURES = 5;
+
 /**
  * Resends until the server answers. The effect must reuse its `commandId`.
  * The server itself gives up at 10 seconds: past 20, nobody is going to answer.
- * One that keeps breaking has answered: after some 15 seconds, it fails.
+ * One that breaks may have saved it or not: only insisting finds out.
  */
 export const resendUntilAnswered =
-  <Delayed>(onDelay: Effect.Effect<Delayed>) =>
+  <Delayed>(onDelay: (delay: Delay) => Effect.Effect<Delayed>) =>
   <Success, Error extends Failure.Tagged, Requirements>(
     effect: Effect.Effect<Success, Error, Requirements>
-  ) => {
-    const schedule = patience.pipe(Schedule.tap(() => onDelay));
-
-    return withVerdict(effect).pipe(
+  ) =>
+    withVerdict(effect).pipe(
       Effect.timeout("20 seconds"),
-      Effect.retry({ schedule, times: 6, while: isServerFailure }),
-      Effect.retry({ schedule, while: isUnanswered })
+      Effect.retry({
+        schedule: patience.pipe(
+          Schedule.tap(({ attempt }) =>
+            onDelay(attempt < MANY_FAILURES ? "Unanswered" : "Failing")
+          )
+        ),
+        while: isServerFailure,
+      }),
+      Effect.retry({
+        schedule: patience.pipe(Schedule.tap(() => onDelay("Unanswered"))),
+        while: isUnanswered,
+      })
     );
-  };
 
 /** True while the server does not answer and the app keeps trying. */
 export const isWaitingAtom = Atom.keepAlive(Atom.make(false));

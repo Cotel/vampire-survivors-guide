@@ -18,7 +18,9 @@ export interface ClosingProps {
 }
 
 export const Findings = ({ catalog, closing, guide }: ClosingProps) => {
-  const { maybeProgress } = useAtomValue(sessionAtom);
+  const session = useAtomValue(sessionAtom);
+  const { maybeProgress } = session;
+  const isSaving = Option.isSome(Session.pendingEnding(session));
   const send = useAtomSet(sessionAtom);
   const [query, setQuery] = useState("");
   const marks = Option.match(maybeProgress, {
@@ -57,6 +59,7 @@ export const Findings = ({ catalog, closing, guide }: ClosingProps) => {
     <li key={objective.id}>
       <button
         className="result-button"
+        disabled={isSaving}
         onClick={() => {
           send(Session.Message.AddedFinding({ entryId: objective.id }));
         }}
@@ -83,6 +86,7 @@ export const Findings = ({ catalog, closing, guide }: ClosingProps) => {
       <label className="field">
         Find something you got by surprise
         <input
+          disabled={isSaving}
           onChange={({ currentTarget }) => {
             setQuery(currentTarget.value);
           }}
@@ -102,6 +106,7 @@ export const Findings = ({ catalog, closing, guide }: ClosingProps) => {
               <button
                 aria-label={`Remove ${Lookup.nameById(catalog, id)}`}
                 className="result-button added"
+                disabled={isSaving}
                 onClick={() => {
                   send(Session.Message.RemovedFinding({ entryId: id }));
                 }}

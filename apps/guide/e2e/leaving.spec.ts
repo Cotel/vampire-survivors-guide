@@ -170,7 +170,7 @@ const breakSetup = async (page: Page, { isSaved }: { isSaved: boolean }) => {
 };
 
 const setupFailed =
-  "We couldn't save your DLCs. Your choice is still here: try again.";
+  "We couldn't confirm that your DLCs were saved. Your choice is still here: try again.";
 
 test("si falla la primera elección de DLC avisa, la conserva y deja reintentar", async ({
   page,
