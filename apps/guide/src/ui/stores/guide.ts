@@ -1,4 +1,4 @@
-import { Array, Schema } from "effect";
+import { Array, Data, Option, Schema } from "effect";
 
 import { Planner } from "#planner/schema";
 
@@ -12,6 +12,17 @@ export const Guide = Schema.Struct({
   postponed: Schema.Array(Schema.String),
 });
 export type Guide = typeof Guide.Type;
+
+/**
+ * What the player did, not the guide it left: it can be made again on a guide
+ * that another device has changed.
+ */
+export type Edit = Data.TaggedEnum<{
+  SetGoal: { readonly goal: Planner.RunGoal; readonly isAchieved: boolean };
+  SetPiece: { readonly itemId: string; readonly isHeld: boolean };
+  Adapt: { readonly impossibleId: string; readonly plan: Planner.Plan };
+}>;
+export const Edit = Data.taggedEnum<Edit>();
 
 export const decode = Schema.decodeUnknownOption(Guide);
 
@@ -36,20 +47,56 @@ export const pieces = (run: Planner.Run): readonly Planner.Piece[] => [
 export const goalIds = ({ run }: Guide): readonly string[] =>
   Array.map(run.goals, ({ id }) => id);
 
-const toggle = (ids: readonly string[], id: string): readonly string[] =>
-  ids.includes(id)
-    ? Array.filter(ids, (current) => current !== id)
-    : [...ids, id];
+const without = (ids: readonly string[], id: string): readonly string[] =>
+  Array.filter(ids, (current) => current !== id);
 
-export const toggleAchieved = (guide: Guide, goalId: string): Guide => ({
-  ...guide,
-  achieved: toggle(guide.achieved, goalId),
-});
+const setPresence = (
+  ids: readonly string[],
+  { id, isPresent }: { readonly id: string; readonly isPresent: boolean }
+): readonly string[] =>
+  isPresent ? Array.dedupe([...ids, id]) : without(ids, id);
 
-export const toggleHeld = (guide: Guide, itemId: string): Guide => ({
-  ...guide,
-  held: toggle(guide.held, itemId),
-});
+export const toggleGoal = (guide: Guide, goalId: string): Option.Option<Edit> =>
+  Option.map(
+    Array.findFirst(guide.run.goals, ({ id }) => id === goalId),
+    (goal) =>
+      Edit.SetGoal({ goal, isAchieved: !guide.achieved.includes(goalId) })
+  );
+
+export const togglePiece = (guide: Guide, itemId: string): Edit =>
+  Edit.SetPiece({ isHeld: !guide.held.includes(itemId), itemId });
+
+const setGoal = (
+  guide: Guide,
+  { goal, isAchieved }: Data.TaggedEnum.Value<Edit, "SetGoal">
+): Guide => {
+  const nextGuide: Guide = {
+    ...guide,
+    achieved: setPresence(guide.achieved, {
+      id: goal.id,
+      isPresent: isAchieved,
+    }),
+  };
+
+  // Another device may have left it for another run while it was being done here.
+  return isAchieved && !goalIds(guide).includes(goal.id)
+    ? {
+        ...nextGuide,
+        postponed: without(guide.postponed, goal.id),
+        run: { ...guide.run, goals: [goal, ...guide.run.goals] },
+      }
+    : nextGuide;
+};
+
+export const apply = (guide: Guide, edit: Edit): Guide =>
+  Edit.$match(edit, {
+    Adapt: (change) => adapt(guide, change),
+    SetGoal: (change) => setGoal(guide, change),
+    SetPiece: ({ isHeld, itemId }) => ({
+      ...guide,
+      held: setPresence(guide.held, { id: itemId, isPresent: isHeld }),
+    }),
+  });
 
 const heldAmong = (guide: Guide, piecesOfKind: readonly Planner.Piece[]) =>
   Array.filter(

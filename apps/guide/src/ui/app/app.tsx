@@ -8,11 +8,17 @@ import { liveProgressAtom } from "#ui/stores/live-progress.ts";
 
 import { Header } from "./components/header.tsx";
 import { Loading } from "./components/loading.tsx";
-import { FailureNotice, SavingNotice } from "./components/notices.tsx";
+import {
+  FailureNotice,
+  SavingNotice,
+  UnsavedNotice,
+} from "./components/notices.tsx";
 import { Router } from "./router.tsx";
+import { leavingAtom } from "./stores/unsaved.ts";
 
 const SignedIn = () => {
   useAtomMount(liveProgressAtom);
+  useAtomMount(leavingAtom);
 
   return (
     <>
@@ -21,6 +27,7 @@ const SignedIn = () => {
         <SavingNotice />
         <FailureNotice />
         <Router />
+        <UnsavedNotice />
       </main>
     </>
   );

@@ -98,6 +98,7 @@ describe("motor de la sesión", () => {
             ...emptyProgress,
             setup: { dlcs: [], gameVersion: "1.14", platform: "steam" },
           },
+          version: 1,
         })
       );
       yield* Effect.promise(async () => {

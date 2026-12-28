@@ -36,6 +36,31 @@ export const resend = <Success, Error extends Failure.Tagged, Requirements>(
     while: isConnectionFailure,
   });
 
+const patience = Schedule.min([
+  Schedule.exponential("300 millis"),
+  Schedule.spaced("5 seconds"),
+]);
+
+const isUnanswered = ({ _tag }: Failure.Tagged) =>
+  _tag === "RpcClientError" || _tag === "TimeoutError";
+
+/**
+ * Resends until the server answers. The effect must reuse its `commandId`.
+ * The server itself gives up at 10 seconds: past 20, nobody is going to answer.
+ */
+export const resendUntilAnswered =
+  <Delayed>(onDelay: Effect.Effect<Delayed>) =>
+  <Success, Error extends Failure.Tagged, Requirements>(
+    effect: Effect.Effect<Success, Error, Requirements>
+  ) =>
+    effect.pipe(
+      Effect.timeout("20 seconds"),
+      Effect.retry({
+        schedule: patience.pipe(Schedule.tap(() => onDelay)),
+        while: isUnanswered,
+      })
+    );
+
 /** True while the server does not answer and the app keeps trying. */
 export const isWaitingAtom = Atom.keepAlive(Atom.make(false));
 
@@ -45,10 +70,7 @@ export const patiently = (get: Atom.AtomContext) => {
     Effect.sync(() => {
       get.set(isWaitingAtom, isWaiting);
     });
-  const schedule = Schedule.min([
-    Schedule.exponential("300 millis"),
-    Schedule.spaced("5 seconds"),
-  ]).pipe(Schedule.tap(() => setWaiting(true)));
+  const schedule = patience.pipe(Schedule.tap(() => setWaiting(true)));
 
   return (client: HttpClient.HttpClient) =>
     client.pipe(

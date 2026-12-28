@@ -5,6 +5,8 @@ export interface Tagged {
 const texts: Readonly<Record<string, string>> = {
   FileUnreadable:
     "We couldn't open the file. The game may have changed it: choose it again.",
+  GuideChanged:
+    "This run changed on another device. Reload the page to see it.",
   NoFile: "Choose your save file.",
   NotASave: "This file is not a Vampire Survivors save.",
   RunAlreadyFinished: "This run is already closed, maybe from another device.",
@@ -23,6 +25,9 @@ const texts: Readonly<Record<string, string>> = {
 const connection = "We couldn't connect. Check your connection and try again.";
 
 export const planning = "We couldn't work out your next run. Try again.";
+
+/** After the reason, when the run goes back to what the server has. */
+export const unsaved = "Your last changes to it weren't saved.";
 
 /** What to tell the player. Whatever has no text of its own is a lost connection. */
 export const textOf = ({ _tag }: Tagged): string => texts[_tag] ?? connection;

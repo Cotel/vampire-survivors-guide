@@ -18,12 +18,14 @@ Los tipos están en `src/Progress.ts` y los identificadores del jugador, en `src
 | `MarkEntries` | `marks: { entryId, status }[]` |  |
 | `ApplyImport` | `source`, `present`, `resolutions`, `expectedRevision`, `counters?` | `StalePreview { revision }` |
 | `StartRun` | `runId`, `objectives`, `guide` | `RunInProgress`, `RunAlreadyFinished` |
-| `AdaptRun` | `runId`, `objectives`, `guide` | `RunNotActive` |
+| `AdaptRun` | `runId`, `objectives`, `guide`, `replaces` | `RunNotActive`, `GuideChanged { guide }` |
 | `FinishRun` | `runId`, `achieved`, `findings` | `RunNotActive`, `RunAlreadyFinished` |
 | `DiscardRun` | `runId` | `RunAlreadyFinished` |
 | `UndoOperation` | `operationId` | `OperationNotFound` |
 
 - Reintentar con el mismo `commandId` devuelve el mismo recibo. Usa uno por pulsación, no uno por petición.
+- `replaces` es la guía sobre la que se hizo el cambio. Si otro dispositivo la cambió antes, `GuideChanged` trae la actual: repite el cambio sobre ella y envíalo con otro `commandId`.
+- `ConsistencyTimeout` no es un fallo: el comando está guardado y solo tarda la vista.
 - Confirmar la misma run con el mismo resultado desde otro dispositivo no hace nada. Con otro resultado, o si ya se deshizo, da `RunAlreadyFinished`.
 - `unknown` en `MarkEntries` retira lo dicho a mano. Si Steam, el guardado o una run lo confirmaron, sigue confirmado.
 - Para leer lo que acabas de escribir: `{ commandId, consistency: "strong" }`.

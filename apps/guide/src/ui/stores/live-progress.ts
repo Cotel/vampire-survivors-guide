@@ -51,13 +51,14 @@ export const liveProgressAtom = Atom.keepAlive(
       }
 
       yield* client.Progress.watch(maybeProfileId.value).pipe(
-        Stream.runForEach(({ state }) =>
+        Stream.runForEach(({ position, state }) =>
           Effect.sync(() => {
             get.set(readingAtom, "Live");
             get.set(
               sessionAtom,
               Session.Message.ReceivedProgress({
                 progress: state ?? emptyProgress,
+                version: position?.seq ?? 0,
               })
             );
           })

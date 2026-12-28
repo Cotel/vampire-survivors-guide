@@ -83,13 +83,16 @@ const play = (
     }
   );
 
-const received = Message.ReceivedProgress({ progress });
+const receive = (next: Progress.Progress, version = 1) =>
+  Message.ReceivedProgress({ progress: next, version });
+
+const received = receive(progress);
 const started = Message.StartedRun({ run, runId });
 const [playing] = play([
   received,
   Message.ReceivedPlan({ plan, requestId: 1 }),
   started,
-  Message.SucceededRunAction({ action: "Start", runId }),
+  Message.SucceededStart({ runId, version: 1 }),
 ]);
 
 const guideOf = (session: Session.Session) =>
@@ -160,7 +163,7 @@ describe("jugar la run", () => {
     const [session] = play(
       [
         Message.ToggledPiece({ itemId: "passive:hollow-heart" }),
-        Message.ReceivedProgress({ progress: stale }),
+        receive(stale),
       ],
       playing
     );
@@ -239,6 +242,118 @@ describe("jugar la run", () => {
   });
 });
 
+const withGuide = (saved: Guide.Guide): Progress.Progress => ({
+  ...progress,
+  activeRun: { guide: saved, objectives: [], runId, startedAt: "" },
+});
+
+describe("lo que aún no tiene el servidor", () => {
+  const goalId = "achievement:arca";
+  const guide = Guide.start(run);
+  const [ticked] = play([Message.ToggledGoal({ goalId })], playing);
+
+  it("sigue pendiente aunque llegue un perfil sin ello", () => {
+    const [session] = play([receive(withGuide(guide), 2)], ticked);
+
+    expect(guideOf(session).achieved).toStrictEqual([goalId]);
+    expect(Session.isSaving(session)).toBeTruthy();
+  });
+
+  it("se suma a lo que cambió otro dispositivo", () => {
+    const elsewhere = { ...guide, held: ["passive:hollow-heart"] };
+    const [session] = play([receive(withGuide(elsewhere), 2)], ticked);
+
+    expect(guideOf(session)).toMatchObject({
+      achieved: [goalId],
+      held: ["passive:hollow-heart"],
+    });
+  });
+
+  it("deja de estar pendiente cuando el servidor lo tiene", () => {
+    const [session] = play(
+      [
+        Message.DelayedRunAction(),
+        Message.SucceededEdit({
+          editId: ticked.lastEditId,
+          guide: guideOf(ticked),
+          runId,
+          version: 2,
+        }),
+      ],
+      ticked
+    );
+
+    expect(Session.isSaving(session)).toBeFalsy();
+    expect(session.isUnanswered).toBeFalsy();
+    expect(guideOf(session).achieved).toStrictEqual([goalId]);
+  });
+
+  it("una guía antigua no sustituye a una nueva, llegue por donde llegue", () => {
+    const newest = { ...guide, held: ["passive:hollow-heart"] };
+    const [session] = play(
+      [
+        receive(withGuide(newest), 5),
+        Message.SucceededEdit({
+          editId: ticked.lastEditId,
+          guide: guideOf(ticked),
+          runId,
+          version: 3,
+        }),
+        receive(withGuide(guide), 4),
+      ],
+      ticked
+    );
+
+    expect(guideOf(session)).toStrictEqual(newest);
+  });
+
+  it("la respuesta de un reenvío no revive una run cerrada", () => {
+    const [session] = play(
+      [
+        receive({ ...progress, revision: 2 }, 5),
+        Message.SucceededEdit({
+          editId: ticked.lastEditId,
+          guide: guideOf(ticked),
+          runId,
+          version: 3,
+        }),
+      ],
+      ticked
+    );
+
+    expect(Option.isNone(Session.activeRun(session))).toBeTruthy();
+  });
+
+  it("si el servidor lo rechaza, se retira todo y se dice", () => {
+    const [session] = play(
+      [
+        Message.ToggledPiece({ itemId: "passive:hollow-heart" }),
+        Message.FailedRunAction({ action: "Save", reason: "closed", runId }),
+      ],
+      ticked
+    );
+
+    expect(guideOf(session)).toStrictEqual(guide);
+    expect(Session.isSaving(session)).toBeFalsy();
+    expect(session.maybeFailure).toStrictEqual(Option.some("closed"));
+  });
+
+  it("un objetivo hecho aquí vuelve a la run si otro dispositivo lo aplazó", () => {
+    const postponed: Guide.Guide = {
+      ...guide,
+      postponed: [goalId],
+      run: { ...run, goals: run.goals.slice(1) },
+    };
+    const [session] = play([receive(withGuide(postponed), 2)], ticked);
+
+    expect(guideOf(session)).toMatchObject({
+      achieved: [goalId],
+      postponed: [],
+    });
+    expect(Guide.goalIds(guideOf(session))).toContain(goalId);
+  });
+});
+
 describe("progreso con una run en curso", () => {
   const withRun: Progress.Progress = {
     ...progress,
@@ -251,9 +366,7 @@ describe("progreso con una run en curso", () => {
   };
 
   it("se recalcula aunque la app se abra con la run ya empezada", () => {
-    const [, commands] = play([
-      Message.ReceivedProgress({ progress: withRun }),
-    ]);
+    const [, commands] = play([receive(withRun)]);
 
     expect(commands).toMatchObject([{ _tag: "CalculatePlan" }]);
   });
@@ -264,7 +377,7 @@ describe("progreso con una run en curso", () => {
       playing
     );
     const [waiting, commands] = play(
-      [Message.ReceivedProgress({ progress: { ...withRun, revision: 2 } })],
+      [receive({ ...withRun, revision: 2 })],
       adapting
     );
 
@@ -276,7 +389,7 @@ describe("progreso con una run en curso", () => {
     );
 
     expect(nextCommands).toMatchObject([
-      { _tag: "SaveGuide" },
+      { _tag: "SaveEdit" },
       { _tag: "CalculatePlan", requestId: waiting.lastRequestId + 1 },
     ]);
   });
@@ -291,10 +404,7 @@ describe("avisar de que se está guardando", () => {
   it("dura hasta que el perfil trae la respuesta", () => {
     const [saving] = play([received, answered]);
     const [repeated] = play([received], saving);
-    const [saved] = play(
-      [Message.ReceivedProgress({ progress: { ...progress, revision: 2 } })],
-      saving
-    );
+    const [saved] = play([receive({ ...progress, revision: 2 })], saving);
 
     expect(saving.maybeAnswering).toStrictEqual(Option.some("weapon:cross"));
     expect(repeated.maybeAnswering).toStrictEqual(Option.some("weapon:cross"));
@@ -395,15 +505,13 @@ describe("cerrar la run", () => {
 
   it("permite descartar una run guardada que no se puede leer", () => {
     const [, commands] = play([
-      Message.ReceivedProgress({
-        progress: {
-          ...progress,
-          activeRun: {
-            guide: { version: 0 },
-            objectives: [],
-            runId: Ids.RunId.make("vieja"),
-            startedAt: "",
-          },
+      receive({
+        ...progress,
+        activeRun: {
+          guide: { version: 0 },
+          objectives: [],
+          runId: Ids.RunId.make("vieja"),
+          startedAt: "",
         },
       }),
       Message.DiscardedRun(),
@@ -416,10 +524,7 @@ describe("cerrar la run", () => {
 
   it("al descartarla desaparece y se calcula la siguiente", () => {
     const [session, commands] = play(
-      [
-        Message.DiscardedRun(),
-        Message.SucceededRunAction({ action: "Discard", runId }),
-      ],
+      [Message.DiscardedRun(), Message.SucceededEnding({ runId, version: 2 })],
       playing
     );
 

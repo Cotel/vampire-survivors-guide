@@ -58,6 +58,23 @@ export const deviceOf = async (page: Page) => {
   return { client, profileId };
 };
 
+export const readProgress = async (page: Page) => {
+  const { client, profileId } = await deviceOf(page);
+
+  return await Effect.flatMap(client, (api) =>
+    api.Progress.get(profileId)
+  ).pipe(Effect.scoped, Effect.runPromise);
+};
+
+export const startRun = async (page: Page) => {
+  await openSection(page, "Run");
+  await page.getByRole("button", { exact: true, name: "Start" }).click();
+
+  await expect(
+    page.getByRole("region", { name: "Run in progress" })
+  ).toBeVisible();
+};
+
 /** Confirms all of `packs` but one goal, for the player signed in there. */
 export const confirmAllBut = async (
   page: Page,

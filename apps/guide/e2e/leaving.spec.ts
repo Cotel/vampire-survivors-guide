@@ -1,12 +1,12 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { Array, Effect } from "effect";
+import { Array } from "effect";
 
 import {
   chooseBaseGame,
-  deviceOf,
   openSection,
   profileFor,
+  readProgress,
   signIn,
 } from "./profile.ts";
 
@@ -24,14 +24,6 @@ const holdRequests = async (page: Page, url: string, method: string) => {
   return () => {
     held.resolve(null);
   };
-};
-
-const readProgress = async (page: Page) => {
-  const { client, profileId } = await deviceOf(page);
-
-  return await Effect.flatMap(client, (api) =>
-    api.Progress.get(profileId)
-  ).pipe(Effect.scoped, Effect.runPromise);
 };
 
 const nextRun = { name: "Next run" };

@@ -5,6 +5,8 @@ import { connectionAtom } from "#ui/stores/live-progress.ts";
 import { sessionAtom } from "#ui/stores/session-atom.ts";
 import * as Session from "#ui/stores/session.ts";
 
+import { isUnsavedAtom } from "../stores/unsaved.ts";
+
 /** What went wrong with the last action, until the player closes it. */
 export const FailureNotice = () => {
   const { maybeFailure } = useAtomValue(sessionAtom);
@@ -30,13 +32,13 @@ export const FailureNotice = () => {
 
 /** One place to see whether what was just tapped is safe already. */
 export const SavingNotice = () => {
-  const { maybeAnswering, maybeEnding, maybeLocalGuide } =
-    useAtomValue(sessionAtom);
+  const session = useAtomValue(sessionAtom);
+  const isUnsaved = useAtomValue(isUnsavedAtom);
   const connection = useAtomValue(connectionAtom);
-  const isSaving =
-    Option.isSome(maybeAnswering) ||
-    Option.isSome(maybeEnding) ||
-    Option.exists(maybeLocalGuide, ({ savesInFlight }) => savesInFlight > 0);
+
+  if (isUnsaved) {
+    return null;
+  }
 
   if (connection === "Lost") {
     return (
@@ -46,5 +48,15 @@ export const SavingNotice = () => {
     );
   }
 
-  return isSaving && <output className="status">Saving…</output>;
+  return (
+    Session.isSaving(session) && <output className="status">Saving…</output>
+  );
 };
+
+/** In sight wherever the player is in the page, until the server has it all. */
+export const UnsavedNotice = () =>
+  useAtomValue(isUnsavedAtom) && (
+    <output className="status stuck">
+      Not saved yet. Keep this page open until the connection is back.
+    </output>
+  );

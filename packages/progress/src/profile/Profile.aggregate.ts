@@ -5,7 +5,7 @@ import type { Catalog } from "#catalog";
 
 import * as Ids from "../Ids.ts";
 import * as Progress from "../Progress.ts";
-import { AdaptRun, RunAdapted } from "./AdaptRun.command.ts";
+import { AdaptRun, GuideChanged, RunAdapted } from "./AdaptRun.command.ts";
 import {
   ApplyImport,
   ImportApplied,
@@ -184,6 +184,10 @@ export class Profile extends Domain.Aggregate("Profile", {
 
       if (state.activeRun?.runId !== command.runId) {
         return yield* new RunNotActive();
+      }
+
+      if (!Equal.equals(state.activeRun.guide, command.replaces)) {
+        return yield* new GuideChanged({ guide: state.activeRun.guide });
       }
 
       return [

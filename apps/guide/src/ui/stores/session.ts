@@ -28,10 +28,11 @@ export type RunPhase = Data.TaggedEnum<{
 }>;
 export const RunPhase = Data.taggedEnum<RunPhase>();
 
-export interface LocalGuide {
+/** Sent, and the server has not said yet that it has it. */
+export interface PendingEdit {
+  readonly edit: Guide.Edit;
+  readonly editId: number;
   readonly runId: Ids.RunId;
-  readonly guide: Guide.Guide;
-  readonly savesInFlight: number;
 }
 
 export interface ActiveRun {
@@ -48,7 +49,14 @@ export interface Session {
   readonly maybePlan: Option.Option<Planner.Plan>;
   readonly lastRequestId: number;
   readonly phase: RunPhase;
-  readonly maybeLocalGuide: Option.Option<LocalGuide>;
+  /** Until the server has it, the run only exists here. */
+  readonly maybeStarting: Option.Option<ActiveRun>;
+  readonly pendingEdits: readonly PendingEdit[];
+  readonly lastEditId: number;
+  /** The server does not answer, and the app keeps sending. */
+  readonly isUnanswered: boolean;
+  /** Of the profile. An answer and the live read can arrive in any order. */
+  readonly version: number;
   readonly maybeFailure: Option.Option<string>;
   /** Sent, and the server has not answered yet. */
   readonly maybeEnding: Option.Option<Ending>;
@@ -60,8 +68,17 @@ export type Ending = "Finish" | "Discard";
 export type VetoKind = keyof Planner.Vetoes;
 export type RunAction = "Start" | "Save" | Ending;
 
+/** What the server had when it answered. */
+interface Saved {
+  readonly runId: Ids.RunId;
+  readonly version: number;
+}
+
 export type Message = Data.TaggedEnum<{
-  ReceivedProgress: { readonly progress: Progress.Progress };
+  ReceivedProgress: {
+    readonly progress: Progress.Progress;
+    readonly version: number;
+  };
   ToggledVeto: { readonly kind: VetoKind; readonly id: string };
   ClearedVetoes: Empty;
   SkippedQuestion: { readonly factId: string };
@@ -83,7 +100,13 @@ export type Message = Data.TaggedEnum<{
   DetectedAchievements: { readonly entryIds: readonly string[] };
   ConfirmedResult: Empty;
   DiscardedRun: Empty;
-  SucceededRunAction: { readonly action: RunAction; readonly runId: Ids.RunId };
+  SucceededStart: Saved;
+  SucceededEdit: Saved & {
+    readonly editId: number;
+    readonly guide: Guide.Guide;
+  };
+  SucceededEnding: Saved;
+  DelayedRunAction: Empty;
   FailedRunAction: {
     readonly action: RunAction;
     readonly runId: Ids.RunId;
@@ -99,7 +122,7 @@ export type Command = Data.TaggedEnum<{
     readonly request: Planner.PlanRequest;
   };
   StartRun: { readonly runId: Ids.RunId; readonly guide: Guide.Guide };
-  SaveGuide: { readonly runId: Ids.RunId; readonly guide: Guide.Guide };
+  SaveEdit: PendingEdit;
   FinishRun: {
     readonly runId: Ids.RunId;
     readonly achieved: readonly string[];
@@ -120,31 +143,68 @@ export type Update = readonly [Session, readonly Command[]];
 const noVetoes: Planner.Vetoes = { characters: [], items: [], stages: [] };
 
 export const initial: Session = {
+  isUnanswered: false,
+  lastEditId: 0,
   lastRequestId: 0,
   maybeAnswering: Option.none(),
   maybeEnding: Option.none(),
   maybeFailure: Option.none(),
-  maybeLocalGuide: Option.none(),
   maybePlan: Option.none(),
   maybeProgress: Option.none(),
+  maybeStarting: Option.none(),
+  pendingEdits: [],
   phase: RunPhase.Following(),
   planning: Planning.Idle(),
   skippedQuestions: [],
+  version: 0,
   vetoes: noVetoes,
 };
 
-/** The local copy wins until the profile catches up with what was just tapped. */
-export const activeRun = (session: Session): Option.Option<ActiveRun> =>
-  Option.orElse(session.maybeLocalGuide, () =>
-    Option.flatMap(session.maybeProgress, ({ activeRun: saved }) =>
-      saved === null
-        ? Option.none()
-        : Option.map(Guide.decode(saved.guide), (guide) => ({
-            guide,
-            runId: saved.runId,
-          }))
-    )
+const savedRun = (session: Session): Option.Option<ActiveRun> =>
+  Option.flatMap(session.maybeProgress, ({ activeRun: saved }) =>
+    saved === null
+      ? Option.none()
+      : Option.map(Guide.decode(saved.guide), (guide) => ({
+          guide,
+          runId: saved.runId,
+        }))
   );
+
+/** What the server has, with everything it has not confirmed yet on top. */
+export const activeRun = (session: Session): Option.Option<ActiveRun> =>
+  Option.map(
+    Option.orElse(session.maybeStarting, () => savedRun(session)),
+    ({ guide, runId }) => ({
+      guide: Array.reduce(
+        Array.filter(
+          session.pendingEdits,
+          (pending) => pending.runId === runId
+        ),
+        guide,
+        (current, { edit }) => Guide.apply(current, edit)
+      ),
+      runId,
+    })
+  );
+
+/** As the server has it, unread: it only accepts a change to exactly this one. */
+export const savedGuide = (
+  { maybeProgress }: Session,
+  runId: Ids.RunId
+): Option.Option<Progress.ActiveRun["guide"]> =>
+  Option.flatMap(maybeProgress, ({ activeRun: saved }) =>
+    saved?.runId === runId ? Option.some(saved.guide) : Option.none()
+  );
+
+export const isPendingEdit = (session: Session, editId: number): boolean =>
+  Array.some(session.pendingEdits, (pending) => pending.editId === editId);
+
+/** Something the player did that the server may not have. */
+export const isSaving = (session: Session): boolean =>
+  Option.isSome(session.maybeAnswering) ||
+  Option.isSome(session.maybeEnding) ||
+  Option.isSome(session.maybeStarting) ||
+  Array.isReadonlyArrayNonEmpty(session.pendingEdits);
 
 /** A saved run this version cannot read. It can still be discarded. */
 export const unreadableRunId = (session: Session): Option.Option<Ids.RunId> =>
@@ -201,59 +261,99 @@ const sameFacts = (
 
 const receiveProgress = (
   session: Session,
-  progress: Progress.Progress
+  { progress, version }: Data.TaggedEnum.Value<Message, "ReceivedProgress">
 ): Update => {
-  const savedRunId = progress.activeRun?.runId;
-  const nextLocalGuide = Option.filter(
-    session.maybeLocalGuide,
-    ({ savesInFlight }) => savesInFlight > 0
-  );
-  const runChanged = Option.exists(
-    activeRun(session),
-    ({ runId }) => runId !== savedRunId && Option.isNone(nextLocalGuide)
-  );
+  if (version < session.version) {
+    return [session, []];
+  }
+
   const nothingNew = Option.exists(session.maybeProgress, (before) =>
     sameFacts(before, progress)
   );
   const nextSession: Session = {
     ...session,
     maybeAnswering: nothingNew ? session.maybeAnswering : Option.none(),
-    maybeLocalGuide: nextLocalGuide,
     maybeProgress: Option.some(progress),
-    phase: runChanged ? RunPhase.Following() : session.phase,
+    version,
   };
+  const maybeNextRunId = Option.map(
+    activeRun(nextSession),
+    ({ runId }) => runId
+  );
+  const runChanged = Option.exists(
+    activeRun(session),
+    ({ runId }) => !Option.contains(maybeNextRunId, runId)
+  );
+  const settledSession: Session = runChanged
+    ? { ...nextSession, phase: RunPhase.Following() }
+    : nextSession;
 
-  return nothingNew ? [nextSession, []] : recalculate(nextSession);
+  return nothingNew ? [settledSession, []] : recalculate(settledSession);
 };
 
-const saveGuide = (session: Session, { runId, guide }: ActiveRun): Update => {
-  const savesInFlight = Option.match(session.maybeLocalGuide, {
-    onNone: () => 0,
-    onSome: (local) => local.savesInFlight,
+/** An answer to an old resend says nothing about the run the profile has now. */
+const receiveRun = (
+  session: Session,
+  {
+    activeRun: saved,
+    version,
+  }: Pick<Progress.Progress, "activeRun"> & { readonly version: number }
+): Session =>
+  version < session.version
+    ? session
+    : {
+        ...session,
+        maybeProgress: Option.map(session.maybeProgress, (progress) => ({
+          ...progress,
+          activeRun: saved,
+        })),
+        version,
+      };
+
+const receiveGuide = (
+  session: Session,
+  { guide, runId, version }: Saved & { readonly guide: Guide.Guide }
+): Session =>
+  receiveRun(session, {
+    activeRun: {
+      guide,
+      objectives: Guide.goalIds(guide),
+      runId,
+      startedAt: "",
+    },
+    version,
   });
+
+const addEdit = (
+  session: Session,
+  { edit, runId }: Pick<PendingEdit, "edit" | "runId">
+): Update => {
+  const editId = session.lastEditId + 1;
+  const pending: PendingEdit = { edit, editId, runId };
 
   return [
     {
       ...session,
-      maybeLocalGuide: Option.some({
-        guide,
-        runId,
-        savesInFlight: savesInFlight + 1,
-      }),
+      lastEditId: editId,
+      pendingEdits: [...session.pendingEdits, pending],
     },
-    [Command.SaveGuide({ guide, runId })],
+    [Command.SaveEdit(pending)],
   ];
 };
 
 const editGuide = (
   session: Session,
-  edit: (guide: Guide.Guide) => Guide.Guide
+  makeEdit: (guide: Guide.Guide) => Option.Option<Guide.Edit>
 ): Update =>
-  Option.match(activeRun(session), {
-    onNone: (): Update => [session, []],
-    onSome: ({ guide, runId }): Update =>
-      saveGuide(session, { guide: edit(guide), runId }),
-  });
+  Option.match(
+    Option.flatMap(activeRun(session), ({ guide, runId }) =>
+      Option.map(makeEdit(guide), (edit) => ({ edit, runId }))
+    ),
+    {
+      onNone: (): Update => [session, []],
+      onSome: (change): Update => addEdit(session, change),
+    }
+  );
 
 const editClosing = (
   session: Session,
@@ -319,21 +419,13 @@ const receivePlan = (session: Session, plan: Planner.Plan): Update => {
 
   const [nextSession, saving] = editGuide(
     { ...readySession, phase: RunPhase.Following() },
-    (guide) => Guide.adapt(guide, { impossibleId, plan })
+    () => Option.some(Guide.Edit.Adapt({ impossibleId, plan }))
   );
   // This plan only covers the rest of the run, and may have replaced a full one.
   const [recalculated, calculating] = recalculate(nextSession);
 
   return [recalculated, [...saving, ...calculating]];
 };
-
-const finishSave = (session: Session): Session => ({
-  ...session,
-  maybeLocalGuide: Option.map(session.maybeLocalGuide, (local) => ({
-    ...local,
-    savesInFlight: Math.max(0, local.savesInFlight - 1),
-  })),
-});
 
 const isLatest = (session: Session, requestId: number): boolean =>
   requestId === session.lastRequestId;
@@ -377,6 +469,7 @@ export const update = (session: Session, message: Message): Update =>
               ]
             : [session, []],
       }),
+    DelayedRunAction: (): Update => [{ ...session, isUnanswered: true }, []],
     DetectedAchievements: ({ entryIds }) =>
       editClosing(session, () => ({ detectedBySteam: entryIds })),
     DiscardedRun: () =>
@@ -418,13 +511,7 @@ export const update = (session: Session, message: Message): Update =>
             [],
           ]
         : [session, []],
-    FailedRunAction: ({ action, reason }): Update => [
-      {
-        ...finishFailedAction(session, action),
-        maybeFailure: Option.some(reason),
-      },
-      [],
-    ],
+    FailedRunAction: (failure): Update => [failRunAction(session, failure), []],
     LeftClosing: (): Update => [
       { ...session, phase: RunPhase.Following() },
       [],
@@ -446,7 +533,7 @@ export const update = (session: Session, message: Message): Update =>
         : [session, []],
     ReceivedPlan: ({ plan, requestId }): Update =>
       isLatest(session, requestId) ? receivePlan(session, plan) : [session, []],
-    ReceivedProgress: ({ progress }) => receiveProgress(session, progress),
+    ReceivedProgress: (received) => receiveProgress(session, received),
     RemovedFinding: ({ entryId }) =>
       editClosing(session, ({ findings }) => ({
         findings: Array.filter(findings, (finding) => finding !== entryId),
@@ -469,17 +556,50 @@ export const update = (session: Session, message: Message): Update =>
       return [
         {
           ...session,
-          maybeLocalGuide: Option.some({ guide, runId, savesInFlight: 1 }),
+          maybeStarting: Option.some({ guide, runId }),
           phase: RunPhase.Following(),
         },
         [Command.StartRun({ guide, runId })],
       ];
     },
-    SucceededRunAction: ({ action }) => finishSucceededAction(session, action),
+    // The finished run is hidden at once: the profile may take a moment to drop it.
+    SucceededEnding: ({ runId, version }) =>
+      recalculate({
+        ...receiveRun(session, { activeRun: null, version }),
+        isUnanswered: false,
+        maybeEnding: Option.none(),
+        pendingEdits: withoutEditsOf(session, runId),
+        phase: RunPhase.Following(),
+        vetoes: noVetoes,
+      }),
+    SucceededEdit: ({ editId, ...saved }): Update => [
+      {
+        ...receiveGuide(session, saved),
+        isUnanswered: false,
+        pendingEdits: Array.filter(
+          session.pendingEdits,
+          (pending) => pending.editId !== editId
+        ),
+      },
+      [],
+    ],
+    SucceededStart: (saved): Update => [
+      {
+        ...Option.match(session.maybeStarting, {
+          onNone: () => session,
+          onSome: ({ guide }) => receiveGuide(session, { ...saved, guide }),
+        }),
+        isUnanswered: false,
+        maybeStarting: Option.none(),
+      },
+      [],
+    ],
     ToggledGoal: ({ goalId }) =>
-      editGuide(session, (guide) => Guide.toggleAchieved(guide, goalId)),
+      editGuide(session, (guide) => Guide.toggleGoal(guide, goalId)),
     ToggledPiece: ({ itemId }) =>
-      editGuide(session, (guide) => Guide.toggleHeld(guide, itemId)),
+      editGuide(session, (guide) =>
+        Option.some(Guide.togglePiece(guide, itemId))
+      ),
     ToggledResult: ({ goalId }) =>
       editClosing(session, ({ achieved }) => ({
         achieved: toggle(achieved, goalId),
@@ -491,31 +611,28 @@ export const update = (session: Session, message: Message): Update =>
       }),
   });
 
-const isSaving = (action: RunAction): boolean =>
-  action === "Start" || action === "Save";
+const withoutEditsOf = (
+  { pendingEdits }: Session,
+  runId: Ids.RunId
+): readonly PendingEdit[] =>
+  Array.filter(pendingEdits, (pending) => pending.runId !== runId);
 
-/** The finished run is hidden at once: the profile may take a moment to drop it. */
-const finishSucceededAction = (session: Session, action: RunAction): Update =>
-  isSaving(action)
-    ? [finishSave(session), []]
-    : recalculate({
-        ...session,
-        maybeEnding: Option.none(),
-        maybeLocalGuide: Option.none(),
-        maybeProgress: Option.map(session.maybeProgress, (progress) => ({
-          ...progress,
-          activeRun: null,
-        })),
-        phase: RunPhase.Following(),
-        vetoes: noVetoes,
-      });
+const failRunAction = (
+  session: Session,
+  { action, reason, runId }: Data.TaggedEnum.Value<Message, "FailedRunAction">
+): Session => {
+  const failedSession: Session = {
+    ...session,
+    isUnanswered: false,
+    maybeFailure: Option.some(reason),
+  };
 
-const finishFailedAction = (session: Session, action: RunAction): Session => {
-  if (action === "Start") {
-    return { ...session, maybeLocalGuide: Option.none() };
-  }
-
-  return isSaving(action)
-    ? finishSave(session)
-    : { ...session, maybeEnding: Option.none() };
+  return action === "Start" || action === "Save"
+    ? {
+        ...failedSession,
+        maybeStarting: Option.none(),
+        // The rest were made on top of what the server has just refused.
+        pendingEdits: withoutEditsOf(session, runId),
+      }
+    : { ...failedSession, maybeEnding: Option.none() };
 };

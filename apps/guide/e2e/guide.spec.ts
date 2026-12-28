@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-import type { Page } from "@playwright/test";
 import { Array, Effect } from "effect";
 
 import {
@@ -10,6 +9,7 @@ import {
   openSection,
   profileFor,
   signIn,
+  startRun,
 } from "./profile.ts";
 
 const failures = [
@@ -58,15 +58,6 @@ for (const reason of ["nonsense", "__proto__", "constructor"]) {
     await expect(page).toHaveURL("/");
   });
 }
-
-const startRun = async (page: Page) => {
-  await openSection(page, "Run");
-  await page.getByRole("button", { exact: true, name: "Start" }).click();
-
-  await expect(
-    page.getByRole("region", { name: "Run in progress" })
-  ).toBeVisible();
-};
 
 test("la cabecera no se mueve cuando llega el recuento", async ({ page }, {
   project,

@@ -7,7 +7,11 @@ import { Catalog } from "#catalog";
 import { CurrentActor } from "../src/CurrentActor.context.ts";
 import { Guide, GuideHandlers } from "../src/Guide.model.ts";
 import { pendingImport } from "../src/import/Observation.ts";
-import { AdaptRun, RunAdapted } from "../src/profile/AdaptRun.command.ts";
+import {
+  AdaptRun,
+  GuideChanged,
+  RunAdapted,
+} from "../src/profile/AdaptRun.command.ts";
 import {
   ApplyImport,
   ImportApplied,
@@ -572,6 +576,7 @@ describe("runs", () => {
           guide: { step: 2 },
           objectives: [garlic],
           profileId: player,
+          replaces: { step: 1 },
           runId,
         })
       ),
@@ -587,10 +592,33 @@ describe("runs", () => {
           guide: {},
           objectives: [],
           profileId: player,
+          replaces: { step: 2 },
           runId: otherRunId,
         })
       ),
       Story.rejected(new RunNotActive())
+    )
+  );
+
+  it.effect("a guide changed on another device is not replaced", () =>
+    story(
+      Story.given(
+        profile,
+        runStarted(),
+        new RunAdapted({ guide: { step: 2 }, objectives: [garlic] })
+      ),
+      signedIn,
+      Story.when(
+        new AdaptRun({
+          guide: { step: 3 },
+          objectives: [garlic],
+          profileId: player,
+          replaces: { step: 1 },
+          runId,
+        })
+      ),
+      Story.rejected(new GuideChanged({ guide: { step: 2 } })),
+      committed(profile)
     )
   );
 
@@ -768,7 +796,13 @@ describe("privacy", () => {
     mark(secret),
     importing({ present: [arca] }),
     start(),
-    new AdaptRun({ guide: {}, objectives: [], profileId: player, runId }),
+    new AdaptRun({
+      guide: {},
+      objectives: [],
+      profileId: player,
+      replaces: {},
+      runId,
+    }),
     finish([garlic]),
     new DiscardRun({ profileId: player, runId }),
     undo("operation-1"),
