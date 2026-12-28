@@ -60,6 +60,85 @@ for expected in \
 done
 
 git rm -rqf packages/planner/src/violation.ts packages/planner/src/Wrong
+
+# The UI layers. `probe` is a feature no configuration mentions, and `#shortcut`
+# an alias added after the fence.
+sed -i 's|"#ui/\*": |"#shortcut": "./src/ui/features/import/stores/import.ts",\n    &|' apps/guide/package.json
+import="features/import/stores/import.ts"
+between="A feature must not import another one"
+upwards="A feature must not import app"
+shared="Shared UI code must not import features or app"
+unknown="Write the path inside import()"
+kebab="Files and folders of the UI are named in kebab-case"
+
+# What it proves | file inside apps/guide | code | what the lint must say
+cases=$(cat <<CASES
+una feature importa otra|src/ui/features/probe/api/direct.ts|export const run = Import.update; import * as Import from "#ui/$import";|$between
+con ruta relativa|src/ui/features/probe/api/relative.ts|export const run = Import.update; import * as Import from "../../import/stores/import.ts";|$between
+con un alias nuevo|src/ui/features/probe/api/alias.ts|export const run = Import.update; import * as Import from "#shortcut";|$between
+con una reexportación|src/ui/features/probe/api/reexport.ts|export { update } from "#ui/$import";|$between
+con export *|src/ui/features/probe/api/reexport-all.ts|export * from "#ui/$import";|$between
+con import()|src/ui/features/probe/api/lazy.ts|export const load = async () => await import("#ui/$import");|$between
+con import() y plantilla|src/ui/features/probe/api/template.ts|export const load = async () => await import(\`#ui/$import\`);|$between
+con el tipo import()|src/ui/features/probe/api/type.ts|export type Update = import("#ui/$import").Update;|$between
+con import() de una ruta calculada|src/ui/features/probe/api/computed.ts|export const load = async (file: string): Promise<unknown> => await import(file);|$unknown
+con import.meta.glob|src/ui/features/probe/api/glob.ts|export const all = import.meta.glob("../../*/api/*.ts");|import.meta.glob
+una feature importa app|src/ui/features/probe/api/upwards.ts|export { open } from "#ui/app/stores/view.ts";|$upwards
+lo compartido importa una feature|src/ui/utils/probe-feature.ts|export { update } from "#ui/$import";|$shared
+lo compartido importa app|src/ui/lib/probe-app.ts|export { open } from "#ui/app/stores/view.ts";|$shared
+una carpeta nueva también es compartida|src/ui/probes/probe.ts|export { update } from "#ui/$import";|$shared
+la prueba de una feature importa otra|test/ui/features/probe/api/probe.ts|export { update } from "#ui/$import";|$between
+archivo sin kebab-case|src/ui/features/probe/utils/WrongName.ts|export const answer = 42;|$kebab
+carpeta sin kebab-case|src/ui/features/probe/wrongFolder/answer.ts|export const answer = 42;|$kebab
+index.ts en la interfaz|src/ui/features/probe/index.ts|export const answer = 42;|The UI has no index files
+CASES
+)
+
+while IFS="|" read -r _ file code _; do
+  mkdir -p "$(dirname "apps/guide/$file")"
+  printf '%s\n' "$code" > "apps/guide/$file"
+done <<<"$cases"
+git add apps/guide
+
+if output=$(hook); then
+  echo "$output"
+  echo "FALLO: el hook aceptó infracciones de las capas de la interfaz"
+  exit 1
+fi
+
+while IFS="|" read -r name file _ expected; do
+  if ! grep -F "apps/guide/$file:" <<<"$output" | grep -qF "$expected"; then
+    echo "$output"
+    echo "FALLO: el hook no bloqueó: $name ($file)"
+    exit 1
+  fi
+  echo "bloquea en la interfaz: $name"
+done <<<"$cases"
+
+git reset -q --hard
+mkdir -p apps/guide/src/ui/features/probe/{components,utils}
+cat > apps/guide/src/ui/features/probe/utils/answer.ts <<'TS'
+import { count } from "#ui/utils/count.ts";
+
+export const answer = count(42, "goal");
+TS
+cat > apps/guide/src/ui/features/probe/components/answer-text.ts <<'TS'
+import { answer } from "../utils/answer.ts";
+
+export const text = `There are ${answer}`;
+TS
+cat > apps/guide/src/ui/app/probe.ts <<'TS'
+import { initial } from "#ui/features/import/stores/probe.ts";
+import { text } from "#ui/features/probe/components/answer-text.ts";
+
+export const both = [initial, text];
+TS
+cat > apps/guide/src/ui/features/import/stores/probe.ts <<'TS'
+import * as Import from "./import.ts";
+
+export const initial = Import.Import.Idle();
+TS
+git add apps/guide
 printf 'export const answer   =   42\n' > packages/planner/src/unformatted.ts
 git add packages/planner/src/unformatted.ts
 
@@ -74,3 +153,4 @@ if [ "$(git show :packages/planner/src/unformatted.ts)" != "export const answer 
   exit 1
 fi
 echo "acepta código correcto y lo formatea"
+echo "acepta una feature que usa lo compartido, y app que une dos features"

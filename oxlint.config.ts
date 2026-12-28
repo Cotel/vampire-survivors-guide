@@ -162,11 +162,6 @@ export default defineConfig({
       },
     },
     {
-      // Its tests move to test/ui with the reorganization of the interface.
-      files: ["apps/guide/src/ui/**"],
-      rules: { "guide/layout": "off" },
-    },
-    {
       // Playwright names its files .spec.ts.
       files: ["apps/guide/e2e/**"],
       plugins: ["vitest"],
@@ -185,6 +180,11 @@ export default defineConfig({
     ...traitRules,
     "guide/boundaries": "error",
     "guide/layout": "error",
+    // The UI follows bulletproof-react: shared, then features, then app. That
+    // includes direct imports, so there the trait `import-folders-through-barrels`
+    // does not apply: barrels hide who imports what and slow Vite down.
+    "guide/ui-layers": "error",
+    "guide/ui-names": "error",
     // Atom, http and rpc are marked unstable. We chose them and pin 4.2.2.
     "effecttsgo/unstable-api-usage": "off",
     // Traits asks for one index.ts per folder.
