@@ -20,15 +20,31 @@ App web en inglés que guarda tu progreso en Vampire Survivors y te dice qué ru
 | `apps/guide/src/server` | Worker de Cloudflare, sesiones (Better Auth y D1) y Steam | todo menos la interfaz |
 | `apps/guide/migrations` | Tablas de cuentas y sesiones. Una aplicada no se edita: se añade otra | nada |
 | `apps/guide/tools` | Arranque de `pnpm dev`: configuración y proxy para la LAN | Node y `http-proxy-3` |
-| `apps/guide/src/ui` | React 19 y Effect Atom | contratos, `#planning` y la Api del dominio |
-| `apps/guide/src/ui/planning` | Cliente del motor, su Web Worker y el protocolo entre ambos | contratos y motor |
+| `apps/guide/src/ui` | React 19 y Effect Atom | contratos y la Api del dominio. Por dentro, las capas de abajo |
+| `apps/guide/src/ui/lib/planning` | Cliente del motor, su Web Worker y el protocolo entre ambos | contratos y motor |
 
-Las funcionalidades de UI viven en `apps/guide/src/ui/features`. El paquete de progreso tiene dos entradas: `#domain` para el servidor y `#api`, la única que puede usar la UI. Cada carpeta se importa desde fuera por su `index.ts` y su alias: `import { Catalog } from "#contracts"`. Dentro de una carpeta, rutas relativas con extensión `.ts`. El lint hace cumplir la tabla.
+El paquete de progreso tiene dos entradas: `#domain` para el servidor y `#api`, la única que puede usar la UI. Fuera de la interfaz, cada carpeta se importa por su `index.ts` y su alias: `import { Catalog } from "#contracts"`. Dentro de una carpeta, rutas relativas con extensión `.ts`. El lint hace cumplir la tabla.
 
 - Un paquete de dominio se llama como su bounded context, no `domain`. Dentro sigue la [organización de Alchemy Domain](.claude/skills/alchemy-domain/references/layout.md): un bloque por archivo, `Profile.aggregate.ts`.
 - Las carpetas van en minúsculas.
-- Un archivo va en mayúscula si su nombre es el de un concepto del código: una clase, un componente, un bloque de dominio o un módulo que se usa como `Catalog.EntryId`. Va en minúscula si es una entrada, un índice, configuración o datos, o si solo reúne funciones, átomos o fixtures: `main.tsx`, `timeOf.ts`, `marks.ts`.
-- Las pruebas y sus fixtures van en `test/`, al lado de `src/` y con su misma estructura. Importan lo que prueban con rutas relativas y tienen sus mismas fronteras. En la raíz de `apps/guide/test` están las que cruzan varias carpetas. `apps/guide/e2e` recorre la app entera. Las pruebas de `src/ui` siguen junto a su código hasta que termine la reorganización de la interfaz.
+- Fuera de la interfaz, un archivo va en mayúscula si su nombre es el de un concepto del código: una clase, un componente, un bloque de dominio o un módulo que se usa como `Catalog.EntryId`. Va en minúscula si es una entrada, un índice, configuración o datos, o si solo reúne funciones, átomos o fixtures: `index.ts`, `fixtures.ts`.
+- Las pruebas y sus fixtures van en `test/`, al lado de `src/` y con su misma estructura. Importan lo que prueban con rutas relativas (las de la interfaz, con `#ui/…`) y tienen sus mismas fronteras. En la raíz de `apps/guide/test` están las que cruzan varias carpetas. `apps/guide/e2e` recorre la app entera.
+
+### La interfaz
+
+`apps/guide/src/ui` sigue [bulletproof-react](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md), por decisión de Miguel. El código fluye en un solo sentido: compartido → features → app.
+
+| Capa | Carpetas | Qué puede importar de la interfaz |
+| --- | --- | --- |
+| Compartido | `components`, `lib`, `stores`, `utils` y cualquier otra que no sea `app` ni `features` | compartido |
+| Feature | `features/<nombre>/{api,components,stores,utils…}` | compartido y ella misma, nunca otra feature |
+| App | `app` | todo. Aquí se combinan las features |
+
+- Importa el archivo exacto: `import { Goal } from "#ui/components/goal.tsx"`. Sin `index.ts`: es la excepción al trait `import-folders-through-barrels`, explicada en `tools/effect-traits/README.md`. Rutas relativas solo dentro de la misma feature o carpeta de primer nivel.
+- Todos los archivos y carpetas van en kebab-case, también los componentes: `goal-browser.tsx`. Aquí no se aplica la norma de mayúsculas del resto del repositorio.
+- Crea solo las carpetas que tengan contenido. Algo sube a compartido cuando lo usan dos features o una feature y la app.
+- Las pruebas repiten el árbol en `apps/guide/test/ui` y cumplen las mismas capas.
+- `guide/ui-layers` y `guide/ui-names` lo comprueban. Una feature nueva queda protegida sin tocar la configuración.
 
 ## Comprobar el trabajo
 
