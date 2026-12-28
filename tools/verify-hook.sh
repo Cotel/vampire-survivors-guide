@@ -68,7 +68,9 @@ import="features/import/stores/import.ts"
 between="A feature must not import another one"
 upwards="A feature must not import app"
 shared="Shared UI code must not import features or app"
-unknown="Write the path inside import()"
+unknown="with a plain string, or \`import type\`"
+fenced="La interfaz llega al servidor solo por la Api"
+planning="El cliente del planner solo conoce contratos y el motor"
 kebab="Files and folders of the UI are named in kebab-case"
 
 # What it proves | file inside apps/guide | code | what the lint must say
@@ -79,8 +81,8 @@ con un alias nuevo|src/ui/features/probe/api/alias.ts|export const run = Import.
 con una reexportación|src/ui/features/probe/api/reexport.ts|export { update } from "#ui/$import";|$between
 con export *|src/ui/features/probe/api/reexport-all.ts|export * from "#ui/$import";|$between
 con import()|src/ui/features/probe/api/lazy.ts|export const load = async () => await import("#ui/$import");|$between
-con import() y plantilla|src/ui/features/probe/api/template.ts|export const load = async () => await import(\`#ui/$import\`);|$between
-con el tipo import()|src/ui/features/probe/api/type.ts|export type Update = import("#ui/$import").Update;|$between
+con import() y plantilla|src/ui/features/probe/api/template.ts|export const load = async () => await import(\`#ui/$import\`);|$unknown
+con el tipo import()|src/ui/features/probe/api/type.ts|export type Update = import("#ui/$import").Update;|$unknown
 con import() de una ruta calculada|src/ui/features/probe/api/computed.ts|export const load = async (file: string): Promise<unknown> => await import(file);|$unknown
 con import.meta.glob|src/ui/features/probe/api/glob.ts|export const all = import.meta.glob("../../*/api/*.ts");|import.meta.glob
 una feature importa app|src/ui/features/probe/api/upwards.ts|export { open } from "#ui/app/stores/view.ts";|$upwards
@@ -90,6 +92,16 @@ una carpeta nueva también es compartida|src/ui/probes/probe.ts|export { update 
 la prueba de una feature importa otra|test/ui/features/probe/api/probe.ts|export { update } from "#ui/$import";|$between
 archivo sin kebab-case|src/ui/features/probe/utils/WrongName.ts|export const answer = 42;|$kebab
 carpeta sin kebab-case|src/ui/features/probe/wrongFolder/answer.ts|export const answer = 42;|$kebab
+import() del servidor|src/ui/features/probe/api/lazy-server.ts|export const load = async () => await import("#server");|$fenced
+import() con plantilla del servidor|src/ui/app/probe-template.ts|export const load = async () => await import(\`#server\`);|$unknown
+import() del dominio|src/ui/features/probe/api/lazy-domain.ts|export const load = async () => await import("#domain");|$fenced
+import() del motor|src/ui/features/probe/api/lazy-planner.ts|export const load = async () => await import("#planner");|$fenced
+import() de los datos|src/ui/lib/probe-data.ts|export const load = async () => await import("#data/catalog.json");|$fenced
+import() de un paquete interno|src/ui/lib/probe-package.ts|export const load = async () => await import("@guide/progress/client");|$fenced
+import de un paquete interno|src/ui/lib/probe-static.ts|export { GuideApi } from "@guide/progress/client";|$fenced
+import() de la nube|src/ui/lib/probe-cloud.ts|export const load = async () => await import("alchemy/Cloudflare/Workers");|$fenced
+el tipo import() del servidor|src/ui/lib/probe-type.ts|export type Server = typeof import("#server");|$unknown
+import() de la Api en el cliente del planner|src/ui/lib/planning/probe.ts|export const load = async () => await import("#api");|$planning
 index.ts en la interfaz|src/ui/features/probe/index.ts|export const answer = 42;|The UI has no index files
 CASES
 )
@@ -126,6 +138,7 @@ cat > apps/guide/src/ui/features/probe/components/answer-text.ts <<'TS'
 import { answer } from "../utils/answer.ts";
 
 export const text = `There are ${answer}`;
+export const loadApi = async () => await import("#api");
 TS
 cat > apps/guide/src/ui/app/probe.ts <<'TS'
 import { initial } from "#ui/features/import/stores/probe.ts";
@@ -153,4 +166,4 @@ if [ "$(git show :packages/planner/src/unformatted.ts)" != "export const answer 
   exit 1
 fi
 echo "acepta código correcto y lo formatea"
-echo "acepta una feature que usa lo compartido, y app que une dos features"
+echo "acepta una feature que usa lo compartido y carga la Api con import(), y app que une dos features"

@@ -59,7 +59,7 @@ const hostGlobals = [
   "setTimeout",
   "window",
 ];
-const cloud = ["alchemy", "alchemy/*", "@alchemy.run/*", "cloudflare:*"];
+const cloud = ["alchemy", "alchemy/**", "@alchemy.run/**", "cloudflare:*"];
 
 export default defineConfig({
   extends: [core, react, vitest, recommended],
@@ -77,7 +77,7 @@ export default defineConfig({
         ...platform,
         ...cloud,
         ...outside,
-        "@guide/*",
+        "@guide/**",
         "#*",
         "**/ui/**",
         "**/server/**",
@@ -86,7 +86,7 @@ export default defineConfig({
     ),
     fence(
       ["packages/planner/{src,test}/**"],
-      [...platform, ...cloud, ...outside, "@guide/*", "#*", "!#contracts"],
+      [...platform, ...cloud, ...outside, "@guide/**", "#*", "!#contracts"],
       "El motor es TypeScript puro: solo contratos y effect."
     ),
     fence(
@@ -106,23 +106,23 @@ export default defineConfig({
         "#planner",
         "#api",
         "#data/*",
-        "@guide/*",
+        "@guide/**",
       ],
       "El dominio no sabe dónde se aloja ni quién lo muestra."
     ),
     fence(
       ["apps/guide/{data,test/data}/**"],
-      [...platform, ...cloud, "@guide/*", "#*", "!#contracts"],
+      [...platform, ...cloud, "@guide/**", "#*", "!#contracts"],
       "Los datos solo dependen de contratos."
     ),
     fence(
       ["apps/guide/{src,test}/server/**"],
-      [...platform, ...ui, "@guide/*"],
+      [...platform, ...ui, "@guide/**"],
       "El servidor no conoce la interfaz."
     ),
     fence(
       ["apps/guide/src/ui/**"],
-      [...cloud, "#server*", "#domain", "#planner", "@guide/*", "#data/*"],
+      [...cloud, "#server*", "#domain", "#planner", "@guide/**", "#data/*"],
       "La interfaz llega al servidor solo por la Api y al motor por lib/planning."
     ),
     fence(
@@ -134,7 +134,7 @@ export default defineConfig({
         "#server*",
         "#domain",
         "#api",
-        "@guide/*",
+        "@guide/**",
         "#data/*",
       ],
       "El cliente del planner solo conoce contratos y el motor."

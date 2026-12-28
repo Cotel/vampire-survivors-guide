@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import type { Rule } from "@oxlint/plugins";
+import type { ESTree, Rule } from "@oxlint/plugins";
 
 import manifest from "../apps/guide/package.json" with { type: "json" };
 import { eachImport } from "./imports.ts";
@@ -67,6 +67,11 @@ const problemOf = (from: Layer, to: Layer): string | undefined => {
     : undefined;
 };
 
+/** `no-restricted-imports` only sees the paths written as a plain string. */
+const isHidden = (node: ESTree.Node): boolean =>
+  node.type === "TSImportType" ||
+  (node.type === "ImportExpression" && node.source.type !== "Literal");
+
 /** Code flows one way: shared, then features, then app. */
 export const uiLayers: Rule = {
   create(context) {
@@ -81,9 +86,10 @@ export const uiLayers: Rule = {
 
     return {
       ...eachImport((node, source) => {
-        if (source === null) {
+        if (source === null || isHidden(node)) {
           context.report({
-            message: "Write the path inside import(), so its layer is checked.",
+            message:
+              'Write import("path") with a plain string, or `import type`: the lint cannot check the rest.',
             node,
           });
 
