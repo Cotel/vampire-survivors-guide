@@ -1,7 +1,17 @@
 import { expect, test } from "@playwright/test";
-import type { Page, Route, WebSocketRoute } from "@playwright/test";
-import { Array, Effect, Schema } from "effect";
+import type { Page, WebSocketRoute } from "@playwright/test";
+import { Array, Effect } from "effect";
 
+import {
+  goalsOf,
+  isSave,
+  loseSaves,
+  outlastRetries,
+  play,
+  readRun,
+  tickTwo,
+  unsaved,
+} from "./outage.ts";
 import {
   chooseBaseGame,
   deviceOf,
@@ -12,74 +22,6 @@ import {
   signIn,
   startRun,
 } from "./profile.ts";
-
-const unsaved =
-  "Not saved yet. Keep this page open until the connection is back.";
-
-const goalsOf = (page: Page) => page.getByRole("region", { name: "Goals" });
-
-const Guide = Schema.StructWithRest(
-  Schema.Struct({
-    achieved: Schema.Array(Schema.String),
-    held: Schema.Array(Schema.String),
-  }),
-  [Schema.Record(Schema.String, Schema.Json)]
-);
-
-const readRun = async (page: Page) => {
-  const progress = await readProgress(page);
-  const run = progress?.activeRun;
-
-  return run
-    ? { ...run, guide: Schema.decodeUnknownSync(Guide)(run.guide) }
-    : null;
-};
-
-const play = async (page: Page, profile: string) => {
-  await signIn(page, profile);
-  await chooseBaseGame(page);
-  await startRun(page);
-  await settled(page);
-};
-
-const tickTwo = async (page: Page) => {
-  await goalsOf(page).getByRole("checkbox").nth(0).check();
-  await goalsOf(page).getByRole("checkbox").nth(1).check();
-};
-
-const isSave = (route: Route) =>
-  (route.request().postData() ?? "").includes("AdaptRun");
-
-/** Loses the saves the page sends until told otherwise. Keeps their command ids. */
-const loseSaves = async (page: Page) => {
-  const state = { isDown: true, sent: Array.empty<string>() };
-  await page.route("**/api/rpc/", async (route) => {
-    if (!isSave(route) || !state.isDown) {
-      await route.continue();
-
-      return;
-    }
-
-    state.sent.push(
-      /"commandId":"(?<id>[^"]+)"/u.exec(route.request().postData() ?? "")
-        ?.groups?.id ?? ""
-    );
-    await route.abort();
-  });
-
-  return state;
-};
-
-/** Longer than the four attempts after which other actions give up. */
-const outlastRetries = async (page: Page, act: () => Promise<void>) => {
-  let lost = 0;
-  page.on("requestfailed", (request) => {
-    lost += request.url().endsWith("/api/rpc/") ? 1 : 0;
-  });
-  await act();
-
-  await expect.poll(() => lost, { timeout: 20_000 }).toBeGreaterThan(4);
-};
 
 const expectBothSaved = async (page: Page) => {
   await settled(page);

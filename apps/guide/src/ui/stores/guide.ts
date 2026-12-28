@@ -20,7 +20,12 @@ export type Guide = typeof Guide.Type;
 export type Edit = Data.TaggedEnum<{
   SetGoal: { readonly goal: Planner.RunGoal; readonly isAchieved: boolean };
   SetPiece: { readonly itemId: string; readonly isHeld: boolean };
-  Adapt: { readonly impossibleId: string; readonly plan: Planner.Plan };
+  Adapt: {
+    readonly impossibleId: string;
+    /** The run as it was when the plan for the rest of it was made. */
+    readonly inProgress: Planner.InProgress;
+    readonly plan: Planner.Plan;
+  };
 }>;
 export const Edit = Data.taggedEnum<Edit>();
 
@@ -134,14 +139,20 @@ export const adapt = (
     ({ id }) => !guide.achieved.includes(id)
   );
 
+  const goals = [...doneGoals, ...pendingGoals];
+
   return {
     ...guide,
     impossible: Array.dedupe([...guide.impossible, impossibleId]),
-    postponed: Array.dedupe([...guide.postponed, ...plan.postponed]),
+    // One that was left for another run may fit again in what is left of this.
+    postponed: Array.filter(
+      Array.dedupe([...guide.postponed, ...plan.postponed]),
+      (postponed) => !Array.some(goals, ({ id }) => id === postponed)
+    ),
     run: {
       ...replacement,
       character: guide.run.character,
-      goals: [...doneGoals, ...pendingGoals],
+      goals,
       modes: guide.run.modes,
       stage: guide.run.stage,
     },

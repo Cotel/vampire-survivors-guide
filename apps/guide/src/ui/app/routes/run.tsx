@@ -5,6 +5,7 @@ import type { Progress } from "#api";
 import type { Catalog } from "#catalog";
 import { ActiveRun } from "#ui/features/runs/components/active-run.tsx";
 import { Closing } from "#ui/features/runs/components/closing.tsx";
+import { DiscardingRun } from "#ui/features/runs/components/discarding-run.tsx";
 import { NextRun } from "#ui/features/runs/components/next-run.tsx";
 import { UnreadableRun } from "#ui/features/runs/components/unreadable-run.tsx";
 import { sessionAtom } from "#ui/stores/session-atom.ts";
@@ -23,6 +24,15 @@ export const RunRoute = ({
   const active = Option.getOrNull(Session.activeRun(session));
   const plan = Option.getOrNull(session.maybePlan);
   const dlcs = progress.setup?.dlcs ?? [];
+
+  if (
+    Option.exists(
+      Session.pendingEnding(session),
+      Session.RunAction.$is("Discard")
+    )
+  ) {
+    return <DiscardingRun />;
+  }
 
   if (Option.isSome(Session.unreadableRunId(session))) {
     return <UnreadableRun />;

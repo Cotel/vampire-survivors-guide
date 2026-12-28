@@ -32,6 +32,7 @@ const ResultTick = ({
         aria-label={card.isPickup ? card.name : undefined}
         checked={isClosing && phase.achieved.includes(card.id)}
         className="tick"
+        disabled={Option.isSome(Session.pendingEnding(session))}
         onChange={() => {
           send(Session.Message.ToggledResult({ goalId: card.id }));
         }}
@@ -69,9 +70,9 @@ const result: GoalLook = { Goal: ResultGoal, Pickup: ResultPickup };
 /** Nothing comes ticked: the player says what they really got. */
 export const Closing = (props: ClosingProps) => {
   const { catalog, guide } = props;
-  const { maybeEnding } = useAtomValue(sessionAtom);
+  const session = useAtomValue(sessionAtom);
   const send = useAtomSet(sessionAtom);
-  const isSaving = Option.isSome(maybeEnding);
+  const isSaving = Option.isSome(Session.pendingEnding(session));
   const cards = GoalCard.findAll(
     catalog,
     guide,
