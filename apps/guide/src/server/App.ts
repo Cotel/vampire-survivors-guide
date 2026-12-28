@@ -1,10 +1,17 @@
-import { Effect, Layer } from "effect";
-import { HttpRouter, HttpServer, HttpServerResponse } from "effect/http";
+import { Effect, Layer, Option } from "effect";
+import {
+  Headers,
+  HttpRouter,
+  HttpServer,
+  HttpServerRequest,
+  HttpServerResponse,
+} from "effect/http";
 import { HttpApiBuilder, HttpApiError } from "effect/http-api";
 
 import { Account } from "#contracts";
 import { Guide, GuideApi, GuideHandlers } from "#domain";
 
+import { AppOrigin } from "./AppOrigin.ts";
 import { SessionLive } from "./Session.ts";
 import * as Sessions from "./Sessions.ts";
 import * as SteamOpenId from "./SteamOpenId.ts";
@@ -56,18 +63,30 @@ const AccountHandlers = HttpApiBuilder.group(
   })
 );
 
+/** Browsers name the page that asks, also when it opens a WebSocket. */
+const isFromElsewhere = (headers: Headers.Headers, origin: string) =>
+  Option.exists(Headers.get(headers, "origin"), (page) => page !== origin);
+
 /** Whatever is not here is a 404, the rest of Better Auth included. */
 const Routes = Layer.mergeAll(
   HttpApiBuilder.layer(Account.Api).pipe(Layer.provide(AccountHandlers)),
   HttpRouter.addAll(
     Effect.gen(function* () {
       const api = yield* GuideApi;
+      const origin = yield* AppOrigin;
       const { routes } = yield* Sessions.Sessions;
+      const rpc = Effect.gen(function* () {
+        const { headers } = yield* HttpServerRequest.HttpServerRequest;
+
+        return yield* isFromElsewhere(headers, origin)
+          ? Effect.succeed(HttpServerResponse.empty({ status: 403 }))
+          : api.fetch;
+      });
 
       return [
         HttpRouter.route("GET", "/api/auth/steam", routes),
         HttpRouter.route("GET", "/api/auth/steam/callback", routes),
-        HttpRouter.route("*", "/api/rpc", api.fetch),
+        HttpRouter.route("*", "/api/rpc", rpc),
       ];
     })
   )

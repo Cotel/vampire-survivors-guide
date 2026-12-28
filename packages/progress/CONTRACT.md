@@ -73,7 +73,7 @@ Las claves salen de la [página SaveData del wiki](https://vampire.survivors.wik
 | `DELETE /api/session` | Cierra la sesión de ese navegador |
 | `GET /api/sessions` | Las sesiones abiertas del jugador: `{ id, device, isCurrent, openedAt }`, sin sus claves |
 | `DELETE /api/sessions?id=` | Cierra una de ellas. 404 si no es suya o ya no existe |
-| `/api/rpc` | La Api |
+| `/api/rpc` | La Api. Un 403 si la petición trae un `Origin` distinto de `APP_ORIGIN` |
 
 La sesión dura 30 días desde que se abre, sin renovarse, en una cookie `HttpOnly`. Los clientes que no son navegadores mandan esa misma cookie con `sessionClient(cookie)`.
 

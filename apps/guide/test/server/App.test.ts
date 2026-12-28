@@ -8,6 +8,7 @@ import { assert, describe, it } from "@effect/vitest";
 import { betterAuth } from "better-auth";
 import {
   Array,
+  ConfigProvider,
   Duration,
   Effect,
   Layer,
@@ -69,7 +70,13 @@ const servedOn = (Accounted: Layer.Layer<Database>) => {
 
   return Layer.unwrap(
     Effect.map(makeApp, ({ fetch }) => HttpServer.serve()(fetch))
-  ).pipe(Layer.provideMerge(NodeHttpServer.layerTest), Layer.provide(Services));
+  ).pipe(
+    Layer.provideMerge(NodeHttpServer.layerTest),
+    Layer.provide([
+      Services,
+      ConfigProvider.layer(ConfigProvider.fromUnknown({ APP_ORIGIN: origin })),
+    ])
+  );
 };
 
 const Served = servedOn(InMemoryAccounts);
@@ -449,6 +456,71 @@ describe("signing in with Steam", () => {
         ["/", "/"]
       );
       assert.lengthOf(sessions, 2);
+    }).pipe(Effect.scoped, Effect.provide(Served))
+  );
+});
+
+/** What a browser gets when a page of that origin asks for the progress. */
+const askFrom = Effect.fn("App.test.askFrom")(function* (
+  cookie: string,
+  page: string | undefined
+) {
+  const client = yield* HttpClient.HttpClient;
+  const { address } = yield* HttpServer.HttpServer;
+  const headers = { cookie, ...(page !== undefined && { origin: page }) };
+  const posted = yield* client.execute(
+    HttpClientRequest.post("/api/rpc").pipe(
+      HttpClientRequest.setHeaders(headers)
+    )
+  );
+  const read = encodeURIComponent(
+    JSON.stringify({ id: "1", payload: { key: player }, tag: "Progress.watch" })
+  );
+  const upgraded = yield* Effect.callback<number>((resume) => {
+    const socket = new NodeWS.WebSocket(
+      `${HttpServer.formatAddress(address).replace("http", "ws")}/api/rpc?read=${read}`,
+      { headers }
+    );
+    socket.on("open", () => {
+      resume(Effect.succeed(101));
+    });
+    socket.on("unexpected-response", (_request, { statusCode }) => {
+      resume(Effect.succeed(statusCode ?? 0));
+    });
+
+    return Effect.sync(() => {
+      socket.close();
+    });
+  });
+
+  return { posted: posted.status, upgraded };
+});
+
+describe("pages of another origin", () => {
+  it.live("get nothing from the Api, not even over a WebSocket", () =>
+    Effect.gen(function* () {
+      const cookie = yield* cookieOf(player);
+      const refused = yield* Effect.forEach(
+        [
+          "https://elsewhere.test",
+          "http://guide.test",
+          `${origin}.test`,
+          "null",
+        ],
+        (page) => askFrom(cookie, page)
+      );
+      const accepted = yield* Effect.forEach([origin, undefined], (page) =>
+        askFrom(cookie, page)
+      );
+
+      assert.deepStrictEqual(
+        refused,
+        Array.makeBy(4, () => ({ posted: 403, upgraded: 403 }))
+      );
+      assert.deepStrictEqual(
+        accepted,
+        Array.makeBy(2, () => ({ posted: 200, upgraded: 101 }))
+      );
     }).pipe(Effect.scoped, Effect.provide(Served))
   );
 });
