@@ -7,21 +7,25 @@ import { TestClock } from "effect/testing";
 import { Ids } from "#contracts";
 import { GuideApi, Session, Unauthorized } from "#domain";
 
-import { LIVE_AUTHORIZATION, SessionLive } from "../../src/server/Session.ts";
+import { SessionLive } from "../../src/server/Session.ts";
 import { Sessions } from "../../src/server/Sessions.ts";
 
-const SignedIn = SessionLive.pipe(
-  Layer.provide(
-    Layer.mock(Sessions, {
-      find: () =>
-        Effect.succeedSome({
-          expires: Number.MAX_SAFE_INTEGER,
-          id: "session",
-          profileId: Ids.ProfileId.make("76561190000000001"),
-        }),
-    })
-  )
-);
+const signedInUntil = (expires: number) =>
+  SessionLive.pipe(
+    Layer.provide(
+      Layer.mock(Sessions, {
+        find: () =>
+          Effect.succeedSome({
+            expires,
+            id: "session",
+            profileId: Ids.ProfileId.make("76561190000000001"),
+          }),
+      })
+    )
+  );
+
+/** What closing a session from another device may take to be noticed. */
+const LIMIT = Duration.seconds(30);
 
 const hasSchemas = (rpc: Rpc.Any): rpc is Rpc.AnyWithProps =>
   "successSchema" in rpc;
@@ -59,9 +63,7 @@ describe("live views over plain HTTP", () => {
       const calls = yield* startAll;
       const live = Array.filter(calls, ({ isLive }) => isLive);
       const others = Array.filter(calls, ({ isLive }) => !isLive);
-      yield* TestClock.adjust(
-        Duration.subtract(LIVE_AUTHORIZATION, Duration.millis(1))
-      );
+      yield* TestClock.adjust(Duration.subtract(LIMIT, Duration.millis(1)));
       const early = Array.filter(
         calls,
         ({ fiber }) => fiber.pollUnsafe() !== undefined
@@ -83,6 +85,31 @@ describe("live views over plain HTTP", () => {
       for (const { fiber } of others) {
         assert.isUndefined(fiber.pollUnsafe());
       }
-    }).pipe(Effect.scoped, Effect.provide(SignedIn))
+    }).pipe(
+      Effect.scoped,
+      Effect.provide(signedInUntil(Number.MAX_SAFE_INTEGER))
+    )
+  );
+
+  it.effect("end with the session when that comes first", () =>
+    Effect.gen(function* () {
+      const calls = yield* startAll;
+      yield* TestClock.adjust("9999 millis");
+      const early = Array.filter(
+        calls,
+        ({ fiber }) => fiber.pollUnsafe() !== undefined
+      );
+      yield* TestClock.adjust("1 millis");
+      const ended = Array.filter(
+        calls,
+        ({ fiber }) => fiber.pollUnsafe() !== undefined
+      );
+
+      assert.lengthOf(early, 0);
+      assert.sameMembers(
+        Array.map(ended, ({ name }) => name),
+        ["Progress.watch", "Progress.events"]
+      );
+    }).pipe(Effect.scoped, Effect.provide(signedInUntil(10_000)))
   );
 });

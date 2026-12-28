@@ -9,6 +9,7 @@ import { betterAuth } from "better-auth";
 import {
   Array,
   ConfigProvider,
+  DateTime,
   Duration,
   Effect,
   Layer,
@@ -27,6 +28,7 @@ import {
   HttpServer,
 } from "effect/http";
 import { Socket } from "effect/socket";
+import { TestClock } from "effect/testing";
 
 import { Account, Ids } from "#contracts";
 import { AchievementSource, GuideApi, sessionClient } from "#domain";
@@ -327,6 +329,29 @@ describe("signing in with Steam", () => {
     }).pipe(Effect.scoped, Effect.provide(Served))
   );
 
+  it.live("ties the browser to Steam's answer for ten minutes", () =>
+    Effect.gen(function* () {
+      const started = yield* get("/api/auth/steam", "");
+
+      assert.deepStrictEqual(
+        Array.map(
+          Object.values(started.cookies.cookies),
+          ({ name, options }) => ({ name, ...options })
+        ),
+        [
+          {
+            httpOnly: true,
+            maxAge: Duration.minutes(10),
+            name: "steam_state",
+            path: "/api/auth/steam",
+            sameSite: "lax",
+            secure: true,
+          },
+        ]
+      );
+    }).pipe(Effect.scoped, Effect.provide(Served))
+  );
+
   it.live("refuses an answer that is not for this sign-in", () =>
     Effect.gen(function* () {
       const answers = yield* Effect.forEach(
@@ -437,6 +462,34 @@ describe("signing in with Steam", () => {
     }).pipe(Effect.scoped, Effect.provide(Served))
   );
 
+  // On the test clock: the answer is dated four minutes ahead.
+  it.effect("remembers an answer for as long as its date is good", () =>
+    Effect.gen(function* () {
+      const now = yield* DateTime.now;
+      const ahead = DateTime.formatIso(
+        DateTime.addDuration(now, "4 minutes")
+      ).slice(0, 19);
+      const { address, cookie } = yield* returnFromSteam({
+        changes: { "openid.response_nonce": `${ahead}Zabc` },
+      });
+      const first = yield* get(address, cookie);
+      const again = yield* Effect.forEach(
+        ["6 minutes", "2 minutes"] as const,
+        Effect.fnUntraced(function* (time) {
+          yield* TestClock.adjust(time);
+          // Each sign-in deletes what expired, also the answers.
+          yield* cookieOf(stranger);
+          const { headers } = yield* get(address, cookie);
+
+          return headers.location;
+        })
+      );
+
+      assert.strictEqual(first.headers.location, "/");
+      assert.deepStrictEqual(again, ["/?signIn=Rejected", "/?signIn=Rejected"]);
+    }).pipe(Effect.scoped, Effect.provide(Served))
+  );
+
   it.live("two first sign-ins at once share one account", () =>
     Effect.gen(function* () {
       const returned = yield* Effect.all([
@@ -460,27 +513,36 @@ describe("signing in with Steam", () => {
   );
 });
 
+/** Where the browser opens the live view of the progress. */
+const liveAddress = Effect.gen(function* () {
+  const { address } = yield* HttpServer.HttpServer;
+  const read = JSON.stringify({
+    id: "1",
+    payload: { key: player },
+    tag: "Progress.watch",
+  });
+  const url = new URL("/api/rpc", HttpServer.formatAddress(address));
+  url.protocol = "ws:";
+  url.searchParams.set("read", read);
+
+  return url.href;
+});
+
 /** What a browser gets when a page of that origin asks for the progress. */
 const askFrom = Effect.fn("App.test.askFrom")(function* (
   cookie: string,
   page: string | undefined
 ) {
   const client = yield* HttpClient.HttpClient;
-  const { address } = yield* HttpServer.HttpServer;
   const headers = { cookie, ...(page !== undefined && { origin: page }) };
   const posted = yield* client.execute(
     HttpClientRequest.post("/api/rpc").pipe(
       HttpClientRequest.setHeaders(headers)
     )
   );
-  const read = encodeURIComponent(
-    JSON.stringify({ id: "1", payload: { key: player }, tag: "Progress.watch" })
-  );
+  const address = yield* liveAddress;
   const upgraded = yield* Effect.callback<number>((resume) => {
-    const socket = new NodeWS.WebSocket(
-      `${HttpServer.formatAddress(address).replace("http", "ws")}/api/rpc?read=${read}`,
-      { headers }
-    );
+    const socket = new NodeWS.WebSocket(address, { headers });
     socket.on("open", () => {
       resume(Effect.succeed(101));
     });
@@ -805,6 +867,75 @@ describe("open sessions", () => {
           [true]
         );
       }).pipe(Effect.provide(servedOn(accountsIn(database))));
+    }).pipe(Effect.scoped)
+  );
+
+  it.live("using one does not make it last longer", () =>
+    Effect.gen(function* () {
+      const database = yield* openAccounts;
+
+      yield* Effect.gen(function* () {
+        const cookie = yield* cookieOf(player);
+        const now = yield* DateTime.now;
+        const soon = DateTime.formatIso(DateTime.addDuration(now, "2 days"));
+        database.prepare("update session set expiresAt = ?").run(soon);
+        const session = yield* get("/api/session", cookie);
+        const row = database.prepare("select expiresAt from session").get();
+
+        assert.strictEqual(session.status, 200);
+        assert.isUndefined(session.headers["set-cookie"]);
+        assert.strictEqual(row?.expiresAt, soon);
+      }).pipe(Effect.provide(servedOn(accountsIn(database))));
+    }).pipe(Effect.scoped)
+  );
+
+  it.live("closes a live view when it expires", () =>
+    Effect.gen(function* () {
+      const database = yield* openAccounts;
+
+      yield* Effect.gen(function* () {
+        const cookie = yield* cookieOf(player);
+        const now = yield* DateTime.now;
+        const soon = DateTime.addDuration(now, "2 seconds");
+        database
+          .prepare("update session set expiresAt = ?")
+          .run(DateTime.formatIso(soon));
+        const address = yield* liveAddress;
+        const code = yield* Effect.callback<number>((resume) => {
+          const socket = new NodeWS.WebSocket(address, { headers: { cookie } });
+          socket.on("close", (reason) => {
+            resume(Effect.succeed(reason));
+          });
+
+          return Effect.sync(() => {
+            socket.close();
+          });
+        }).pipe(Effect.timeout("10 seconds"));
+
+        // The code that has the browser ask again, and find itself signed out.
+        assert.strictEqual(code, 4000);
+      }).pipe(Effect.provide(servedOn(accountsIn(database))));
+    }).pipe(Effect.scoped)
+  );
+
+  it.live("does not keep the address of the player", () =>
+    Effect.gen(function* () {
+      const database = yield* openAccounts;
+      yield* Effect.gen(function* () {
+        const { address, cookie } = yield* returnFromSteam();
+        const client = yield* HttpClient.HttpClient;
+        yield* client.execute(
+          HttpClientRequest.get(address).pipe(
+            HttpClientRequest.setHeaders({
+              cookie,
+              "x-forwarded-for": "203.0.113.7",
+            })
+          )
+        );
+      }).pipe(staying, Effect.provide(servedOn(accountsIn(database))));
+      const row = database.prepare("select ipAddress from session").get();
+
+      assert.strictEqual(row?.ipAddress, "");
     }).pipe(Effect.scoped)
   );
 
