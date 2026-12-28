@@ -1,6 +1,10 @@
 {
   "$schema": "https://turbo.build/schema.json",
-  "globalDependencies": ["tsconfig.json", "pnpm-workspace.yaml"],
+  "globalDependencies": [
+    "tsconfig.json",
+    "packages/tsconfig.json",
+    "pnpm-workspace.yaml"
+  ],
   "tasks": {
     "dev": {
       "cache": false,

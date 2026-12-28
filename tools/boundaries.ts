@@ -3,7 +3,7 @@ import path from "node:path";
 import type { ESTree, Plugin } from "@oxlint/plugins";
 
 const areaOf = (file: string) =>
-  /^(?:packages\/(?:contracts|planner)\/src|apps\/guide\/(?:data|src\/(?:domain|server|ui(?:\/features\/[^/]+)?)))\//u.exec(
+  /^(?:packages\/(?:contracts|planner)\/src|apps\/guide\/(?:data|src\/(?:domain|server|ui(?:\/(?:features\/[^/]+|planning))?)))\//u.exec(
     file
   )?.[0];
 

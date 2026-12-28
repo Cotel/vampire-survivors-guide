@@ -4,7 +4,7 @@ import { AsyncResult, AtomRegistry } from "effect/reactivity";
 import { vi } from "vitest";
 
 import { Ids } from "#contracts";
-import type { Catalog, Planner } from "#contracts";
+import type { Catalog } from "#contracts";
 import { Session } from "#state";
 
 import { accountAtom } from "./account.ts";
@@ -31,7 +31,7 @@ const makeWorkers = () => {
   const workers: FakeWorker[] = [];
 
   class FakeWorker extends EventTarget {
-    readonly sent: Planner.WorkerRequest[] = [];
+    readonly sent: { readonly type: string }[] = [];
     isTerminated = false;
 
     constructor() {
@@ -39,7 +39,7 @@ const makeWorkers = () => {
       workers.push(this);
     }
 
-    postMessage(message: Planner.WorkerRequest) {
+    postMessage(message: { readonly type: string }) {
       this.sent.push(message);
     }
 
@@ -106,9 +106,13 @@ describe("motor de la sesión", () => {
         });
       });
       workers[0]?.dispatchEvent(new Event("error"));
-      assert.isTrue(
-        Session.Planning.$is("Failed")(registry.get(sessionAtom).planning)
-      );
+      yield* Effect.promise(async () => {
+        await vi.waitFor(() => {
+          assert.isTrue(
+            Session.Planning.$is("Failed")(registry.get(sessionAtom).planning)
+          );
+        });
+      });
 
       registry.set(sessionAtom, Session.Message.RequestedPlanAgain());
       yield* Effect.promise(async () => {

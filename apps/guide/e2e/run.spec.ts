@@ -22,6 +22,27 @@ test("un perfil nuevo recibe su próxima run", async ({ page }, { project }) => 
   await expect(run.getByRole("listitem").first()).toBeVisible();
 });
 
+test("si el motor no arranca, avisa y «Try again» calcula la run", async ({
+  page,
+}, { project }) => {
+  let isBroken = true;
+  await page.route(/\/worker[^/]*\.js/u, async (route) => {
+    await (isBroken ? route.abort() : route.continue());
+  });
+  await signIn(page, profileFor(10, project.name));
+  await chooseBaseGame(page);
+  await openSection(page, "Run");
+
+  await expect(
+    page.getByText("We couldn't work out your next run.")
+  ).toBeVisible();
+
+  isBroken = false;
+  await page.getByRole("button", { name: "Try again" }).click();
+
+  await expect(page.getByRole("region", { name: "Next run" })).toBeVisible();
+});
+
 test("al cambiar de cuenta no queda nada de la anterior", async ({ page }, {
   project,
 }) => {

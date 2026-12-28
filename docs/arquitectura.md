@@ -5,10 +5,30 @@ La raíz reúne los controles y un solo lockfile de pnpm. Cada paquete privado d
 | Paquete | Responsabilidad | Depende de |
 | --- | --- | --- |
 | `packages/contracts` | Identificadores y esquemas de catálogo, progreso y planificación | Effect |
-| `packages/planner` | Búsqueda, cliente y Web Worker | Contratos y Effect |
-| `apps/guide` | Aplicación React, dominio, servidor, catálogo, pruebas de integración y stack de Alchemy | Contratos y motor |
+| `packages/planner` | Motor puro: recibe catálogo y petición y devuelve el plan | Contratos y Effect |
+| `apps/guide` | Aplicación React, cliente y Web Worker del planner, dominio, servidor, catálogo, pruebas de integración y stack de Alchemy | Contratos y motor |
 
-Las bibliotecas exportan TypeScript desde `src/index.ts`. Vite empaqueta el worker que se crea desde el cliente del motor. El catálogo permanece junto a la aplicación y se descarga como recurso independiente. Para regenerarlo sigue [las instrucciones del catálogo](../apps/guide/data/README.md).
+Las bibliotecas exportan TypeScript desde `src/index.ts`. Vite empaqueta aparte el worker que arranca `PlannerWorker.layerBrowser`. El catálogo permanece junto a la aplicación y se descarga como recurso independiente. Para regenerarlo sigue [las instrucciones del catálogo](../apps/guide/data/README.md).
+
+## Dónde se ejecuta el planner
+
+Todo el planner se ejecuta en el navegador del jugador. El servidor no calcula runs. El motor es un paquete puro. Lo que lo conecta con el navegador vive en `apps/guide/src/ui/planning`, porque solo lo usa la interfaz y lo comparten varias pantallas, así que no es de ninguna funcionalidad. Los archivos sin ruta de la tabla son de esa carpeta.
+
+| Archivo | Dónde se ejecuta | Qué hace |
+| --- | --- | --- |
+| `PlannerClient.ts` | Hilo principal de la página | Servicio de Effect. `plan(request)` devuelve el plan o un error de `PlanFailure.ts` |
+| `PlannerWorker.ts` | Hilo principal de la página | Servicio frontera que arranca y termina el Web Worker. `layerBrowser` usa el del navegador y las pruebas aportan otro |
+| `worker.ts` y `handler.ts` | Web Worker | Reciben los mensajes, los validan y responden |
+| `Protocol.ts` | Los dos hilos | Mensajes entre el cliente y el worker |
+| `packages/planner/src` | Web Worker | La búsqueda. Es código puro: las pruebas de Node la llaman directamente |
+
+`apps/guide/src/ui/connection/session.ts` construye las capas. El catálogo es un argumento de `PlannerClient.layer`: el servicio solo existe cuando ya se ha descargado, así que nadie puede pedir un plan sin él.
+
+- **Solo cuenta la última petición.** La anterior falla con `Superseded`. Si estaba en espera, no llega a enviarse.
+- **La búsqueda no se puede parar.** Es síncrona, y el worker no lee nada más hasta que acaba. Si se interrumpe o se sustituye una petición en curso, quien la hizo queda libre al momento, el worker termina ese cálculo, su respuesta se descarta y después empieza la última petición. No se mata el worker porque el siguiente tendría que volver a cargar el catálogo.
+- **Un worker que falla se cambia por otro.** Si cae o responde algo inválido, la petición falla y la siguiente arranca otro worker. Si no se pudo arrancar o enviar, se intenta una vez más antes de fallar.
+
+No se usan los módulos de workers de Effect 4.2.2. `RpcClient.layerProtocolWorker` reinicia un worker caído cada segundo sin que nadie lo pida y trata una respuesta inválida como defecto, no como error tipado. `BrowserWorker` no termina el worker al cerrarse ni escucha `messageerror`.
 
 ## Seguir un cambio de perfil
 

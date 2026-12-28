@@ -1,13 +1,13 @@
 /**
  * Planner contract. Owner: "Motor de recomendaciones".
  *
- * Everything here is plain JSON, so it can cross the Web Worker boundary and be
- * stored as `activeRun.guide`. The planner returns ids and numbers; names, steps
+ * Everything here is plain JSON, so it can be sent to another thread and stored
+ * as `activeRun.guide`. The planner returns ids and numbers; names, steps
  * and spoiler flags are read from the catalog.
  */
 import { Schema } from "effect";
 
-import { Catalog, EntryId, Mode, PackId } from "./catalog.ts";
+import { EntryId, Mode, PackId } from "./catalog.ts";
 
 const Ids = Schema.Array(EntryId);
 /** Minutes on the in-game clock. */
@@ -242,32 +242,3 @@ export const Plan = Schema.Struct({
   }),
 });
 export type Plan = typeof Plan.Type;
-
-// ---------------------------------------------------------------------------
-// Web Worker protocol
-// ---------------------------------------------------------------------------
-
-/** Send `load` once, then `plan`. Only the answer to the last `plan` arrives. */
-export const WorkerRequest = Schema.Union([
-  Schema.Struct({ type: Schema.Literal("load"), catalog: Catalog }),
-  Schema.Struct({
-    type: Schema.Literal("plan"),
-    requestId: Schema.Finite,
-    request: PlanRequest,
-  }),
-]);
-export type WorkerRequest = typeof WorkerRequest.Type;
-
-export const WorkerResponse = Schema.Union([
-  Schema.Struct({
-    type: Schema.Literal("planned"),
-    requestId: Schema.Finite,
-    plan: Plan,
-  }),
-  Schema.Struct({
-    type: Schema.Literal("failed"),
-    requestId: Schema.NullOr(Schema.Finite),
-    message: Schema.String,
-  }),
-]);
-export type WorkerResponse = typeof WorkerResponse.Type;

@@ -1,9 +1,17 @@
-import { Array, Effect, Option, Schedule, Semaphore, Stream } from "effect";
+import {
+  Array,
+  Effect,
+  Layer,
+  Option,
+  Schedule,
+  Semaphore,
+  Stream,
+} from "effect";
 import { Atom, AtomRegistry } from "effect/reactivity";
 
 import { GuideApi, observe, remainingOf } from "#api";
-import type { Ids, Planner, Progress } from "#contracts";
-import { makePlannerClient } from "#planner";
+import type { Ids, Progress } from "#contracts";
+import { PlannerClient, PlannerWorker } from "#planning";
 import { Guide, Session } from "#state";
 
 import { accountAtom, startOverWhenSignedOut } from "./account.ts";
@@ -91,27 +99,14 @@ export const liveProgressAtom = Atom.keepAlive(
 // Commands
 // ---------------------------------------------------------------------------
 
-const plannerAtom = Atom.keepAlive(
-  runtime.atom(
-    Effect.fnUntraced(function* (get: Atom.AtomContext) {
-      const catalog = yield* get.result(catalogAtom);
-      const listen = (response: Planner.WorkerResponse) => {
-        const message =
-          response.type === "planned"
-            ? Session.Message.ReceivedPlan(response)
-            : Session.Message.FailedPlan({
-                reason: Failure.planning,
-                requestId:
-                  response.requestId ?? get.once(sessionAtom).lastRequestId,
-              });
-        get.set(sessionAtom, message);
-      };
-
-      const planner = yield* makePlannerClient({ catalog, listener: listen });
-
-      return planner;
-    })
+const plannerRuntime = Atom.runtime((get) =>
+  Layer.unwrap(Effect.map(get.result(catalogAtom), PlannerClient.layer)).pipe(
+    Layer.provide(PlannerWorker.layerBrowser)
   )
+);
+
+const plannerAtom = Atom.keepAlive(
+  plannerRuntime.atom(Effect.service(PlannerClient))
 );
 
 /** One at a time and in order: an older guide must never replace a newer one. */
@@ -122,31 +117,6 @@ const findProfileId = Effect.fnUntraced(function* (get: Atom.FnContext) {
 
   return yield* Effect.fromOption(maybeProfileId);
 });
-
-/** A stopped worker never answers again, so a failure replaces it before trying once more. */
-const submitPlan = (
-  registry: AtomRegistry.AtomRegistry,
-  {
-    request,
-    requestId,
-  }: {
-    readonly request: Planner.PlanRequest;
-    readonly requestId: number;
-  }
-) =>
-  Effect.gen(function* () {
-    const planner = yield* AtomRegistry.getResult(registry, plannerAtom, {
-      suspendOnWaiting: true,
-    });
-    yield* planner.plan(requestId, request);
-  }).pipe(
-    Effect.tapError(() =>
-      Effect.sync(() => {
-        registry.refresh(plannerAtom);
-      })
-    ),
-    Effect.retry({ times: 1 })
-  );
 
 const sessionCommandAtom: Atom.Writable<unknown, Session.Command> =
   Atom.keepAlive(
@@ -198,14 +168,20 @@ const sessionCommandAtom: Atom.Writable<unknown, Session.Command> =
               const catalog = yield* get.result(catalogAtom);
               const { maybeProgress } = get(sessionAtom);
               const counters = Option.getOrUndefined(maybeProgress)?.counters;
-              yield* submitPlan(registry, {
-                request: {
-                  ...request,
-                  remaining: remainingOf(counters, catalog),
-                },
-                requestId,
+              const planner = yield* AtomRegistry.getResult(
+                registry,
+                plannerAtom,
+                { suspendOnWaiting: true }
+              );
+              const plan = yield* planner.plan({
+                ...request,
+                remaining: remainingOf(counters, catalog),
               });
+              yield* dispatch(
+                Session.Message.ReceivedPlan({ plan, requestId })
+              );
             }).pipe(
+              // The session ignores the failure of a superseded request.
               Effect.catch(() =>
                 dispatch(
                   Session.Message.FailedPlan({

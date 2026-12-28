@@ -16,7 +16,8 @@
     "#state": "./src/ui/state/index.ts",
     "#components": "./src/ui/components/index.ts",
     "#connection": "./src/ui/connection/index.ts",
-    "#navigation": "./src/ui/navigation/index.ts"
+    "#navigation": "./src/ui/navigation/index.ts",
+    "#planning": "./src/ui/planning/index.ts"
   },
   "scripts": {
     "dev": "node tools/dev.ts",

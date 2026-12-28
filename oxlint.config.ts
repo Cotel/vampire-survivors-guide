@@ -42,6 +42,32 @@ const ui = [
   "#navigation",
   "#connection",
   "#state",
+  "#planning",
+];
+/** Whatever talks to the outside lives in `apps/`. */
+const outside = ["node:*", "@effect/*", "!@effect/vitest", "effect/workers"];
+const hostGlobals = [
+  "Buffer",
+  "WebSocket",
+  "Worker",
+  "XMLHttpRequest",
+  "addEventListener",
+  "caches",
+  "console",
+  "document",
+  "fetch",
+  "indexedDB",
+  "localStorage",
+  "location",
+  "navigator",
+  "postMessage",
+  "process",
+  "removeEventListener",
+  "self",
+  "sessionStorage",
+  "setInterval",
+  "setTimeout",
+  "window",
 ];
 const cloud = ["alchemy", "alchemy/*", "@alchemy.run/*", "cloudflare:*"];
 
@@ -57,12 +83,20 @@ export default defineConfig({
   overrides: [
     fence(
       ["packages/contracts/src/**"],
-      [...platform, ...cloud, "@guide/*", "#*", "**/ui/**", "**/server/**"],
+      [
+        ...platform,
+        ...cloud,
+        ...outside,
+        "@guide/*",
+        "#*",
+        "**/ui/**",
+        "**/server/**",
+      ],
       "Los contratos son Effect Schema puro."
     ),
     fence(
       ["packages/planner/src/**"],
-      [...platform, ...cloud, "@guide/*", "#*", "!#contracts"],
+      [...platform, ...cloud, ...outside, "@guide/*", "#*", "!#contracts"],
       "El motor es TypeScript puro: solo contratos y effect."
     ),
     fence(
@@ -93,9 +127,36 @@ export default defineConfig({
     ),
     fence(
       ["apps/guide/src/ui/**"],
-      [...cloud, "#server*", "#domain", "@guide/*", "#data/*"],
-      "La interfaz llega al servidor solo por la Api."
+      [...cloud, "#server*", "#domain", "#planner", "@guide/*", "#data/*"],
+      "La interfaz llega al servidor solo por la Api y al motor por #planning."
     ),
+    fence(
+      ["apps/guide/src/ui/planning/**"],
+      [
+        ...platform,
+        ...cloud,
+        ...ui,
+        "#server*",
+        "#domain",
+        "#api",
+        "@guide/*",
+        "#data/*",
+      ],
+      "El cliente del planner solo conoce contratos y el motor."
+    ),
+    {
+      // Their tsconfig has no DOM or Node types either.
+      files: ["packages/*/src/**"],
+      rules: {
+        "no-restricted-globals": [
+          "error",
+          ...hostGlobals.map((name) => ({
+            message: "Las fronteras con el mundo real viven en apps/.",
+            name,
+          })),
+        ],
+      },
+    },
     ...traitExemptions,
     {
       // The search is a hot loop over native arrays: plain TypeScript by design.

@@ -29,6 +29,7 @@ export const program = Effect.gen(function* () {
   yield* Effect.void;
 });
 export const state = useState;
+export const notify = () => fetch("/notify");
 TS
 git add packages/planner/src/violation.ts
 
@@ -43,6 +44,7 @@ for expected in \
   "effect(spell-out-application-names)" \
   "guide(boundaries)" \
   "no-restricted-imports" \
+  "no-restricted-globals" \
   "no-restricted-properties" \
   "TS2322"; do
   if ! grep -qF "$expected" <<<"$output"; then
