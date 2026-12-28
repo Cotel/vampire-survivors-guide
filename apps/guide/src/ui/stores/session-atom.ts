@@ -1,16 +1,8 @@
-import {
-  Array,
-  Effect,
-  Layer,
-  Option,
-  Schedule,
-  Semaphore,
-  Stream,
-} from "effect";
+import { Array, Effect, Layer, Option, Semaphore } from "effect";
 import { Atom, AtomRegistry } from "effect/reactivity";
 
 import { GuideApi, observe, remainingOf } from "#api";
-import type { Ids, Progress } from "#contracts";
+import type { Ids } from "#contracts";
 import { freshId, resend, runtime } from "#ui/lib/client.ts";
 import * as Failure from "#ui/lib/failure.ts";
 import { PlannerClient } from "#ui/lib/planning/planner-client.ts";
@@ -22,84 +14,11 @@ import { catalogAtom } from "./catalog.ts";
 import * as Guide from "./guide.ts";
 import * as Session from "./session.ts";
 
-export const emptyProgress: Progress.Progress = {
-  activeRun: null,
-  marks: {},
-  operations: [],
-  revision: 0,
-  setup: null,
-};
-
 export const sessionAtom = makeProgram({
   initial: Session.initial,
   run: () => sessionCommandAtom,
   update: Session.update,
 });
-
-// ---------------------------------------------------------------------------
-// Live progress
-// ---------------------------------------------------------------------------
-
-export type Connection = "Connecting" | "Live" | "Lost";
-
-const readingAtom = Atom.keepAlive(Atom.make<Connection>("Connecting"));
-
-const isOnlineAtom = Atom.make((get) => {
-  const refresh = () => {
-    get.setSelf(navigator.onLine);
-  };
-  window.addEventListener("online", refresh);
-  window.addEventListener("offline", refresh);
-  get.addFinalizer(() => {
-    window.removeEventListener("online", refresh);
-    window.removeEventListener("offline", refresh);
-  });
-
-  return navigator.onLine;
-});
-
-export const connectionAtom = Atom.make((get): Connection =>
-  get(isOnlineAtom) ? get(readingAtom) : "Lost"
-);
-
-/** The only live read of the app: every component reads `sessionAtom` instead. */
-export const liveProgressAtom = Atom.keepAlive(
-  runtime.atom(
-    Effect.fnUntraced(function* (get: Atom.AtomContext) {
-      const client = yield* GuideApi.Client;
-      const maybeProfileId = yield* get.result(accountAtom);
-
-      if (Option.isNone(maybeProfileId)) {
-        return;
-      }
-
-      yield* client.Progress.watch(maybeProfileId.value).pipe(
-        Stream.runForEach(({ state }) =>
-          Effect.sync(() => {
-            get.set(readingAtom, "Live");
-            get.set(
-              sessionAtom,
-              Session.Message.ReceivedProgress({
-                progress: state ?? emptyProgress,
-              })
-            );
-          })
-        ),
-        startOverWhenSignedOut,
-        Effect.tapError(() =>
-          Effect.sync(() => {
-            get.set(readingAtom, "Lost");
-          })
-        ),
-        Effect.retry(Schedule.spaced("5 seconds"))
-      );
-    })
-  )
-);
-
-// ---------------------------------------------------------------------------
-// Commands
-// ---------------------------------------------------------------------------
 
 const plannerRuntime = Atom.runtime((get) =>
   Layer.unwrap(Effect.map(get.result(catalogAtom), PlannerClient.layer)).pipe(

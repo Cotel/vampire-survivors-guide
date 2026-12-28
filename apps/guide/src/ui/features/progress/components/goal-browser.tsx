@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import type { Catalog, Planner, Progress } from "#contracts";
 import { GoalPicture, GoalText } from "#ui/components/goal.tsx";
-import * as Reason from "#ui/features/runs/utils/reason.ts";
+import { count } from "#ui/utils/count.ts";
 import * as GoalCard from "#ui/utils/goal-card.ts";
 import * as Pending from "#ui/utils/pending.ts";
 
@@ -171,7 +171,7 @@ export const GoalBrowser = ({ catalog, plan, progress }: BrowserProps) => {
           </select>
         </label>
       </div>
-      <p>{Reason.count(matches.length, "goal")}</p>
+      <p>{count(matches.length, "goal")}</p>
       <ul className="goals">
         {Array.map(Array.take(matches, shown), (objective) => {
           const { id } = objective;
@@ -238,57 +238,10 @@ export const GoalBrowser = ({ catalog, plan, progress }: BrowserProps) => {
             }}
             type="button"
           >
-            {isSaving
-              ? "Saving…"
-              : `Save ${Reason.count(entries.length, "change")}`}
+            {isSaving ? "Saving…" : `Save ${count(entries.length, "change")}`}
           </button>
         </div>
       )}
     </section>
-  );
-};
-
-/** Goals the total leaves out, and why. */
-export const ExcludedGoals = ({
-  catalog,
-  texts,
-}: {
-  readonly catalog: Pick<Catalog.Catalog, "gaps">;
-  readonly texts: readonly string[];
-}) => {
-  const unverified = Array.filter(
-    catalog.gaps,
-    ({ blocksCertification }) => blocksCertification === true
-  );
-
-  return (
-    <>
-      {Array.isReadonlyArrayNonEmpty(texts) && (
-        <section aria-label="Outside your total" className="panel grey">
-          <details>
-            <summary>Outside your total ({texts.length})</summary>
-            <ul className="plain">
-              {Array.map(texts, (text) => (
-                <li key={text}>{text}</li>
-              ))}
-            </ul>
-          </details>
-        </section>
-      )}
-      {Array.isReadonlyArrayNonEmpty(unverified) && (
-        <section aria-label="Before we can say 100%" className="panel grey">
-          <details>
-            <summary>
-              What we can&apos;t confirm yet ({unverified.length})
-            </summary>
-            <ul className="plain">
-              {Array.map(unverified, ({ description, id }) => (
-                <li key={id}>{description}</li>
-              ))}
-            </ul>
-          </details>
-        </section>
-      )}
-    </>
   );
 };

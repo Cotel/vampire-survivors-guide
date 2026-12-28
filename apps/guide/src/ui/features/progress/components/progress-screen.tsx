@@ -4,7 +4,8 @@ import type { Catalog, Planner, Progress } from "#contracts";
 import { CounterPanel } from "#ui/components/counter-panel.tsx";
 
 import * as Excluded from "../utils/excluded.ts";
-import { ExcludedGoals, GoalBrowser } from "./goal-browser.tsx";
+import { ExcludedGoals } from "./excluded-goals.tsx";
+import { GoalBrowser } from "./goal-browser.tsx";
 import { History } from "./history.tsx";
 
 export const ProgressScreen = ({

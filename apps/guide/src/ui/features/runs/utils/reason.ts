@@ -1,13 +1,7 @@
 import { Array } from "effect";
 
 import type { Planner } from "#contracts";
-
-/** `count(1, "goal")` is "1 goal"; `count(2, "goal")` is "2 goals". */
-export const count = (
-  amount: number,
-  noun: string,
-  plural = `${noun}s`
-): string => `${amount.toLocaleString("en")} ${amount === 1 ? noun : plural}`;
+import { count } from "#ui/utils/count.ts";
 
 type Kind = Planner.Run["kind"];
 

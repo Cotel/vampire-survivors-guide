@@ -7,7 +7,8 @@ import { Ids } from "#contracts";
 import type { Catalog } from "#contracts";
 import { accountAtom } from "#ui/stores/account.ts";
 import { catalogAtom } from "#ui/stores/catalog.ts";
-import { emptyProgress, sessionAtom } from "#ui/stores/session-atom.ts";
+import { emptyProgress } from "#ui/stores/live-progress.ts";
+import { sessionAtom } from "#ui/stores/session-atom.ts";
 import * as Session from "#ui/stores/session.ts";
 
 const catalog: Catalog.Catalog = {

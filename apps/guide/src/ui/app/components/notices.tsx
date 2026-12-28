@@ -1,7 +1,8 @@
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import { Option } from "effect";
 
-import { connectionAtom, sessionAtom } from "#ui/stores/session-atom.ts";
+import { connectionAtom } from "#ui/stores/live-progress.ts";
+import { sessionAtom } from "#ui/stores/session-atom.ts";
 import * as Session from "#ui/stores/session.ts";
 
 /** What went wrong with the last action, until the player closes it. */

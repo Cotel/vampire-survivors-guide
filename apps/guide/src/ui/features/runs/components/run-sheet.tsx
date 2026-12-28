@@ -5,10 +5,10 @@ import type { ComponentType } from "react";
 import type { Catalog, Planner } from "#contracts";
 import { Sprite } from "#ui/components/sprite.tsx";
 import * as Guide from "#ui/stores/guide.ts";
+import { count } from "#ui/utils/count.ts";
 import * as Lookup from "#ui/utils/lookup.ts";
 
 import * as Evolution from "../utils/evolution.ts";
-import * as Reason from "../utils/reason.ts";
 import { EvolutionRow } from "./evolution-row.tsx";
 import { Slot } from "./slot.tsx";
 
@@ -29,7 +29,7 @@ const roleTexts: Readonly<
 > = {
   advice: () => "Suggested to survive. No goal needs it.",
   held: () => "You already carry it.",
-  required: (goals) => `Needed for ${Reason.count(goals, "goal")}.`,
+  required: (goals) => `Needed for ${count(goals, "goal")}.`,
   starting: () => "Starting weapon.",
 };
 
@@ -63,7 +63,7 @@ const IfMissing = ({
         ? `take ${namesOf(ifMissing.use)}.`
         : "go on without it."}
       {Array.isReadonlyArrayNonEmpty(ifMissing.loses) &&
-        ` You lose ${Reason.count(ifMissing.loses.length, "goal")}: ${namesOf(ifMissing.loses)}.`}
+        ` You lose ${count(ifMissing.loses.length, "goal")}: ${namesOf(ifMissing.loses)}.`}
       {Array.isReadonlyArrayNonEmpty(ifMissing.gains) &&
         ` You gain ${namesOf(ifMissing.gains)}.`}
     </p>

@@ -1,26 +1,16 @@
-import { Data, Effect, Option } from "effect";
+import { Effect, Option } from "effect";
 import { Atom } from "effect/reactivity";
 
-import { diffImport, GuideApi, observe, parseSave, pendingImport } from "#api";
-import type { Ids, Progress } from "#contracts";
+import { diffImport, GuideApi, observe, pendingImport } from "#api";
+import type { Progress } from "#contracts";
 import { freshId, resend, runtime } from "#ui/lib/client.ts";
 import * as Failure from "#ui/lib/failure.ts";
 import { makeProgram } from "#ui/lib/program.ts";
 import { accountAtom, startOverWhenSignedOut } from "#ui/stores/account.ts";
 import { catalogAtom } from "#ui/stores/catalog.ts";
-import {
-  connectionAtom,
-  emptyProgress,
-  sessionAtom,
-} from "#ui/stores/session-atom.ts";
 
+import { currentProgress, readSave, readSteam } from "../api/read.ts";
 import * as Import from "./import.ts";
-
-class NoFile extends Data.TaggedError("NoFile") {}
-
-class FileUnreadable extends Data.TaggedError("FileUnreadable")<{
-  readonly cause: unknown;
-}> {}
 
 /** The save the player chose. It never leaves the browser. */
 export const saveFileAtom = Atom.keepAlive(
@@ -31,57 +21,6 @@ export const importAtom = makeProgram({
   initial: Import.Import.Idle(),
   run: () => importCommandAtom,
   update: Import.update,
-});
-
-const readSave = Effect.fn("Import.readSave")(function* (
-  maybeFile: Option.Option<File>
-) {
-  const file = yield* Effect.fromOption(maybeFile).pipe(
-    Effect.mapError(() => new NoFile())
-  );
-  const text = yield* Effect.tryPromise({
-    catch: (cause) => new FileUnreadable({ cause }),
-    try: async () => await file.text(),
-  });
-
-  return yield* parseSave(text);
-});
-
-const readSteam = Effect.fn("Import.readSteam")(function* (
-  profileId: Ids.ProfileId
-) {
-  const client = yield* GuideApi.Client;
-  const achievements = yield* client
-    .SteamAchievements({ profileId })
-    .pipe(resend);
-
-  return { achievements, source: "steam" as const };
-});
-
-/**
- * The live copy costs the server nothing, so the profile is only asked for when
- * that copy is missing, may have stopped, or is older than `minimumRevision`.
- * If it still misses a change, `ApplyImport` answers `StalePreview`.
- */
-const currentProgress = Effect.fnUntraced(function* (
-  get: Atom.FnContext,
-  profileId: Ids.ProfileId,
-  minimumRevision: number
-) {
-  const live = Option.filter(
-    get(sessionAtom).maybeProgress,
-    ({ revision }) =>
-      get(connectionAtom) === "Live" && revision >= minimumRevision
-  );
-
-  if (Option.isSome(live)) {
-    return live.value;
-  }
-
-  const client = yield* GuideApi.Client;
-  const saved = yield* client.Progress.get(profileId).pipe(resend);
-
-  return saved ?? emptyProgress;
 });
 
 const importCommandAtom: Atom.Writable<unknown, Import.Command> =
