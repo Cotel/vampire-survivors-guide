@@ -19,7 +19,7 @@ const failures = [
   },
   {
     reason: "Unavailable",
-    text: "Steam isn't responding right now. Please try again later.",
+    text: "Signing in isn't working right now. Please try again in a few minutes.",
   },
 ];
 

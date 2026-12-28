@@ -3,7 +3,8 @@ import { Atom } from "effect/reactivity";
 
 const texts: Readonly<Record<string, string>> = {
   Rejected: "Steam couldn't confirm your sign-in. Please try again.",
-  Unavailable: "Steam isn't responding right now. Please try again later.",
+  Unavailable:
+    "Signing in isn't working right now. Please try again in a few minutes.",
 };
 
 /** The server comes back with `?signIn=...`. Read once, then out of the address. */
