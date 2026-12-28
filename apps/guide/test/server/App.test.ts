@@ -763,7 +763,7 @@ describe("open sessions", () => {
       yield* Effect.gen(function* () {
         const cookie = yield* cookieOf(player);
         const lists = yield* Effect.forEach(
-          [1, 2],
+          Array.range(1, 3),
           Effect.fnUntraced(function* (failed) {
             failAt([failed]);
             const { status } = yield* get("/api/sessions", cookie);
@@ -772,7 +772,7 @@ describe("open sessions", () => {
           })
         );
         const closes = yield* Effect.forEach(
-          [1, 2, 3],
+          Array.range(1, 8),
           Effect.fnUntraced(function* (failed) {
             failAt([]);
             yield* cookieOf(player);
@@ -804,11 +804,11 @@ describe("open sessions", () => {
 
         assert.deepStrictEqual(
           lists,
-          Array.makeBy(2, () => ({ didFail: true, status: 200 }))
+          Array.makeBy(3, () => ({ didFail: true, status: 200 }))
         );
         assert.deepStrictEqual(
           closes,
-          Array.makeBy(3, () => ({ didFail: true, status: 204 }))
+          Array.makeBy(8, () => ({ didFail: true, status: 204 }))
         );
         assert.deepStrictEqual(
           Array.map(down, ({ status }) => status),
@@ -817,6 +817,136 @@ describe("open sessions", () => {
         assert.strictEqual(signedOut.status, 500);
         assert.isUndefined(signedOut.headers["set-cookie"]);
         assert.strictEqual(still.status, 200);
+      }).pipe(Effect.provide(servedOn(accountsIn(database))));
+    }).pipe(Effect.scoped)
+  );
+
+  it.live("a database that fails halfway is a 500, never a sign-out", () =>
+    Effect.gen(function* () {
+      const database = yield* openAccounts;
+      const prepare = database.prepare.bind(database);
+      let uses = 0;
+      let answered = Infinity;
+      database.prepare = (sql) => {
+        if (sql.includes('"session"')) {
+          uses += 1;
+          if (uses > answered) {
+            throw new Error("The database failed");
+          }
+        }
+
+        return prepare(sql);
+      };
+      const answerOnly = (count: number) => {
+        uses = 0;
+        answered = count;
+      };
+
+      yield* Effect.gen(function* () {
+        const cookie = yield* cookieOf(player);
+        const [own] = yield* openSessions(cookie);
+        const statuses = yield* Effect.forEach(
+          Array.range(1, 2),
+          Effect.fnUntraced(function* (count) {
+            answerOnly(count);
+            const listed = yield* get("/api/sessions", cookie);
+            answerOnly(count);
+            const closed = yield* remove(`/api/sessions?id=${own?.id}`, cookie);
+
+            return [listed.status, closed.status];
+          })
+        );
+        answerOnly(Infinity);
+        const still = yield* get("/api/session", cookie);
+
+        assert.deepStrictEqual(statuses, [
+          [500, 500],
+          [500, 500],
+        ]);
+        assert.strictEqual(still.status, 200);
+      }).pipe(Effect.provide(servedOn(accountsIn(database))));
+    }).pipe(Effect.scoped)
+  );
+
+  it.live("one that cannot be deleted is never said to be closed", () =>
+    Effect.gen(function* () {
+      const database = yield* openAccounts;
+      const prepare = database.prepare.bind(database);
+      const deletion = /^delete from "session"/u;
+
+      yield* Effect.gen(function* () {
+        const cookie = yield* cookieOf(player);
+        const [own] = yield* openSessions(cookie);
+        const attempt = Effect.gen(function* () {
+          const closed = yield* remove(`/api/sessions?id=${own?.id}`, cookie);
+          const signedOut = yield* remove("/api/session", cookie);
+
+          return {
+            cookie: signedOut.headers["set-cookie"],
+            statuses: [closed.status, signedOut.status],
+          };
+        });
+        const restore = failOn(database, deletion);
+        const failed = yield* attempt;
+        restore();
+        // The database says it went well, and the session stays.
+        database.prepare = (sql) =>
+          prepare(sql.replace(/^delete from "session" where/u, "$& 1 = 0 and"));
+        const ignored = yield* attempt;
+        database.prepare = prepare;
+        const still = yield* get("/api/session", cookie);
+
+        assert.deepStrictEqual(
+          [failed, ignored],
+          Array.makeBy(2, () => ({ cookie: undefined, statuses: [500, 500] }))
+        );
+        assert.strictEqual(still.status, 200);
+      }).pipe(Effect.provide(servedOn(accountsIn(database))));
+    }).pipe(Effect.scoped)
+  );
+
+  it.live("one that is closed is looked for only once", () =>
+    Effect.gen(function* () {
+      const database = yield* openAccounts;
+      const prepare = database.prepare.bind(database);
+      let uses = 0;
+
+      yield* Effect.gen(function* () {
+        const cookie = yield* cookieOf(player);
+        yield* remove("/api/session", cookie);
+        database.prepare = (sql) => {
+          uses += sql.includes('"session"') ? 1 : 0;
+
+          return prepare(sql);
+        };
+        const { status } = yield* get("/api/sessions", cookie);
+
+        assert.strictEqual(status, 401);
+        assert.strictEqual(uses, 1);
+      }).pipe(Effect.provide(servedOn(accountsIn(database))));
+    }).pipe(Effect.scoped)
+  );
+
+  it.live("lists and closes devices weeks after signing in", () =>
+    Effect.gen(function* () {
+      const database = yield* openAccounts;
+
+      yield* Effect.gen(function* () {
+        const cookie = yield* cookieOf(player);
+        const now = yield* DateTime.now;
+        const longAgo = DateTime.formatIso(
+          DateTime.subtractDuration(now, "29 days")
+        );
+        database.prepare("update session set createdAt = ?").run(longAgo);
+        yield* cookieOf(player);
+        const sessions = yield* openSessions(cookie);
+        const other = yield* Effect.fromOption(
+          Array.findFirst(sessions, ({ isCurrent }) => !isCurrent)
+        );
+        const closed = yield* remove(`/api/sessions?id=${other.id}`, cookie);
+
+        assert.lengthOf(sessions, 2);
+        assert.strictEqual(closed.status, 204);
       }).pipe(Effect.provide(servedOn(accountsIn(database))));
     }).pipe(Effect.scoped)
   );
