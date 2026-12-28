@@ -4,7 +4,7 @@ import { Ids } from "#contracts";
 
 import { Session } from "../Session.middleware.ts";
 import { NotOwner } from "./NotOwner.rejection.ts";
-import { RunAlreadyFinished } from "./Run.rejection.ts";
+import { RunAlreadyFinished } from "./RunAlreadyFinished.rejection.ts";
 
 export class RunDiscarded extends Domain.Event("RunDiscarded", {
   runId: Ids.RunId,

@@ -29,12 +29,9 @@ import {
   summarize,
 } from "./Operation.ts";
 import type { Change } from "./Operation.ts";
-import {
-  RunAlreadyFinished,
-  RunInProgress,
-  RunNotActive,
-} from "./Run.rejection.ts";
-import { RunStarted, StartRun } from "./StartRun.command.ts";
+import { RunAlreadyFinished } from "./RunAlreadyFinished.rejection.ts";
+import { RunNotActive } from "./RunNotActive.rejection.ts";
+import { RunInProgress, RunStarted, StartRun } from "./StartRun.command.ts";
 import {
   OperationNotFound,
   OperationUndone,

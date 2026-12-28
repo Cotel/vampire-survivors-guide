@@ -2,6 +2,7 @@
   "name": "@guide/progress",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "imports": {
     "#contracts": "@guide/contracts"
   },

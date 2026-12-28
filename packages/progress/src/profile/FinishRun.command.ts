@@ -6,7 +6,8 @@ import { Ids, Progress } from "#contracts";
 import { Session } from "../Session.middleware.ts";
 import { NotOwner } from "./NotOwner.rejection.ts";
 import { MarkUpdate, StoredOperation } from "./Operation.ts";
-import { RunAlreadyFinished, RunNotActive } from "./Run.rejection.ts";
+import { RunAlreadyFinished } from "./RunAlreadyFinished.rejection.ts";
+import { RunNotActive } from "./RunNotActive.rejection.ts";
 
 export class RunFinished extends Domain.Event("RunFinished", {
   operation: StoredOperation,

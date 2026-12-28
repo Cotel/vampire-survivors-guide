@@ -29,12 +29,13 @@ import { MAX_OPERATIONS } from "../src/profile/Operation.ts";
 import type { Change, StoredOperation } from "../src/profile/Operation.ts";
 import { Profile } from "../src/profile/Profile.aggregate.ts";
 import { Progress } from "../src/profile/Progress.view.ts";
+import { RunAlreadyFinished } from "../src/profile/RunAlreadyFinished.rejection.ts";
+import { RunNotActive } from "../src/profile/RunNotActive.rejection.ts";
 import {
-  RunAlreadyFinished,
   RunInProgress,
-  RunNotActive,
-} from "../src/profile/Run.rejection.ts";
-import { RunStarted, StartRun } from "../src/profile/StartRun.command.ts";
+  RunStarted,
+  StartRun,
+} from "../src/profile/StartRun.command.ts";
 import {
   OperationNotFound,
   OperationUndone,

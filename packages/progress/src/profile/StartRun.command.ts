@@ -4,7 +4,12 @@ import { Ids, Progress } from "#contracts";
 
 import { Session } from "../Session.middleware.ts";
 import { NotOwner } from "./NotOwner.rejection.ts";
-import { RunAlreadyFinished, RunInProgress } from "./Run.rejection.ts";
+import { RunAlreadyFinished } from "./RunAlreadyFinished.rejection.ts";
+
+/** Another run is still open: finish it or discard it first. */
+export class RunInProgress extends Domain.Rejection("RunInProgress", {
+  runId: Ids.RunId,
+}) {}
 
 export class RunStarted extends Domain.Event("RunStarted", {
   run: Progress.ActiveRun,

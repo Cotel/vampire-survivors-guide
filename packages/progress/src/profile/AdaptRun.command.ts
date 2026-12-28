@@ -4,7 +4,7 @@ import { Ids, Progress } from "#contracts";
 
 import { Session } from "../Session.middleware.ts";
 import { NotOwner } from "./NotOwner.rejection.ts";
-import { RunNotActive } from "./Run.rejection.ts";
+import { RunNotActive } from "./RunNotActive.rejection.ts";
 
 export class RunAdapted extends Domain.Event("RunAdapted", {
   guide: Progress.Guide,
