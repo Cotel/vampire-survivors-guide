@@ -821,6 +821,40 @@ describe("open sessions", () => {
     }).pipe(Effect.scoped)
   );
 
+  it.live("one failure while checking who asks goes unnoticed", () =>
+    Effect.gen(function* () {
+      const database = yield* openAccounts;
+      const prepare = database.prepare.bind(database);
+      let failures = 0;
+      const failOnce = Effect.sync(() => {
+        database.prepare = (sql) => {
+          if (sql.includes('"session"')) {
+            failures += 1;
+            database.prepare = prepare;
+            throw new Error("The database failed");
+          }
+
+          return prepare(sql);
+        };
+      });
+
+      yield* Effect.gen(function* () {
+        const cookie = yield* cookieOf(player);
+        const client = yield* connect(cookie);
+        yield* failOnce;
+        const session = yield* get("/api/session", cookie);
+        yield* failOnce;
+        yield* client.MarkEntries(markSecret, { consistency: "strong" });
+        yield* failOnce;
+        const progress = yield* client.Progress.get(player);
+
+        assert.strictEqual(session.status, 200);
+        assert.isDefined(progress?.marks[secret]);
+        assert.strictEqual(failures, 3);
+      }).pipe(Effect.provide(servedOn(accountsIn(database))));
+    }).pipe(Effect.scoped)
+  );
+
   it.live("a database that fails halfway is a 500, never a sign-out", () =>
     Effect.gen(function* () {
       const database = yield* openAccounts;
