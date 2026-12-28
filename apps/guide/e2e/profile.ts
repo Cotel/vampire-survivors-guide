@@ -8,16 +8,18 @@ import { FetchHttpClient } from "effect/http";
 import { Catalog, Ids } from "#contracts";
 import { GuideApi, sessionClient } from "#domain";
 
+import { signIn as comeBackFromSteam } from "./cloudflare/session.ts";
+
 export const catalog = Schema.decodeSync(
   Schema.fromJsonString(Catalog.Catalog)
 )(readFileSync("data/catalog.json", "utf-8"));
 
-/** One profile per test and device: the local server keeps them all in memory. */
+/** One profile per test and device: the server keeps them all. */
 export const profileFor = (id: number, project: string) =>
   `7656119${String(Date.now()).slice(-7)}${String(id).padStart(2, "0")}${project === "móvil" ? 1 : 2}`;
 
 export const signIn = async (page: Page, profile: string) => {
-  await page.goto(`/api/test-session?profileId=${profile}`);
+  await comeBackFromSteam(page, Ids.ProfileId.make(profile));
 
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 };

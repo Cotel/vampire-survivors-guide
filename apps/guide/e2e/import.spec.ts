@@ -38,9 +38,7 @@ test("importar otra vez con una copia antigua no pierde lo que cambió en otro d
     Array.filter(sent, (body) => body.includes(name)).length;
 
   const suffix = project.name === "móvil" ? "910" : "920";
-  await page.goto(
-    `/api/test-session?profileId=7656119${String(Date.now()).slice(-7)}${suffix}`
-  );
+  await signIn(page, `7656119${String(Date.now()).slice(-7)}${suffix}`);
   const save = page.getByRole("button", { name: "Save changes" });
   const done = page.getByText("Progress imported.");
   await chooseBaseGame(page);

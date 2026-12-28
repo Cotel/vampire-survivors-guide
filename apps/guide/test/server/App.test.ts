@@ -1,14 +1,24 @@
-import type { DatabaseSync } from "node:sqlite";
+import { randomUUID } from "node:crypto";
 
+import type { Database } from "@alchemy.run/better-auth";
 import * as Domain from "@alchemy.run/domain";
 import { NodeHttpServer, NodeWS } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
-import { Array, Effect, Layer, Redacted, Schema, Stream } from "effect";
+import { betterAuth } from "better-auth";
+import {
+  Array,
+  Duration,
+  Effect,
+  Layer,
+  Predicate,
+  Redacted,
+  Schema,
+  Stream,
+} from "effect";
 import { SecureRandom } from "effect/crypto";
 import {
   Cookies,
   FetchHttpClient,
-  Headers,
   HttpClient,
   HttpClientRequest,
   HttpClientResponse,
@@ -19,7 +29,6 @@ import { Socket } from "effect/socket";
 import { Account, Ids } from "#contracts";
 import { AchievementSource, GuideApi, sessionClient } from "#domain";
 
-import { AccountsDatabase } from "../../src/server/AccountsDatabase.ts";
 import { GuideLive, makeApp } from "../../src/server/App.ts";
 import * as Sessions from "../../src/server/Sessions.ts";
 import * as SteamOpenId from "../../src/server/SteamOpenId.ts";
@@ -33,41 +42,36 @@ const origin = "https://guide.test";
 
 const Accounts = Sessions.layer({
   origin,
-  secret: Redacted.make("a secret only for these tests"),
+  secret: Effect.succeed(Redacted.make("a secret only for these tests")),
 });
 
 const Achievements = Layer.succeed(AchievementSource, {
   read: () => Effect.succeed({ achieved: ["GARLIC"], tracked: ["GARLIC"] }),
 });
 
+const Steam = Layer.unwrap(
+  Effect.map(fakeSteam(confirmAnswer), ({ layer }) =>
+    SteamOpenId.layerOrigin(origin).pipe(Layer.provide(layer))
+  )
+);
+
 /** The whole server over HTTP. */
-const servedOn = (Database: Layer.Layer<AccountsDatabase>) => {
-  const Steam = Layer.unwrap(
-    Effect.map(fakeSteam(confirmAnswer), ({ layer }) =>
-      SteamOpenId.layerOrigin(origin).pipe(Layer.provide(layer))
-    )
-  );
-  const Services = Layer.mergeAll(Steam, SecureRandom.layerWebCrypto).pipe(
+const servedOn = (Accounted: Layer.Layer<Database>) => {
+  const Services = GuideLive.pipe(
+    Layer.provide([Achievements, Domain.InMemory]),
     Layer.provideMerge(
-      GuideLive.pipe(
-        Layer.provide([Achievements, Domain.InMemory]),
-        Layer.provideMerge(Accounts.pipe(Layer.provide(Database)))
+      Accounts.pipe(
+        Layer.provide([Accounted, Steam, SecureRandom.layerWebCrypto])
       )
     )
   );
 
   return Layer.unwrap(
     Effect.map(makeApp, ({ fetch }) => HttpServer.serve()(fetch))
-  ).pipe(
-    Layer.provideMerge(NodeHttpServer.layerTest),
-    Layer.provideMerge(Services)
-  );
+  ).pipe(Layer.provideMerge(NodeHttpServer.layerTest), Layer.provide(Services));
 };
 
 const Served = servedOn(InMemoryAccounts);
-
-const servedIn = (database: DatabaseSync) =>
-  servedOn(Layer.succeed(AccountsDatabase, accountsIn(database)));
 
 /** As the browser does: live reads over a WebSocket, the rest over HTTP. */
 const connect = Effect.fn("App.test.connect")(function* (cookie: string) {
@@ -95,19 +99,76 @@ const connect = Effect.fn("App.test.connect")(function* (cookie: string) {
 
 const cookiesOf = (cookies: Cookies.Cookies) => Cookies.toCookieHeader(cookies);
 
-/** Another device of that player, with a session of its own. */
-const cookieOf = (profileId: Ids.ProfileId, userAgent = "") =>
-  Effect.gen(function* () {
-    const random = yield* SecureRandom.SecureRandom;
-    const sessions = yield* Sessions.Sessions;
-    const answerId = yield* random.uuidV4();
-    const cookies = yield* sessions.open({
-      answer: { answerId, profileId },
-      headers: Headers.fromInput({ "user-agent": userAgent }),
-    });
+/** The tests look at each redirect instead of following it. */
+const staying = Effect.provideService(FetchHttpClient.RequestInit, {
+  redirect: "manual",
+});
 
-    return cookiesOf(cookies);
+const get = Effect.fn("App.test.get")(function* (
+  address: string,
+  cookie: string,
+  userAgent?: string
+) {
+  const client = yield* HttpClient.HttpClient;
+
+  return yield* client.execute(
+    HttpClientRequest.get(address).pipe(
+      HttpClientRequest.setHeaders({ cookie, "user-agent": userAgent ?? "" })
+    )
+  );
+}, staying);
+
+const remove = Effect.fn("App.test.remove")(function* (
+  address: string,
+  cookie: string
+) {
+  const client = yield* HttpClient.HttpClient;
+
+  return yield* client.execute(
+    HttpClientRequest.delete(address).pipe(
+      HttpClientRequest.setHeader("cookie", cookie)
+    )
+  );
+});
+
+/** What a browser holds when Steam sends it back: its cookie and the address. */
+const returnFromSteam = Effect.fn("App.test.returnFromSteam")(function* ({
+  changes = {},
+  nonce = "abc",
+  profileId = player,
+}: {
+  readonly changes?: Readonly<Record<string, string>>;
+  readonly nonce?: string;
+  readonly profileId?: Ids.ProfileId;
+} = {}) {
+  const started = yield* get("/api/auth/steam", "");
+  const question = new URL(started.headers.location ?? "");
+  const answer = yield* steamAnswer({
+    changes,
+    nonce,
+    profileId,
+    returnTo: question.searchParams.get("openid.return_to") ?? "",
   });
+
+  return {
+    address: `/api/auth/steam/callback?${answer.toString()}`,
+    cookie: cookiesOf(started.cookies),
+  };
+});
+
+/** Another device of that player, with a session of its own. */
+const cookieOf = Effect.fn("App.test.cookieOf")(function* (
+  profileId: Ids.ProfileId,
+  userAgent?: string
+) {
+  const { address, cookie } = yield* returnFromSteam({
+    nonce: randomUUID(),
+    profileId,
+  });
+  const finished = yield* get(address, cookie, userAgent);
+
+  return cookiesOf(Cookies.remove(finished.cookies, "steam_state"));
+});
 
 const clientOf = (profileId: Ids.ProfileId) =>
   Effect.flatMap(cookieOf(profileId), connect);
@@ -207,37 +268,6 @@ describe("progress over HTTP", () => {
   );
 });
 
-/** The tests look at each redirect instead of following it. */
-const staying = Effect.provideService(FetchHttpClient.RequestInit, {
-  redirect: "manual",
-});
-
-const get = Effect.fn("App.test.get")(function* (
-  address: string,
-  cookie: string
-) {
-  const client = yield* HttpClient.HttpClient;
-
-  return yield* client.execute(
-    HttpClientRequest.get(address).pipe(
-      HttpClientRequest.setHeader("cookie", cookie)
-    )
-  );
-}, staying);
-
-const remove = Effect.fn("App.test.remove")(function* (
-  address: string,
-  cookie: string
-) {
-  const client = yield* HttpClient.HttpClient;
-
-  return yield* client.execute(
-    HttpClientRequest.delete(address).pipe(
-      HttpClientRequest.setHeader("cookie", cookie)
-    )
-  );
-});
-
 const openSessions = Effect.fn("App.test.openSessions")(function* (
   cookie: string
 ) {
@@ -248,29 +278,8 @@ const openSessions = Effect.fn("App.test.openSessions")(function* (
   )(response);
 });
 
-/** What a browser holds when Steam sends it back: its cookie and the address. */
-const returnFromSteam = (
-  changes: Readonly<Record<string, string>> = {},
-  nonce = "abc"
-) =>
-  Effect.gen(function* () {
-    const started = yield* get("/api/auth/steam", "");
-    const question = new URL(started.headers.location ?? "");
-    const answer = yield* steamAnswer({
-      changes,
-      nonce,
-      profileId: player,
-      returnTo: question.searchParams.get("openid.return_to") ?? "",
-    });
-
-    return {
-      address: `/api/auth/steam/callback?${answer.toString()}`,
-      cookie: cookiesOf(started.cookies),
-    };
-  });
-
 const signInWith = (changes: Readonly<Record<string, string>> = {}) =>
-  Effect.flatMap(returnFromSteam(changes), ({ address, cookie }) =>
+  Effect.flatMap(returnFromSteam({ changes }), ({ address, cookie }) =>
     get(address, cookie)
   );
 
@@ -282,7 +291,30 @@ describe("signing in with Steam", () => {
       const body = yield* session.json;
 
       assert.strictEqual(finished.headers.location, "/");
-      assert.include(finished.headers["set-cookie"] ?? "", "HttpOnly");
+      assert.deepStrictEqual(
+        Array.map(
+          Object.values(finished.cookies.cookies),
+          ({ name, options }) => ({ name, ...options })
+        ),
+        [
+          {
+            httpOnly: true,
+            maxAge: Duration.zero,
+            name: "steam_state",
+            path: "/api/auth/steam",
+            sameSite: "lax",
+            secure: true,
+          },
+          {
+            httpOnly: true,
+            maxAge: Duration.days(30),
+            name: "__Secure-better-auth.session_token",
+            path: "/",
+            sameSite: "strict",
+            secure: true,
+          },
+        ]
+      );
       assert.deepStrictEqual(body, { profileId: player });
     }).pipe(Effect.scoped, Effect.provide(Served))
   );
@@ -309,6 +341,20 @@ describe("signing in with Steam", () => {
     }).pipe(Effect.scoped, Effect.provide(Served))
   );
 
+  it.live("refuses a good answer in a browser that did not ask for it", () =>
+    Effect.gen(function* () {
+      const { address, cookie } = yield* returnFromSteam();
+      const other = yield* returnFromSteam({ nonce: "other" });
+      const without = yield* get(address, "");
+      const another = yield* get(address, other.cookie);
+      const own = yield* get(address, cookie);
+
+      assert.strictEqual(without.headers.location, "/?signIn=Rejected");
+      assert.strictEqual(another.headers.location, "/?signIn=Rejected");
+      assert.strictEqual(own.headers.location, "/");
+    }).pipe(Effect.scoped, Effect.provide(Served))
+  );
+
   it.live("refuses an answer Steam does not recognise", () =>
     Effect.gen(function* () {
       const { address, cookie } = yield* returnFromSteam();
@@ -330,7 +376,7 @@ describe("signing in with Steam", () => {
       const places = yield* Effect.forEach(
         ["openid.", "openid_"],
         Effect.fnUntraced(function* (prefix) {
-          const { address, cookie } = yield* returnFromSteam({}, prefix);
+          const { address, cookie } = yield* returnFromSteam({ nonce: prefix });
           const forged = new URL(address, origin);
           for (const field of ["claimed_id", "identity"]) {
             forged.searchParams.set(`openid.${field}`, victim);
@@ -386,8 +432,8 @@ describe("signing in with Steam", () => {
   it.live("two first sign-ins at once share one account", () =>
     Effect.gen(function* () {
       const returned = yield* Effect.all([
-        returnFromSteam({}, "one"),
-        returnFromSteam({}, "two"),
+        returnFromSteam({ nonce: "one" }),
+        returnFromSteam({ nonce: "two" }),
       ]);
       const finished = yield* Effect.forEach(
         returned,
@@ -490,52 +536,16 @@ describe("open sessions", () => {
     }).pipe(Effect.scoped, Effect.provide(Served))
   );
 
-  it.live(
-    "one closed while it asks for the list or closes another is refused",
-    () => {
-      const database = openAccounts();
+  it.live("one failure signs nobody out, and a database down is a 500", () =>
+    Effect.gen(function* () {
+      const database = yield* openAccounts;
       const prepare = database.prepare.bind(database);
-      let reads = Number.POSITIVE_INFINITY;
-      // Between two of the times Better Auth looks for the session.
-      database.prepare = (sql) => {
-        if (/^select .* from "session"/u.test(sql)) {
-          reads -= 1;
-          if (reads === 0) {
-            database.exec("delete from session");
-          }
-        }
-
-        return prepare(sql);
-      };
-
-      return Effect.gen(function* () {
-        const listing = yield* cookieOf(player);
-        reads = 2;
-        const list = yield* get("/api/sessions", listing);
-        const closing = yield* cookieOf(player);
-        const [session] = yield* openSessions(closing);
-        reads = 3;
-        const closed = yield* remove(
-          `/api/sessions?id=${session?.id}`,
-          closing
-        );
-
-        assert.deepStrictEqual([list.status, closed.status], [401, 401]);
-      }).pipe(Effect.scoped, Effect.provide(servedIn(database)));
-    }
-  );
-
-  it.live(
-    "one failed read signs nobody out, and a database down is a 500",
-    () => {
-      const database = openAccounts();
-      const prepare = database.prepare.bind(database);
-      let reads = 0;
+      let uses = 0;
       let failing: readonly number[] = [];
       database.prepare = (sql) => {
-        if (/^select .* from "session"/u.test(sql)) {
-          reads += 1;
-          if (failing.includes(reads)) {
+        if (sql.includes('"session"')) {
+          uses += 1;
+          if (failing.includes(uses)) {
             throw new Error("The database failed");
           }
         }
@@ -543,19 +553,20 @@ describe("open sessions", () => {
         return prepare(sql);
       };
       const failAt = (those: readonly number[]) => {
-        reads = 0;
+        uses = 0;
         failing = those;
       };
+      const always = Array.range(1, 50);
 
-      return Effect.gen(function* () {
+      yield* Effect.gen(function* () {
         const cookie = yield* cookieOf(player);
         const lists = yield* Effect.forEach(
-          [1, 2, 3],
+          [1, 2],
           Effect.fnUntraced(function* (failed) {
             failAt([failed]);
             const { status } = yield* get("/api/sessions", cookie);
 
-            return { didFail: reads > failed, status };
+            return { didFail: uses > failed, status };
           })
         );
         const closes = yield* Effect.forEach(
@@ -573,44 +584,118 @@ describe("open sessions", () => {
               cookie
             );
 
-            return { didFail: reads > failed, status };
+            return { didFail: uses > failed, status };
           })
         );
-        failAt(Array.range(1, 20));
-        const down = yield* get("/api/sessions", cookie);
+        const down = yield* Effect.forEach(
+          ["/api/session", "/api/sessions"],
+          Effect.fnUntraced(function* (address) {
+            failAt(always);
+
+            return yield* get(address, cookie);
+          })
+        );
+        failAt(always);
+        const signedOut = yield* remove("/api/session", cookie);
+        failAt([]);
+        const still = yield* get("/api/session", cookie);
 
         assert.deepStrictEqual(
           lists,
-          Array.makeBy(3, () => ({ didFail: true, status: 200 }))
+          Array.makeBy(2, () => ({ didFail: true, status: 200 }))
         );
         assert.deepStrictEqual(
           closes,
           Array.makeBy(3, () => ({ didFail: true, status: 204 }))
         );
-        assert.strictEqual(down.status, 500);
-      }).pipe(Effect.scoped, Effect.provide(servedIn(database)));
-    }
+        assert.deepStrictEqual(
+          Array.map(down, ({ status }) => status),
+          [500, 500]
+        );
+        assert.strictEqual(signedOut.status, 500);
+        assert.isUndefined(signedOut.headers["set-cookie"]);
+        assert.strictEqual(still.status, 200);
+      }).pipe(Effect.provide(servedOn(accountsIn(database))));
+    }).pipe(Effect.scoped)
   );
 
-  it.live("an expired one is refused, and the next sign-in deletes it", () => {
-    const database = openAccounts();
-    const count = (table: string) =>
-      database.prepare(`select id from ${table}`).all().length;
+  it.live("an expired one is refused, and the next sign-in deletes it", () =>
+    Effect.gen(function* () {
+      const database = yield* openAccounts;
+      const count = (table: string) =>
+        database.prepare(`select id from ${table}`).all().length;
 
-    return Effect.gen(function* () {
-      const old = yield* cookieOf(player);
-      const past = "2026-01-01T00:00:00.000Z";
-      database.exec(`update session set expiresAt = '${past}'`);
-      database.exec(`update steamAnswer set expiresAt = '${past}'`);
-      const refused = yield* get("/api/session", old);
-      const kept = yield* cookieOf(stranger);
-      const current = yield* get("/api/session", kept);
+      yield* Effect.gen(function* () {
+        const old = yield* cookieOf(player);
+        const past = "2026-01-01T00:00:00.000Z";
+        database.exec(`update session set expiresAt = '${past}'`);
+        database.exec(`update verification set expiresAt = '${past}'`);
+        const refused = yield* get("/api/session", old);
+        const kept = yield* cookieOf(stranger);
+        const current = yield* get("/api/session", kept);
 
-      assert.deepStrictEqual([refused.status, current.status], [401, 200]);
-      assert.deepStrictEqual(
-        [count("session"), count("steamAnswer"), count("user")],
-        [1, 1, 2]
+        assert.deepStrictEqual([refused.status, current.status], [401, 200]);
+        assert.deepStrictEqual(
+          [count("session"), count("verification"), count("user")],
+          [1, 1, 2]
+        );
+      }).pipe(Effect.provide(servedOn(accountsIn(database))));
+    }).pipe(Effect.scoped)
+  );
+
+  it.live("keeps little of what the browser says it is", () =>
+    Effect.gen(function* () {
+      const database = yield* openAccounts;
+      yield* cookieOf(player, "x".repeat(5000)).pipe(
+        Effect.provide(servedOn(accountsIn(database)))
       );
-    }).pipe(Effect.scoped, Effect.provide(servedIn(database)));
-  });
+      const row = database
+        .prepare("select length(userAgent) as length from session")
+        .get();
+
+      assert.strictEqual(row?.length, 512);
+    }).pipe(Effect.scoped)
+  );
+});
+
+describe("Better Auth's own addresses", () => {
+  it.live("are closed, but for the two of the sign-in with Steam", () =>
+    Effect.gen(function* () {
+      const cookie = yield* cookieOf(player);
+      const { api } = betterAuth({});
+      // Those without a path are only for the server to call.
+      const known = Array.filter(
+        Array.map(Object.values(api), ({ path }) => path),
+        Predicate.isString
+      );
+      const paths = Array.dedupe([
+        "/ok",
+        "/error",
+        ...Array.map(known, (path) => path.replaceAll(/:\w+/gu, "any")),
+      ]);
+      const answers = yield* Effect.forEach(
+        Array.cartesian(paths, ["GET", "POST"] as const),
+        Effect.fnUntraced(function* ([path, method]: readonly [
+          string,
+          "GET" | "POST",
+        ]) {
+          const client = yield* HttpClient.HttpClient;
+          const { status } = yield* client.execute(
+            HttpClientRequest.make(method)(`/api/auth${path}`).pipe(
+              HttpClientRequest.setHeaders({ cookie, origin })
+            )
+          );
+
+          return { method, path, status };
+        })
+      );
+
+      assert.include(paths, "/list-sessions");
+      assert.include(paths, "/sign-up/email");
+      assert.deepStrictEqual(
+        Array.filter(answers, ({ status }) => status !== 404),
+        []
+      );
+    }).pipe(Effect.scoped, Effect.provide(Served))
+  );
 });

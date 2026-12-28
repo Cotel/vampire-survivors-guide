@@ -18,7 +18,6 @@ App web en inglés que guarda tu progreso en Vampire Survivors y te dice qué ru
 | `packages/planner/src` | Motor de recomendaciones: entra catálogo y petición, sale plan | contratos |
 | `packages/progress/src` | Progreso del jugador: agregado, comandos, vista, importación y Api | contratos y `@alchemy.run/domain` |
 | `apps/guide/src/server` | Worker de Cloudflare, sesiones (Better Auth y D1) y Steam | todo menos la interfaz |
-| `apps/guide/migrations` | Tablas de cuentas y sesiones. Una aplicada no se edita: se añade otra | nada |
 | `apps/guide/tools` | Arranque de `pnpm dev`: configuración y proxy para la LAN | Node y `http-proxy-3` |
 | `apps/guide/src/ui` | React 19 y Effect Atom | contratos y la Api del dominio. Por dentro, las capas de abajo |
 | `apps/guide/src/ui/lib/planning` | Cliente del motor, su Web Worker y el protocolo entre ambos | contratos y motor |
@@ -51,7 +50,7 @@ El paquete de progreso tiene dos entradas: `#domain` para el servidor y `#api`, 
 - `pnpm dev`: la web y el servidor con Alchemy, con un perfil de práctica y sin cuenta. Lee `apps/guide/.env` y guarda su estado en `apps/guide/.alchemy`.
 - `pnpm check`: formato, lint, tipos, pruebas y reglas de Traits en paralelo.
 - `pnpm test:e2e`: navegador, en escritorio y móvil.
-- `pnpm test:cloudflare`: la web y el servidor juntos en el motor de Cloudflare, en este equipo y sin cuenta. Tarda más de un minuto. Ejecútala si tocas `apps/guide/src/server`, `packages/progress`, `apps/guide/migrations` o `apps/guide/alchemy.run.ts`.
+- `pnpm test:cloudflare`: la web y el servidor juntos en el motor de Cloudflare, en este equipo y sin cuenta. Tarda más de un minuto. Ejecútala si tocas `apps/guide/src/server`, `packages/progress` o `apps/guide/alchemy.run.ts`.
 - `pnpm test:restart`: el progreso sigue ahí después de parar y volver a arrancar el servidor. Ejecútala en los mismos casos, pero nunca a la vez que la anterior.
 - `pnpm test:hook`: demuestra que el pre-commit bloquea infracciones conocidas.
 
@@ -60,6 +59,8 @@ Nunca uses `--no-verify` ni `LEFTHOOK=0`. Si una regla está equivocada, se camb
 ## Reglas del proyecto
 
 - En `packages/` solo hay código de librería, lo más puro posible. Las fronteras con el mundo real (Web Workers, red, disco, navegador, Node) viven en `apps/`, por decisión de Miguel. El lint y `packages/tsconfig.json`, sin tipos de DOM ni de Node, lo hacen cumplir.
+- Criterio de Miguel: un programa bien hecho con Alchemy Domain, Alchemy y Effect. Entre dos soluciones, la idiomática. Los milisegundos de arranque en Cloudflare no importan.
+- `apps/guide/alchemy.run.ts` es el sitio donde se ve cómo se monta la infraestructura: todos los recursos escritos ahí, sin funciones intermedias.
 - Interfaz en React. Ni Foldkit ni Effect UI.
 - Toda la app en inglés, por decisión de Miguel: pantallas, errores, recomendaciones y los textos del catálogo, con los nombres del juego en inglés. Código y comentarios de código, también en inglés. La documentación del repositorio sigue en español.
 - Solo Miguel decide fusionar a `main` y desplegar.

@@ -10,9 +10,6 @@ import { GuideApi, sessionClient } from "#domain";
 
 import { steamAnswer } from "../../test/server/steam.ts";
 
-/** Only signs sessions of the server these tests start. */
-export const SESSION_SECRET = "only for the tests on this computer";
-
 /** `WEB_PORT` lets several copies of the project run these tests at once. */
 export const webPort = process.env.WEB_PORT ?? "8788";
 
@@ -24,11 +21,14 @@ export const newPlayer = () =>
     `7656119${String(Math.floor(Math.random() * 1e10)).padStart(10, "0")}`
   );
 
-/** Where Steam would send that browser back, which has just gone to sign in. */
+/**
+ * Where Steam would send that browser back, which has just gone to sign in.
+ * Without `server`, on the address the tests are set up with.
+ */
 export const returnFromSteam = async (
   browser: APIRequestContext,
   profileId: Ids.ProfileId,
-  server = origin
+  server = ""
 ) => {
   const started = await browser.get(`${server}/api/auth/steam`, {
     maxRedirects: 0,

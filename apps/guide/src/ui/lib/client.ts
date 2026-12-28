@@ -40,10 +40,7 @@ export const resend = <Success, Error extends Failure.Tagged, Requirements>(
 export const isWaitingAtom = Atom.keepAlive(Atom.make(false));
 
 /** For what the app cannot open without: it tries until the server answers. */
-export const getPatiently = Effect.fnUntraced(function* (
-  get: Atom.AtomContext,
-  address: string
-) {
+export const patiently = (get: Atom.AtomContext) => {
   const setWaiting = (isWaiting: boolean) =>
     Effect.sync(() => {
       get.set(isWaitingAtom, isWaiting);
@@ -52,15 +49,14 @@ export const getPatiently = Effect.fnUntraced(function* (
     Schedule.exponential("300 millis"),
     Schedule.spaced("5 seconds"),
   ]).pipe(Schedule.tap(() => setWaiting(true)));
-  const client = (yield* HttpClient.HttpClient).pipe(
-    HttpClient.timeout("10 seconds"),
-    HttpClient.retryTransient({ schedule })
-  );
-  const response = yield* client.get(address);
-  yield* setWaiting(false);
 
-  return response;
-});
+  return (client: HttpClient.HttpClient) =>
+    client.pipe(
+      HttpClient.timeout("10 seconds"),
+      HttpClient.retryTransient({ schedule }),
+      HttpClient.tap(() => setWaiting(false))
+    );
+};
 
 export const freshId = Effect.gen(function* () {
   const random = yield* SecureRandom.SecureRandom;

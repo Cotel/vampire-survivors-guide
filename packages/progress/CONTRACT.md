@@ -1,6 +1,6 @@
 # Contrato de progreso
 
-El modelo está en este paquete. Lo que lo aloja y las sesiones, en `apps/guide`: las rutas `src/server`, `test/server`, `migrations` y `e2e` de este documento salen de ahí.
+El modelo está en este paquete. Lo que lo aloja y las sesiones, en `apps/guide`: las rutas `src/server`, `test/server` y `e2e` de este documento salen de ahí.
 
 Los tipos están en `packages/contracts/src/Progress.ts` (`import { Progress } from "#contracts"`). La Api, los errores y las funciones de importación salen de `#domain`. La interfaz usa `#api`, que lleva solo la Api y la importación. El paquete no importa el catálogo, el motor ni la interfaz.
 
@@ -77,49 +77,30 @@ Las claves salen de la [página SaveData del wiki](https://vampire.survivors.wik
 
 La sesión dura 30 días desde que se abre, sin renovarse, en una cookie `HttpOnly`. Los clientes que no son navegadores mandan esa misma cookie con `sessionClient(cookie)`.
 
-Las cuentas y las sesiones las lleva [Better Auth](https://www.better-auth.com/) en una base D1 (`src/server/D1.ts`, tablas en `migrations`). El progreso no está ahí.
+Las cuentas y las sesiones las lleva [Better Auth](https://www.better-auth.com/) en una base D1, con el paquete [`@alchemy.run/better-auth`](https://alchemy.run/domain/better-auth), que crea y actualiza las tablas al arrancar. El progreso no está ahí.
 
 - El identificador de la cuenta es el SteamID64, el mismo que nombra el Durable Object del progreso.
-- Better Auth no publica ninguna ruta: `Sessions.ts` lo llama desde dentro. `SteamPlugin.ts` abre la sesión cuando `SteamOpenId.ts` ya ha comprobado la respuesta de Steam. Esa respuesta debe traer sus diez campos `openid.*` y `state`, una vez cada uno. A Steam solo se le reenvían esos diez. Cualquier otro se ignora y su nombre queda en el registro. Si Steam añadiera uno a los firmados (`openid.signed`), la entrada daría `Rejected` hasta incluirlo en `FIELDS`.
+- De las rutas de Better Auth solo se sirven las dos de Steam. Las demás son un 404: algunas devuelven los tokens de las sesiones o dejan registrarse a cualquiera. Lo comprueba `App.test.ts` con todas las que trae la versión instalada.
+- `SteamPlugin.ts` añade Steam a Better Auth, que no habla OpenID 2.0. Abre la sesión cuando `SteamOpenId.ts` ya ha comprobado la respuesta. Esa respuesta debe traer sus diez campos `openid.*` y `state`, una vez cada uno. A Steam solo se le reenvían esos diez. Cualquier otro se ignora y su nombre queda en el registro. Si Steam añadiera uno a los firmados (`openid.signed`), la entrada daría `Rejected` hasta incluirlo en `FIELDS`.
 - Cada respuesta de Steam vale una vez y cinco minutos. Dos altas a la vez, o una que se quedó a medias, acaban en la misma cuenta.
 - Cada entrada borra las sesiones y respuestas caducadas. No hay tarea programada.
 - Cada petición consulta la base, así que cerrar una sesión rechaza la siguiente al momento. Una vista en vivo ya abierta dura como mucho `LIVE_AUTHORIZATION` (30 segundos, en `Session.ts`): entonces se reconecta y vuelve a preguntar. Pedida por HTTP normal, en vez de por WebSocket, acaba ahí con `Unauthorized` aunque la sesión siga abierta: hay que volver a pedirla. La web usa WebSocket.
-- Al subir Better Auth de versión, `Migrations.test.ts` dice si pide tablas o columnas nuevas. Van en otra migración: no cambies una ya aplicada.
+- Las rutas de sesiones están descritas en `Account.Api`, en `packages/contracts`. El servidor y la interfaz usan esa misma descripción.
 
 ## Dónde se guarda
 
-Cada jugador tiene un Durable Object, que guarda su progreso y es el único que lo escribe. `src/server/Worker.ts` lo aloja. El Stack que lo despliegue necesita `DomainCloudflare.providers()` (de `@alchemy.run/domain/Cloudflare`) junto a `Cloudflare.providers()`.
+Cada jugador tiene un Durable Object, que guarda su progreso y es el único que lo escribe. `src/server/Worker.ts` lo aloja. Todos los recursos están a la vista en `alchemy.run.ts`.
 
 La primera escritura de un perfil con `consistency: "strong"` puede tardar varios segundos. Sin esa opción responde en cuanto se guarda, y `watch` trae el cambio después.
 
-### CPU del Worker de entrada
-
-Medido el 2026-12-26, antes de Better Auth, con workerd en local: Worker y objeto en procesos separados y 1100 marcas (89 KB). Son milisegundos de CPU por llamada, media y p95 de dos rondas. El plan gratis da al Worker [10 ms por petición](https://developers.cloudflare.com/workers/platform/limits/) y tolera pasarse de vez en cuando, sin decir cuánto.
-
-| Llamada | Worker: media | Worker: p95 | Objeto: media |
-| --- | --- | --- | --- |
-| Sesión | 1,6 | 4 | 0 |
-| Marcar o cerrar run | 4,2 | 6 | 29 |
-| Abrir `watch` | 4,8 | 7-10 | 11 |
-| `get` | 10,8 | 20-21 | 7 |
-| Importar 1100 entradas nuevas | 13 | 20-25 | 94 |
-| Importar otra vez, sin nada pendiente | 3,8 | 6-7 | 11 |
-| Primera petición con el Worker recién cargado: sesión | 51 | 63 | 0 |
-| Primera petición con el Worker recién cargado: `watch` | 57 | 66 | 61 |
-
-- `watch` sale barato porque el Worker entrega la conexión al objeto, y los cambios ya no pasan por él. Para leer a menudo, usa `watch`, no `get`.
+- Para leer a menudo, usa `watch`, no `get`.
 - Antes de importar, usa la copia que ya trae `watch` y envía solo `pendingImport(progress, observation)`. Si la copia es vieja, `ApplyImport` responde `StalePreview` con la revisión actual.
-- `Rehearsal.ts` recorre el código una vez al cargar el Worker, que tiene [un segundo aparte](https://developers.cloudflare.com/workers/platform/limits/). Quita unos 18 ms a la primera petición y añade unos 42 ms a la carga.
-- Siguen por encima de 10 ms la primera petición y la primera importación completa.
-- No son cifras de Cloudflare: otra máquina, con carga ajena, y la CPU es la de todo el proceso, con compilador y recolector de basura. No se han medido `SteamAchievements` ni el Worker que reenvía `/api` (`Gateway.ts`).
 
 ## En local
 
-`node test/server/local.ts` sirve todo en `http://127.0.0.1:8787`, en memoria, sin secretos y sin llamar a Steam. Las sesiones de prueba están explicadas al principio de ese archivo. Usa Better Auth de verdad sobre un SQLite en memoria.
+Solo hay una forma de arrancar: `alchemy dev`. `pnpm dev` la usa con `alchemy.run.ts`. En modo práctica entra siempre el mismo jugador y no se contacta con Steam.
 
-Lo necesitan las pruebas de navegador, que entran como muchos jugadores distintos. Tiene un límite: su modo en memoria no entrega el rechazo de una vista en vivo (`@alchemy.run/domain` 2.0.0-beta.88). Un dispositivo cerrado desde otro deja de recibir datos, pero no vuelve a la pantalla de entrada hasta que pide algo. En el motor de Cloudflare sí vuelve, y lo comprueba `pnpm test:cloudflare`.
-
-`pnpm test:cloudflare` y `pnpm test:restart` usan su propio stack, `e2e/cloudflare/alchemy.run.ts`. Es el Worker real con un Steam fingido que confirma solo las respuestas que firman las pruebas, y se niega a desplegarse.
+`pnpm test:e2e`, `pnpm test:cloudflare` y `pnpm test:restart` usan `e2e/cloudflare/alchemy.run.ts`. Es el Worker real con un Steam fingido que confirma solo las respuestas que firman las pruebas, y se niega a desplegarse. Los logros de un jugador acabado en 8 son privados; con uno acabado en 9, Steam falla.
 
 ### Reiniciar sin perder nada
 
@@ -131,4 +112,4 @@ Demuestra que los datos llegan al disco de este equipo, no cómo se comporta Clo
 
 ## Variables del servidor
 
-`APP_ORIGIN` (`https`, o `http` solo en `localhost`), `SESSION_SECRET` (32 caracteres o más) y `STEAM_WEB_API_KEY`.
+`APP_ORIGIN` (`https`, o `http` solo en `localhost`) y `STEAM_WEB_API_KEY`. El secreto que firma las sesiones lo crea Alchemy (`SessionSecret`) y lo guarda con su estado: si se pierde, hay que volver a entrar.

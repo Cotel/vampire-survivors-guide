@@ -8,8 +8,6 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { expect } from "@playwright/test";
 
-import { SESSION_SECRET } from "./session.ts";
-
 const START_LIMIT = 120_000;
 const STOP_LIMIT = 20_000;
 
@@ -122,7 +120,6 @@ export const startServer = async ({
         ALCHEMY_DIR: path.join(directory, "storage"),
         APP_ORIGIN: origin,
         HOME: home,
-        SESSION_SECRET,
         STEAM_WEB_API_KEY: "never used",
         WEB_PORT: String(port),
       },

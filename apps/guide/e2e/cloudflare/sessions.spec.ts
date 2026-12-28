@@ -170,7 +170,7 @@ test("una respuesta de Steam abre una sola sesión y una cookie copiada muere al
   request,
 }) => {
   const player = newPlayer();
-  const address = await returnFromSteam(request, player);
+  const address = await returnFromSteam(request, player, origin);
   const { cookies } = await request.storageState();
   const cookie = cookies
     .map(({ name, value }) => `${name}=${value}`)

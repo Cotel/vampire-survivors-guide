@@ -1,27 +1,24 @@
-import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
+import { Database } from "@alchemy.run/better-auth";
+import { getMigrations } from "better-auth/db/migration";
 import { Effect, Layer } from "effect";
 
-import { AccountsDatabase } from "../../src/server/AccountsDatabase.ts";
+export const accountsIn = (database: DatabaseSync) =>
+  Layer.succeed(Database, {
+    provider: "sqlite",
+    runtime: Effect.succeed(database),
+  });
 
-const migration = new URL(
-  "../../migrations/0001_accounts.sql",
-  import.meta.url
-);
-
-/** The same tables as in Cloudflare, in memory. */
-export const openAccounts = () => {
+/** The tables Better Auth asks for, as in Cloudflare, but in memory. */
+export const openAccounts = Effect.promise(async () => {
   const database = new DatabaseSync(":memory:");
-  database.exec(readFileSync(migration, "utf-8"));
+  const { runMigrations } = await getMigrations({ database });
+  await runMigrations();
 
   return database;
-};
+});
 
-export const accountsIn = (database: DatabaseSync) =>
-  AccountsDatabase.of({ connection: Effect.succeed(database) });
-
-/** For tests and `local.ts`. */
-export const InMemoryAccounts = Layer.sync(AccountsDatabase, () =>
-  accountsIn(openAccounts())
+export const InMemoryAccounts = Layer.unwrap(
+  Effect.map(openAccounts, accountsIn)
 );

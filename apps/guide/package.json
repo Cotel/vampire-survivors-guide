@@ -21,6 +21,7 @@
     "test:restart": "playwright test --config playwright.restart.config.ts"
   },
   "dependencies": {
+    "@alchemy.run/better-auth": "2.0.0-beta.88",
     "@alchemy.run/domain": "2.0.0-beta.88",
     "@effect/atom-react": "4.2.2",
     "@effect/platform-browser": "4.2.2",

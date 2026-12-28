@@ -41,6 +41,10 @@ Todo el planner se ejecuta en el navegador del jugador. El servidor no calcula r
 
 No se usan los módulos de workers de Effect 4.2.2. `RpcClient.layerProtocolWorker` reinicia un worker caído cada segundo sin que nadie lo pida y trata una respuesta inválida como defecto, no como error tipado. `BrowserWorker` no termina el worker al cerrarse ni escucha `messageerror`.
 
+## Infraestructura
+
+[`apps/guide/alchemy.run.ts`](../apps/guide/alchemy.run.ts) es el único sitio donde se monta: la base D1 de las cuentas, el secreto de las sesiones, el Worker de la Api y el de la web. Las pruebas usan su propio stack, igual de explícito, en `apps/guide/e2e/cloudflare/alchemy.run.ts`.
+
 ## Seguir un cambio de perfil
 
 En `apps/guide/src/ui/features/profile`, `components/profile-screen.tsx` muestra la selección de DLC y `api/configure.ts` mantiene el envío aunque se cierre la pantalla. Si se perdió la respuesta, reintentar la misma selección reutiliza el identificador de comando. La prueba de navegador vive en `apps/guide/e2e/leaving.spec.ts`.

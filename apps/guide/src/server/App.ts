@@ -1,108 +1,90 @@
-import { Effect, Layer, Option } from "effect";
-import { SecureRandom } from "effect/crypto";
-import { HttpServerRequest, HttpServerResponse } from "effect/http";
+import { Effect, Layer } from "effect";
+import { HttpRouter, HttpServer, HttpServerResponse } from "effect/http";
+import { HttpApiBuilder, HttpApiError } from "effect/http-api";
 
+import { Account } from "#contracts";
 import { Guide, GuideApi, GuideHandlers } from "#domain";
 
 import { SessionLive } from "./Session.ts";
 import * as Sessions from "./Sessions.ts";
-import { finishSignIn, startSignIn } from "./SignIn.ts";
 import * as SteamOpenId from "./SteamOpenId.ts";
 import * as SteamWebApi from "./SteamWebApi.ts";
 
-const notFound = HttpServerResponse.empty({ status: 404 });
+const unauthorized = () => new HttpApiError.Unauthorized();
 
-const unauthorized = HttpServerResponse.empty({ status: 401 });
+const AccountHandlers = HttpApiBuilder.group(
+  Account.Api,
+  "sessions",
+  Effect.fnUntraced(function* (handlers) {
+    const sessions = yield* Sessions.Sessions;
 
-const currentSession = Effect.gen(function* () {
-  const request = yield* HttpServerRequest.HttpServerRequest;
-  const sessions = yield* Sessions.Sessions;
-  const maybeSession = yield* sessions.find(request.headers);
+    return handlers
+      .handle(
+        "current",
+        Effect.fnUntraced(function* ({ request }) {
+          const maybeSession = yield* sessions.find(request.headers);
+          const { profileId } = yield* Effect.fromOption(maybeSession).pipe(
+            Effect.mapError(unauthorized)
+          );
 
-  return Option.match(maybeSession, {
-    onNone: () => unauthorized,
-    onSome: ({ profileId }) => HttpServerResponse.jsonUnsafe({ profileId }),
-  });
-});
+          return { profileId };
+        })
+      )
+      .handle("list", ({ request }) =>
+        Effect.mapError(sessions.list(request.headers), unauthorized)
+      )
+      .handle(
+        "close",
+        Effect.fnUntraced(function* ({ query, request }) {
+          const isClosed = yield* sessions
+            .close({ headers: request.headers, id: query.id })
+            .pipe(Effect.mapError(unauthorized));
 
-const signOut = Effect.gen(function* () {
-  const request = yield* HttpServerRequest.HttpServerRequest;
-  const sessions = yield* Sessions.Sessions;
-  const cookies = yield* sessions.signOut(request.headers);
+          return yield* isClosed ? Effect.void : new HttpApiError.NotFound();
+        })
+      )
+      .handle(
+        "signOut",
+        Effect.fnUntraced(function* ({ request }) {
+          const cookies = yield* sessions.signOut(request.headers);
 
-  return HttpServerResponse.empty({ status: 204 }).pipe(
-    HttpServerResponse.mergeCookies(cookies)
-  );
-});
+          return HttpServerResponse.empty({ status: 204 }).pipe(
+            HttpServerResponse.mergeCookies(cookies)
+          );
+        })
+      );
+  })
+);
 
-const listSessions = Effect.gen(function* () {
-  const request = yield* HttpServerRequest.HttpServerRequest;
-  const sessions = yield* Sessions.Sessions;
-  const open = yield* sessions.list(request.headers);
+/** Whatever is not here is a 404, the rest of Better Auth included. */
+const Routes = Layer.mergeAll(
+  HttpApiBuilder.layer(Account.Api).pipe(Layer.provide(AccountHandlers)),
+  HttpRouter.addAll(
+    Effect.gen(function* () {
+      const api = yield* GuideApi;
+      const { routes } = yield* Sessions.Sessions;
 
-  return HttpServerResponse.jsonUnsafe(open);
-}).pipe(Effect.catchTag("SignedOut", () => Effect.succeed(unauthorized)));
-
-/** `?id=` names one of the player's own sessions. */
-const closeSession = Effect.gen(function* () {
-  const request = yield* HttpServerRequest.HttpServerRequest;
-  const sessions = yield* Sessions.Sessions;
-  const { searchParams } = new URL(request.url, "http://localhost");
-  const isClosed = yield* sessions.close({
-    headers: request.headers,
-    id: searchParams.get("id") ?? "",
-  });
-
-  return isClosed ? HttpServerResponse.empty({ status: 204 }) : notFound;
-}).pipe(Effect.catchTag("SignedOut", () => Effect.succeed(unauthorized)));
-
-const routes = {
-  "DELETE /api/session": signOut,
-  "DELETE /api/sessions": closeSession,
-  "GET /api/auth/steam": startSignIn,
-  "GET /api/auth/steam/callback": finishSignIn,
-  "GET /api/session": currentSession,
-  "GET /api/sessions": listSessions,
-};
-
-const isRoute = (route: string): route is keyof typeof routes =>
-  Object.hasOwn(routes, route);
+      return [
+        HttpRouter.route("GET", "/api/auth/steam", routes),
+        HttpRouter.route("GET", "/api/auth/steam/callback", routes),
+        HttpRouter.route("*", "/api/rpc", api.fetch),
+      ];
+    })
+  )
+).pipe(Layer.provide(HttpServer.layerServices));
 
 /** Everything under `/api`. Each host says where the progress is kept. */
-export const makeApp = Effect.gen(function* () {
-  const api = yield* GuideApi;
-  const services = yield* Effect.context<
-    SecureRandom.SecureRandom | Sessions.Sessions | SteamOpenId.SteamOpenId
-  >();
-
-  const fetch = Effect.gen(function* () {
-    const request = yield* HttpServerRequest.HttpServerRequest;
-    const { pathname } = new URL(request.url, "http://localhost");
-    const route = `${request.method} ${pathname}`;
-
-    // The client adds a slash to the address it is given.
-    if (pathname === "/api/rpc" || pathname === "/api/rpc/") {
-      return yield* api.fetch;
-    }
-
-    return isRoute(route) ? yield* routes[route] : notFound;
-  }).pipe(Effect.provide(services));
-
-  return { fetch };
-});
+export const makeApp = Effect.map(HttpRouter.toHttpEffect(Routes), (fetch) => ({
+  fetch,
+}));
 
 /** The model and its session check. Still needs a host for its state. */
 export const GuideLive = SessionLive.pipe(
   Layer.provideMerge(Guide.layer(GuideHandlers))
 );
 
-/**
- * Reads `APP_ORIGIN`, `SESSION_SECRET` and `STEAM_WEB_API_KEY`. Each host says
- * where accounts are kept and how Steam is reached.
- */
-export const ServicesLive = Layer.mergeAll(
-  Sessions.layerConfig,
+/** Steam itself. Reads `APP_ORIGIN` and `STEAM_WEB_API_KEY`. */
+export const SteamLive = Layer.mergeAll(
   SteamOpenId.layerConfig,
-  SteamWebApi.layerConfig,
-  SecureRandom.layerWebCrypto
+  SteamWebApi.layerConfig
 );

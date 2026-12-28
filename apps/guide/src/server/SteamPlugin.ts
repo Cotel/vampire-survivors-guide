@@ -1,54 +1,32 @@
 import type { AuthContext, BetterAuthPlugin } from "better-auth";
 import { createAuthEndpoint } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
-import { DateTime, Effect, Schema } from "effect";
+import { DateTime, Duration, Effect, Option } from "effect";
+import { SecureRandom } from "effect/crypto";
+import { Base64Url } from "effect/encoding";
 
-import { Ids } from "#contracts";
+import type { Ids } from "#contracts";
 
-import { ANSWER_LIFETIME } from "./SteamOpenId.ts";
+import { ANSWER_LIFETIME, SignInRejected, SteamOpenId } from "./SteamOpenId.ts";
+import type { SteamAnswer } from "./SteamOpenId.ts";
 
-type Adapter = AuthContext["adapter"];
+const STATE_COOKIE = "steam_state";
+const STATE_BYTES = 32;
+const STATE_LIFETIME = Duration.minutes(10);
+/** Enough to tell the device, and nobody can fill the database with it. */
+const USER_AGENT_LIMIT = 512;
 
-interface Row {
-  readonly data: { readonly id: string } & Readonly<
-    globalThis.Record<string, unknown>
-  >;
-  readonly model: string;
-}
+/** `lax`, because the browser comes back from Steam's own site. */
+const stateCookie = {
+  httpOnly: true,
+  path: "/api/auth/steam",
+  sameSite: "lax",
+  secure: true,
+} as const;
 
-/**
- * True when this call is the one that wrote the row. Its id is known before
- * writing, so of two at once only one wins, and one left half done is finished
- * by the next.
- */
-const insertOnce = Effect.fnUntraced(function* (
-  adapter: Adapter,
-  { data, model }: Row
-) {
-  const exists = Effect.tryPromise(
-    async () =>
-      await adapter.findOne({ model, where: [{ field: "id", value: data.id }] })
-  ).pipe(Effect.map((row) => row !== null));
-
-  if (yield* exists) {
-    return false;
-  }
-
-  return yield* Effect.tryPromise(
-    async () => await adapter.create({ data, forceAllowId: true, model })
-  ).pipe(
-    Effect.as(true),
-    Effect.catch((error) =>
-      Effect.flatMap(exists, (isThere) =>
-        isThere ? Effect.succeed(false) : Effect.fail(error)
-      )
-    )
-  );
-});
-
-const deleteExpired = (adapter: Adapter, now: Date) =>
+const deleteExpired = (adapter: AuthContext["adapter"], now: Date) =>
   Effect.forEach(
-    ["session", "steamAnswer"],
+    ["session", "verification"],
     (model) =>
       Effect.tryPromise(
         async () =>
@@ -60,82 +38,148 @@ const deleteExpired = (adapter: Adapter, now: Date) =>
     { discard: true }
   );
 
-const Answer = Schema.Struct({
-  answerId: Schema.String,
-  profileId: Ids.ProfileId,
+/** Of two first sign-ins at once only one writes it, and both go on with it. */
+const ensureUser = Effect.fnUntraced(function* (
+  { adapter, internalAdapter }: AuthContext,
+  profileId: Ids.ProfileId
+) {
+  const find = Effect.tryPromise(
+    async () => await internalAdapter.findUserById(profileId)
+  ).pipe(Effect.map(Option.fromNullishOr));
+  const maybeUser = yield* find;
+
+  if (Option.isSome(maybeUser)) {
+    return maybeUser.value;
+  }
+
+  const now = yield* DateTime.nowAsDate;
+  const user = {
+    createdAt: now,
+    // Steam gives no address, and Better Auth wants one that is unique.
+    email: `${profileId}@steam.invalid`,
+    emailVerified: false,
+    // The key of the player's progress, so no table has to join them.
+    id: profileId,
+    name: profileId,
+    updatedAt: now,
+  };
+
+  return yield* Effect.tryPromise(
+    async () =>
+      await adapter.create({ data: user, forceAllowId: true, model: "user" })
+  ).pipe(
+    Effect.as(user),
+    Effect.catch((error) =>
+      Effect.flatMap(
+        find,
+        Option.match({
+          onNone: () => Effect.fail(error),
+          onSome: Effect.succeed,
+        })
+      )
+    )
+  );
+});
+
+/** Opens a session for a player Steam has already confirmed, once per answer. */
+const openSession = Effect.fnUntraced(function* (
+  auth: AuthContext,
+  {
+    answer: { answerId, profileId },
+    userAgent,
+  }: { readonly answer: SteamAnswer; readonly userAgent: string }
+) {
+  const now = yield* DateTime.now;
+  yield* deleteExpired(auth.adapter, DateTime.toDateUtc(now));
+  const isFirstUse = yield* Effect.tryPromise(
+    async () =>
+      await auth.internalAdapter.reserveVerificationValue({
+        expiresAt: DateTime.toDateUtc(
+          DateTime.addDuration(now, ANSWER_LIFETIME)
+        ),
+        identifier: `steam:${answerId}`,
+        value: profileId,
+      })
+  );
+
+  if (!isFirstUse) {
+    return yield* new SignInRejected();
+  }
+
+  const user = yield* ensureUser(auth, profileId);
+  const session = yield* Effect.tryPromise(
+    async () =>
+      await auth.internalAdapter.createSession(profileId, false, {
+        userAgent: userAgent.slice(0, USER_AGENT_LIMIT),
+      })
+  );
+
+  return { session, user };
 });
 
 /**
- * Opens the session of a player Steam has already confirmed. Better Auth knows
- * no OpenID 2.0. The endpoint has no address: only our own code can call it.
+ * Signs in with Steam, which speaks OpenID 2.0: Better Auth only knows the
+ * later versions. The browser goes to `/steam` and comes back to its callback.
  */
-export const steamPlugin = {
-  endpoints: {
-    openSteamSession: createAuthEndpoint.serverOnly(
-      {
-        body: Schema.toStandardSchemaV1(Answer),
-        method: "POST",
-        requireHeaders: true,
-      },
-      async (context) =>
-        await Effect.gen(function* () {
-          const { answerId, profileId } = context.body;
-          const { adapter, internalAdapter } = context.context;
-          const now = yield* DateTime.now;
-          const at = DateTime.toDateUtc(now);
-          yield* deleteExpired(adapter, at);
+export const makeSteamPlugin = Effect.gen(function* () {
+  const random = yield* SecureRandom.SecureRandom;
+  const steam = yield* SteamOpenId;
+  const services = yield* Effect.context();
+  const run = Effect.runPromiseWith(services);
 
-          const isFirstUse = yield* insertOnce(adapter, {
-            data: {
-              expiresAt: DateTime.toDateUtc(
-                DateTime.addDuration(now, ANSWER_LIFETIME)
-              ),
-              id: answerId,
-            },
-            model: "steamAnswer",
+  return {
+    endpoints: {
+      signInSteam: createAuthEndpoint(
+        "/steam",
+        { method: "GET" },
+        async (request) => {
+          const bytes = await run(random.randomBytes(STATE_BYTES));
+          const state = Base64Url.encode(bytes);
+          // Ties the answer from Steam to the browser that asked for it.
+          request.setCookie(STATE_COOKIE, state, {
+            ...stateCookie,
+            maxAge: Duration.toSeconds(STATE_LIFETIME),
           });
 
-          if (!isFirstUse) {
-            return { isOpen: false };
-          }
+          throw request.redirect(steam.loginUrl(state));
+        }
+      ),
+      steamCallback: createAuthEndpoint(
+        "/steam/callback",
+        { method: "GET", requireRequest: true },
+        async (request) => {
+          const state = request.getCookie(STATE_COOKIE);
+          const answer = new URL(request.request.url).searchParams;
+          request.setCookie(STATE_COOKIE, "", { ...stateCookie, maxAge: 0 });
 
-          const user = {
-            createdAt: at,
-            // Steam gives no address, and Better Auth wants one that is unique.
-            email: `${profileId}@steam.invalid`,
-            emailVerified: false,
-            // The key of the player's progress, so no table has to join them.
-            id: profileId,
-            name: profileId,
-            updatedAt: at,
-          };
-          yield* insertOnce(adapter, { data: user, model: "user" });
-          yield* insertOnce(adapter, {
-            data: {
-              accountId: profileId,
-              createdAt: at,
-              id: `steam:${profileId}`,
-              providerId: "steam",
-              updatedAt: at,
-              userId: profileId,
-            },
-            model: "account",
-          });
-          const session = yield* Effect.tryPromise(
-            async () => await internalAdapter.createSession(profileId)
+          const place = await run(
+            Effect.gen(function* () {
+              if (state === null || answer.get("state") !== state) {
+                return yield* new SignInRejected();
+              }
+
+              const confirmed = yield* steam.verify({ answer, state });
+              const opened = yield* openSession(request.context, {
+                answer: confirmed,
+                userAgent: request.getHeader("user-agent") ?? "",
+              });
+              yield* Effect.tryPromise(async () => {
+                await setSessionCookie(request, opened);
+              });
+
+              return "/";
+            }).pipe(
+              Effect.catchTags({
+                SignInRejected: () => Effect.succeed("/?signIn=Rejected"),
+                SignInUnavailable: () => Effect.succeed("/?signIn=Unavailable"),
+              })
+            )
           );
-          yield* Effect.tryPromise(async () => {
-            await setSessionCookie(context, { session, user });
-          });
 
-          return { isOpen: true };
-        }).pipe(Effect.runPromise)
-    ),
-  },
-  id: "steam",
-  schema: {
-    steamAnswer: {
-      fields: { expiresAt: { index: true, required: true, type: "date" } },
+          throw request.redirect(place);
+        }
+      ),
     },
-  },
-} satisfies BetterAuthPlugin;
+    id: "steam",
+  } satisfies BetterAuthPlugin;
+});

@@ -3,7 +3,7 @@ import { Array, Effect, Option } from "effect";
 
 import { Catalog, Ids } from "#contracts";
 
-import { catalog, deviceOf } from "./profile.ts";
+import { catalog, deviceOf, signIn } from "./profile.ts";
 
 const maria = "achievement:TP_Maria_unlock";
 const packs = new Set<Catalog.PackId>(["base", "castlevania"]);
@@ -24,9 +24,7 @@ test("Maria pide una run con cada personaje, y deshacer devuelve el paso", async
   page,
 }, { project }) => {
   const suffix = project.name === "móvil" ? "810" : "820";
-  await page.goto(
-    `/api/test-session?profileId=7656119${String(Date.now()).slice(-7)}${suffix}`
-  );
+  await signIn(page, `7656119${String(Date.now()).slice(-7)}${suffix}`);
   const { client, profileId } = await deviceOf(page);
   const progressOf = Effect.flatMap(client, (api) =>
     api.Progress.get(profileId)

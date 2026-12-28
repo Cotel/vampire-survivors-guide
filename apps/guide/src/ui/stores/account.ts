@@ -1,26 +1,22 @@
-import { Effect, Option, Schema } from "effect";
-import { HttpClient, HttpClientResponse } from "effect/http";
+import { Effect, Option } from "effect";
+import { HttpApiClient } from "effect/http-api";
 import { Atom } from "effect/reactivity";
 
-import { Ids } from "#contracts";
-import { getPatiently, runtime } from "#ui/lib/client.ts";
+import { Account } from "#contracts";
+import { patiently, runtime } from "#ui/lib/client.ts";
 import type * as Failure from "#ui/lib/failure.ts";
 
-const Account = Schema.Struct({ profileId: Ids.ProfileId });
+const readAccount = Effect.fnUntraced(
+  function* (get: Atom.AtomContext) {
+    const { sessions } = yield* HttpApiClient.make(Account.Api, {
+      transformClient: patiently(get),
+    });
+    const { profileId } = yield* sessions.current({});
 
-const readAccount = Effect.fnUntraced(function* (get: Atom.AtomContext) {
-  const response = yield* getPatiently(get, "/api/session");
-
-  if (response.status === 401) {
-    return Option.none<Ids.ProfileId>();
-  }
-
-  const { profileId } = yield* HttpClientResponse.filterStatusOk(response).pipe(
-    Effect.flatMap(HttpClientResponse.schemaBodyJson(Account))
-  );
-
-  return Option.some(profileId);
-});
+    return Option.some(profileId);
+  },
+  Effect.catchTag("Unauthorized", () => Effect.succeedNone)
+);
 
 export const accountAtom = Atom.keepAlive(runtime.atom(readAccount));
 
@@ -46,9 +42,8 @@ export const startOverWhenSignedOut = <
 export const signOutAtom = Atom.keepAlive(
   runtime.fn(
     Effect.fn("Account.signOut")(function* () {
-      const client = yield* HttpClient.HttpClient;
-      const response = yield* client.del("/api/session");
-      yield* HttpClientResponse.filterStatusOk(response);
+      const { sessions } = yield* HttpApiClient.make(Account.Api);
+      yield* sessions.signOut({});
       yield* startOver;
     })
   )

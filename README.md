@@ -12,9 +12,9 @@ pnpm check
 
 Con Node 24, ejecuta `pnpm dev` y espera a que Alchemy muestre `Dev stack ready` (o `Done` si la salida no es un terminal). Abre <http://localhost:8788>. La guía React y la API comparten origen. Si el puerto está ocupado, usa `WEB_PORT=8931 pnpm dev`. Si defines también `APP_ORIGIN`, debe coincidir exactamente, sin ruta ni barra final.
 
-Por defecto, «Sign in with Steam» abre un único perfil de práctica compartido por todos los navegadores. No contacta con Steam ni importa logros reales. No introduzcas datos privados en ese perfil. El servidor en memoria con elección de perfil queda reservado para las pruebas internas de Playwright.
+Por defecto, «Sign in with Steam» abre un único perfil de práctica compartido por todos los navegadores. No contacta con Steam ni importa logros reales. No introduzcas datos privados en ese perfil.
 
-Para usar Steam, copia [apps/guide/.env.example](apps/guide/.env.example) a `apps/guide/.env`, cambia `GUIDE_MODE` a `steam` y define `SESSION_SECRET` con `openssl rand -hex 32` y `STEAM_WEB_API_KEY` con [tu clave de Steam](https://steamcommunity.com/dev/apikey). Reinicia con `pnpm dev`. El acceso real requiere conexión y una cuenta de Steam. Para importar logros, las estadísticas deben ser públicas.
+Para usar Steam, copia [apps/guide/.env.example](apps/guide/.env.example) a `apps/guide/.env`, cambia `GUIDE_MODE` a `steam` y define `STEAM_WEB_API_KEY` con [tu clave de Steam](https://steamcommunity.com/dev/apikey). Reinicia con `pnpm dev`. El acceso real requiere conexión y una cuenta de Steam. Para importar logros, las estadísticas deben ser públicas.
 
 Cada modo tiene su propio directorio en `apps/guide/.alchemy/` (`practice` o `steam`), su propia firma y su propio estado local de Cloudflare, con las cuentas y sesiones en una base D1 local. Cambiar de modo puede requerir entrar de nuevo porque las cookies de un host se comparten entre puertos. El arranque usa un HOME aislado y no necesita cuenta de Cloudflare.
 
@@ -51,10 +51,9 @@ La prueba automática `pnpm test:restart` no necesita cuenta ni claves. No la la
 
 No necesita cuenta ni claves:
 
-1. Para esta prueba interna, abre dos terminales en `apps/guide`. Ejecuta `node test/server/local.ts` en una y `pnpm exec vite` en la otra.
-2. Abre la dirección que muestra Vite, añadiendo `/api/test-session?profileId=76561190000000101`. Para repetir la prueba desde cero, cambia los últimos dígitos; que no acabe en 8 ni en 9.
-3. En las herramientas del navegador, bloquea las peticiones a `*/api/rpc/`, con la barra final.
-4. Marca un DLC y pulsa «Save my DLCs». A los pocos segundos sale «We couldn't save your DLCs» y, en Profile, el DLC sigue marcado. Import muestra además su propio aviso de conexión, porque el bloqueo también corta la lectura de Steam.
-5. Quita el bloqueo y pulsa «Try again» en el aviso de los DLC. Ese aviso desaparece y Run propone una run.
+1. Ejecuta `pnpm dev` y entra. Si no es la primera vez, ya tienes DLC elegidos: cámbialos en Profile.
+2. En las herramientas del navegador, bloquea las peticiones a `*/api/rpc/`, con la barra final.
+3. Marca un DLC y pulsa «Save my DLCs». A los pocos segundos sale «We couldn't save your DLCs» y, en Profile, el DLC sigue marcado. Import muestra además su propio aviso de conexión, porque el bloqueo también corta la lectura de Steam.
+4. Quita el bloqueo y pulsa «Try again» en el aviso de los DLC. Ese aviso desaparece y Run propone una run.
 
 Las normas para trabajar en el código están en [AGENTS.md](AGENTS.md). La organización de los paquetes, en [docs/arquitectura.md](docs/arquitectura.md).

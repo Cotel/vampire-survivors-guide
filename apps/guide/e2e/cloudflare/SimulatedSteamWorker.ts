@@ -1,16 +1,37 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
-import { Effect, Layer } from "effect";
-import { HttpClient, HttpClientResponse } from "effect/http";
+import { Effect, Layer, Option } from "effect";
+import { HttpClient, HttpClientResponse, UrlParams } from "effect/http";
+import type { HttpClientRequest } from "effect/http";
 
-import { makeApp } from "../../src/server/App.ts";
+import { makeApp, SteamLive } from "../../src/server/App.ts";
 import { HostedLive } from "../../src/server/Hosted.ts";
-import { rehearse, rehearseSessions } from "../../src/server/Rehearsal.ts";
 import { confirmAnswer } from "../../test/server/steam.ts";
 
-rehearse();
-void rehearseSessions();
+const answerOf = (profileId: string) => {
+  if (profileId.endsWith("8")) {
+    return { error: "Profile is not public", success: false };
+  }
 
-/** Confirms the answers the tests sign, and knows no achievements. */
+  if (profileId.endsWith("9")) {
+    return { error: "Steam is down", success: false };
+  }
+
+  return { achievements: [], success: true };
+};
+
+const achievementsOf = ({ urlParams }: HttpClientRequest.HttpClientRequest) => {
+  const profileId = Option.getOrElse(
+    UrlParams.getFirst(urlParams, "steamid"),
+    () => ""
+  );
+
+  return Response.json({ playerstats: answerOf(profileId) });
+};
+
+/**
+ * Confirms the answers the tests sign, and nobody has achievements yet. Those of
+ * a player ending in 8 are private; in 9, Steam fails.
+ */
 const SimulatedSteam = Layer.succeed(
   HttpClient.HttpClient,
   HttpClient.make((request) =>
@@ -19,11 +40,13 @@ const SimulatedSteam = Layer.succeed(
         request,
         request.url.endsWith("/openid/login")
           ? confirmAnswer(request)
-          : new Response(null, { status: 403 })
+          : achievementsOf(request)
       )
     )
   )
 );
+
+const Steam = SteamLive.pipe(Layer.provide(SimulatedSteam));
 
 /**
  * The deployed Worker in everything but who answers for Steam: anyone gets in
@@ -32,5 +55,5 @@ const SimulatedSteam = Layer.succeed(
 export default class SimulatedSteamWorker extends Cloudflare.Worker<SimulatedSteamWorker>()(
   "SimulatedSteam",
   { main: import.meta.url },
-  makeApp.pipe(Effect.provide(HostedLive.pipe(Layer.provide(SimulatedSteam))))
+  makeApp.pipe(Effect.provide(HostedLive.pipe(Layer.provide(Steam))))
 ) {}
