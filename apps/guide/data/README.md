@@ -27,7 +27,7 @@ De la wiki solo se guardan datos, con la revisión de la que salen. Los pasos es
 ## Carpetas
 
 - `curated/`: lo que las fuentes no dan en un formato que se pueda leer solo. Aquí se corrige una ruta.
-- `scripts/lib/`: lectura de cada fuente. `Conditions.ts` entiende las condiciones de los logros y `Resolve.ts` añade todo lo que hace falta antes de la partida.
+- `scripts/lib/`: descarga (`Download.ts`) y lectura de cada fuente. `Conditions.ts` entiende las condiciones de los logros y `Resolve.ts` añade todo lo que hace falta antes de la partida.
 
 ## Lagunas
 
