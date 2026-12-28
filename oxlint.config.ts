@@ -33,17 +33,7 @@ const fence = (files: string[], group: string[], message: string) => ({
 });
 
 const platform = ["react", "react-dom", "react/*", "@effect/atom-react"];
-const ui = [
-  "#runs",
-  "#profile",
-  "#progress",
-  "#import",
-  "#components",
-  "#navigation",
-  "#connection",
-  "#state",
-  "#planning",
-];
+const ui = ["#ui/**"];
 /** Whatever talks to the outside lives in `apps/`. */
 const outside = ["node:*", "@effect/*", "!@effect/vitest", "effect/workers"];
 const hostGlobals = [
@@ -133,10 +123,10 @@ export default defineConfig({
     fence(
       ["apps/guide/src/ui/**"],
       [...cloud, "#server*", "#domain", "#planner", "@guide/*", "#data/*"],
-      "La interfaz llega al servidor solo por la Api y al motor por #planning."
+      "La interfaz llega al servidor solo por la Api y al motor por lib/planning."
     ),
     fence(
-      ["apps/guide/src/ui/planning/**"],
+      ["apps/guide/src/ui/lib/planning/**"],
       [
         ...platform,
         ...cloud,

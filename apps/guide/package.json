@@ -9,15 +9,7 @@
     "#planner": "@guide/planner",
     "#server": "./src/server/index.ts",
     "#data/*": "./data/*",
-    "#runs": "./src/ui/features/runs/index.ts",
-    "#progress": "./src/ui/features/progress/index.ts",
-    "#profile": "./src/ui/features/profile/index.ts",
-    "#import": "./src/ui/features/import/index.ts",
-    "#state": "./src/ui/state/index.ts",
-    "#components": "./src/ui/components/index.ts",
-    "#connection": "./src/ui/connection/index.ts",
-    "#navigation": "./src/ui/navigation/index.ts",
-    "#planning": "./src/ui/planning/index.ts"
+    "#ui/*": "./src/ui/*"
   },
   "scripts": {
     "dev": "node tools/dev.ts",
