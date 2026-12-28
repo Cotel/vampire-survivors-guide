@@ -10,7 +10,7 @@ pnpm check
 
 ## Desarrollo con Alchemy
 
-Con Node 24, ejecuta `pnpm dev` y espera a que Alchemy muestre `Dev stack ready` (o `Done` si la salida no es un terminal). Abre <http://localhost:8788>. La guía React y la API comparten origen. Si el puerto está ocupado, usa `WEB_PORT=8931 pnpm dev`. Si defines también `APP_ORIGIN`, debe coincidir exactamente, sin ruta ni barra final.
+Con Node 24, ejecuta `pnpm dev` y espera a que Alchemy muestre `Dev stack ready` (o `Done` si la salida no es un terminal). Abre <http://localhost:8788>. La guía React y la API comparten origen. Si el puerto está ocupado, usa `WEB_PORT=8931 pnpm dev`. Si defines también `APP_ORIGIN`, debe coincidir exactamente, sin ruta ni barra final. Abre siempre esa misma dirección: con otro puerto, o con `127.0.0.1`, la Api responde 403. Por un túnel SSH, usa el mismo número de puerto en los dos lados: `ssh -L 8788:localhost:8788 …`.
 
 Por defecto, «Sign in with Steam» abre un único perfil de práctica compartido por todos los navegadores. No contacta con Steam ni importa logros reales. No introduzcas datos privados en ese perfil.
 
