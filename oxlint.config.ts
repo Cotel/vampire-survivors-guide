@@ -103,9 +103,14 @@ export default defineConfig({
       ["packages/progress/{src,test}/**"],
       [
         ...platform,
+        ...outside,
         "alchemy",
         "alchemy/*",
-        "@alchemy.run/cloudflare",
+        "@alchemy.run/*",
+        "!@alchemy.run/domain",
+        "@alchemy.run/domain/*",
+        "!@alchemy.run/domain/Story",
+        "cloudflare:*",
         "#server*",
         ...ui,
         "#planner",
@@ -126,12 +131,12 @@ export default defineConfig({
       "El servidor no conoce la interfaz."
     ),
     fence(
-      ["apps/guide/{src,test}/ui/**"],
+      ["apps/guide/src/ui/**"],
       [...cloud, "#server*", "#domain", "#planner", "@guide/*", "#data/*"],
       "La interfaz llega al servidor solo por la Api y al motor por #planning."
     ),
     fence(
-      ["apps/guide/{src,test}/ui/planning/**"],
+      ["apps/guide/src/ui/planning/**"],
       [
         ...platform,
         ...cloud,
@@ -167,6 +172,11 @@ export default defineConfig({
       },
     },
     {
+      // Its tests move to test/ui with the reorganization of the interface.
+      files: ["apps/guide/src/ui/**"],
+      rules: { "guide/layout": "off" },
+    },
+    {
       // Playwright names its files .spec.ts.
       files: ["apps/guide/e2e/**"],
       plugins: ["vitest"],
@@ -184,6 +194,7 @@ export default defineConfig({
   rules: {
     ...traitRules,
     "guide/boundaries": "error",
+    "guide/layout": "error",
     // Atom, http and rpc are marked unstable. We chose them and pin 4.2.2.
     "effecttsgo/unstable-api-usage": "off",
     // Traits asks for one index.ts per folder.

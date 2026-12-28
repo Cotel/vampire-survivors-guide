@@ -9,7 +9,7 @@ trap 'cd "$root"; git -C "$root" worktree remove --force "$sandbox/repo" >/dev/n
 
 git -C "$root" worktree add --quiet --detach "$sandbox/repo" HEAD
 ln -s "$root/node_modules" "$sandbox/repo/node_modules"
-for package in apps/guide packages/*; do
+for package in apps/guide packages/*/; do
   ln -s "$root/$package/node_modules" "$sandbox/repo/$package/node_modules"
 done
 cd "$sandbox/repo"
@@ -31,7 +31,9 @@ export const program = Effect.gen(function* () {
 export const state = useState;
 export const notify = () => fetch("/notify");
 TS
-git add packages/planner/src/violation.ts
+mkdir packages/planner/src/Wrong
+printf 'export const answer = 42;\n' > packages/planner/src/Wrong/misplaced.test.ts
+git add packages/planner/src
 
 if output=$(hook); then
   echo "$output"
@@ -43,6 +45,8 @@ for expected in \
   "effecttsgo(floating-effect)" \
   "effect(spell-out-application-names)" \
   "guide(boundaries)" \
+  "Folder names are lowercase" \
+  "Tests live in test/" \
   "no-restricted-imports" \
   "no-restricted-globals" \
   "no-restricted-properties" \
@@ -55,8 +59,7 @@ for expected in \
   echo "bloquea: $expected"
 done
 
-git rm -q --cached packages/planner/src/violation.ts
-rm packages/planner/src/violation.ts
+git rm -rqf packages/planner/src/violation.ts packages/planner/src/Wrong
 printf 'export const answer   =   42\n' > packages/planner/src/unformatted.ts
 git add packages/planner/src/unformatted.ts
 

@@ -6,9 +6,20 @@ La raíz reúne los controles y un solo lockfile de pnpm. Cada paquete privado d
 | --- | --- | --- |
 | `packages/contracts` | Identificadores y esquemas de catálogo, progreso y planificación | Effect |
 | `packages/planner` | Motor puro: recibe catálogo y petición y devuelve el plan | Contratos y Effect |
-| `apps/guide` | Aplicación React, cliente y Web Worker del planner, dominio, servidor, catálogo, pruebas de integración y stack de Alchemy | Contratos y motor |
+| `packages/progress` | Bounded context del progreso: agregado, comandos, vista, importación, Api y el puerto `AchievementSource` | Contratos, Effect y Alchemy Domain |
+| `apps/guide` | Aplicación React, cliente y Web Worker del planner, servidor, catálogo, pruebas de integración y stack de Alchemy | Contratos, motor y progreso |
 
 Las bibliotecas exportan TypeScript desde `src/index.ts`. Vite empaqueta aparte el worker que arranca `PlannerWorker.layerBrowser`. El catálogo permanece junto a la aplicación y se descarga como recurso independiente. Para regenerarlo sigue [las instrucciones del catálogo](../apps/guide/data/README.md).
+
+## El paquete de progreso
+
+`packages/progress` declara qué se puede hacer con el progreso, sin saber dónde se guarda ni quién lo muestra. Lo que toca el mundo real está en `apps/guide/src/server`: `Session.ts` comprueba la sesión que declara `Session.middleware.ts`, `SteamWebApi.ts` implementa `AchievementSource` y `Hosted.ts` elige los Durable Objects.
+
+Tiene dos entradas. `@guide/progress` (`#domain`) es para el servidor y las pruebas. `@guide/progress/client` (`#api`) lleva solo la Api y las funciones de importación, y es la única que el lint deja usar a la interfaz.
+
+- **El modelo se llama `Guide` y no puede cambiar.** Su nombre forma la clase del Durable Object (`Guide.Domain`). Con otro nombre, el progreso ya guardado quedaría inaccesible. Los nombres de agregados, eventos y vistas también se guardan. El del paquete, no.
+- **`@distilled.cloud/cloudflare` es solo de desarrollo y nadie la importa.** Sin ella, pnpm instala dos copias de `@alchemy.run/domain`, una para la app y otra para el paquete.
+- **Para renombrar el paquete:** la carpeta, `name` en su `package.json`, la dependencia y los alias `#domain` y `#api` en `apps/guide/package.json`, su frontera en `oxlint.config.ts` y la documentación. Después, `pnpm install`. El código usa los alias y no cambia.
 
 ## Dónde se ejecuta el planner
 
@@ -34,13 +45,13 @@ No se usan los módulos de workers de Effect 4.2.2. `RpcClient.layerProtocolWork
 
 En `apps/guide/src/ui/features/profile`, `ProfileScreen.tsx` muestra la selección de DLC y `configure.ts` mantiene el envío aunque se cierre la pantalla. Si se perdió la respuesta, reintentar la misma selección reutiliza el identificador de comando. La prueba de navegador vive en `apps/guide/e2e/leaving.spec.ts`.
 
-La interfaz importa `GuideApi` de `#api`. En el servidor, la sesión identifica al jugador: la guarda Better Auth en D1, y `OpenSessions.tsx` enseña las que hay abiertas. El agregado `Profile` comprueba la propiedad y emite `ProfileConfigured`. La vista `Progress` actualiza la configuración conservando las marcas. El Durable Object de cada jugador sigue siendo su único escritor. Consulta el [contrato de progreso](../apps/guide/src/domain/CONTRACT.md).
+La interfaz importa `GuideApi` de `#api`. En el servidor, la sesión identifica al jugador: la guarda Better Auth en D1, y `OpenSessions.tsx` enseña las que hay abiertas. El agregado `Profile` comprueba la propiedad y emite `ProfileConfigured`. La vista `Progress` actualiza la configuración conservando las marcas. El Durable Object de cada jugador sigue siendo su único escritor. Consulta el [contrato de progreso](../packages/progress/CONTRACT.md).
 
 Las otras funcionalidades son `import` (lectura, revisión y aplicación), `progress` (objetivos, marcas e historial) y `runs` (recomendación, preguntas, partida y cierre). Sus pantallas, decisiones y pruebas específicas viven juntas. La conexión, navegación, componentes y estado que comparten se mantienen en `src/ui`. Cada funcionalidad expone un índice público mediante un alias del manifiesto de la app.
 
 ## Comprobar límites y caché
 
-Desde la raíz, `pnpm check` comprueba formato, lint, tipos, reglas y pruebas. Oxlint restringe los alias por capa y la regla `guide/boundaries` resuelve las rutas relativas de imports y reexportaciones. `pnpm test:hook` introduce infracciones en un worktree temporal y comprueba también que el hook acepta y formatea código correcto.
+Desde la raíz, `pnpm check` comprueba formato, lint, tipos, reglas y pruebas. Oxlint restringe los alias por capa y la regla `guide/boundaries` resuelve las rutas relativas de imports y reexportaciones. Una prueba tiene las fronteras de la carpeta que refleja, y el código no puede importar de `test/`. `guide/layout` rechaza carpetas con mayúsculas y pruebas fuera de `test/`. `pnpm test:hook` introduce infracciones en un worktree temporal y comprueba también que el hook acepta y formatea código correcto.
 
 Turbo ejecuta `pnpm typecheck`, `pnpm test` y `pnpm build` por paquete. El nodo virtual `sources` propaga el hash de las bibliotecas a las pruebas y al build sin generar JS intermedio. Los tipos dependen de los tipos de los paquetes que consumen. El chequeo de herramientas de la raíz se ejecuta siempre. La caché de build restaura `apps/guide/dist`. Las variables públicas `VITE_*` forman parte de la clave. Tras cambiar un contrato se invalidan motor y app. Tras cambiar una pantalla se reutiliza el motor.
 

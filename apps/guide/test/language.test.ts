@@ -55,21 +55,22 @@ const linesOf = (file: string) =>
     (line) => `${file}: ${line.trim()}`
   );
 
-const sources = Array.flatMap(
-  [
-    "src",
-    "../../packages/contracts/src",
-    "../../packages/planner/src",
-    "../../packages/progress/src",
-  ],
-  (folder) =>
-    Array.map(
-      Array.filter(
-        readdirSync(folder, { encoding: "utf-8", recursive: true }),
-        (file) => /\.tsx?$/u.test(file) && !/\.test\.tsx?$/u.test(file)
-      ),
-      (file) => path.join(folder, file)
-    )
+const packages = Array.map(
+  Array.filter(
+    readdirSync("../../packages", { withFileTypes: true }),
+    (entry) => entry.isDirectory()
+  ),
+  ({ name }) => `../../packages/${name}/src`
+);
+
+const sources = Array.flatMap(["src", ...packages], (folder) =>
+  Array.map(
+    Array.filter(
+      readdirSync(folder, { encoding: "utf-8", recursive: true }),
+      (file) => /\.tsx?$/u.test(file) && !/\.test\.tsx?$/u.test(file)
+    ),
+    (file) => path.join(folder, file)
+  )
 );
 
 describe("everything the player reads is in English", () => {

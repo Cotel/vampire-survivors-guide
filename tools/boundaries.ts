@@ -14,6 +14,26 @@ const areaOf = (file: string) =>
 const plugin: Plugin = {
   meta: { name: "guide" },
   rules: {
+    layout: {
+      create(context) {
+        const file = path.relative(context.cwd, context.filename);
+
+        return {
+          Program(node) {
+            if (/[A-Z]/u.test(path.dirname(file))) {
+              context.report({ node, message: "Folder names are lowercase." });
+            }
+
+            if (/\.test\.tsx?$/u.test(file) && !isTest(file)) {
+              context.report({
+                node,
+                message: "Tests live in test/, which mirrors src/.",
+              });
+            }
+          },
+        };
+      },
+    },
     boundaries: {
       create(context) {
         const file = path.relative(context.cwd, context.filename);
