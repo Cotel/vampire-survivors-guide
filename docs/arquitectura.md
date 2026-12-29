@@ -62,7 +62,7 @@ No se usan los módulos de workers de Effect 4.2.2. `RpcClient.layerProtocolWork
 
 En `apps/guide/src/ui/features/profile`, `components/profile-screen.tsx` muestra la selección de DLC y `api/configure.ts` mantiene el envío aunque se cierre la pantalla. Si se perdió la respuesta, reintentar la misma selección reutiliza el identificador de comando. La prueba de navegador vive en `apps/guide/e2e/leaving.spec.ts`.
 
-La interfaz importa `GuideApi` de `#api`. En el servidor, la sesión identifica al jugador: la guarda Better Auth en D1, y `components/open-sessions.tsx` enseña las que hay abiertas. El agregado `Profile` comprueba la propiedad y emite `ProfileConfigured`. La vista `Progress` actualiza la configuración conservando las marcas. El Durable Object de cada jugador sigue siendo su único escritor. Consulta el [contrato de progreso](../packages/progress/CONTRACT.md).
+La interfaz importa `GuideApi` de `#api`. En el servidor, la sesión identifica al jugador: la guarda Better Auth en D1. El agregado `Profile` comprueba la propiedad y emite `ProfileConfigured`. La vista `Progress` actualiza la configuración conservando las marcas. El Durable Object de cada jugador sigue siendo su único escritor. Consulta el [contrato de progreso](../packages/progress/CONTRACT.md).
 
 Las otras funcionalidades son `auth` (entrada con Steam), `import` (lectura, revisión y aplicación), `progress` (objetivos, marcas e historial) y `runs` (recomendación, preguntas, partida y cierre). Ninguna importa a otra. `src/ui/app` las combina: por ejemplo, al terminar la primera configuración del perfil, `app/routes/profile.tsx` arranca la importación de Steam.
 

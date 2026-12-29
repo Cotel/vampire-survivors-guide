@@ -1,7 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { Array, Effect, Schema, Stream } from "effect";
-
-import { Account } from "#account";
+import { Array, Effect, Stream } from "effect";
 
 import {
   clientWith,
@@ -17,38 +15,36 @@ const garlic = "weapon:garlic";
 /** `LIVE_AUTHORIZATION`, and what a busy computer takes to notice. */
 const LIVE_LIMIT = 30_000 + 15_000;
 
-test("cerrar otro dispositivo rechaza al momento lo que pide y corta su vista en vivo", async ({
+test("salir rechaza al momento una copia de la cookie y corta su vista en vivo", async ({
   browser,
   page,
 }) => {
-  const player = newPlayer();
-  const context = await browser.newContext({
-    userAgent:
-      "Mozilla/5.0 (X11; Linux x86_64; rv:146.0) Gecko/20100101 Firefox/146.0",
+  await signIn(page, newPlayer());
+  await page.getByRole("button", { name: "I only have the base game" }).click();
+  const thief = await browser.newContext({
+    storageState: await page.context().storageState(),
   });
-  const phone = await context.newPage();
-  await signIn(phone, player);
-  await phone
-    .getByRole("button", { name: "I only have the base game" })
-    .click();
-  await signIn(page, player);
+  const copy = await thief.newPage();
+  await copy.goto("/");
+
+  await expect(copy.getByRole("link", { name: "Profile" })).toBeVisible();
+
   await page.getByRole("link", { name: "Profile" }).click();
-  const sessions = page.getByRole("region", { name: "Open sessions" });
-  await sessions
-    .getByRole("button", { name: "Close Firefox on Linux" })
-    .click();
+  await page.getByRole("button", { name: "Sign out" }).click();
 
-  await expect(sessions.getByRole("listitem")).toHaveCount(1);
+  await expect(
+    page.getByRole("link", { name: "Sign in with Steam" })
+  ).toBeVisible();
 
-  const refused = await phone.request.get("/api/session");
+  const refused = await copy.request.get("/api/session");
 
   expect(refused.status()).toBe(401);
-  // Nobody touches the phone: its live view ends by itself.
+  // Nobody touches the copy: its live view ends by itself.
   await expect(
-    phone.getByRole("link", { name: "Sign in with Steam" })
+    copy.getByRole("link", { name: "Sign in with Steam" })
   ).toBeVisible({ timeout: LIVE_LIMIT });
 
-  await context.close();
+  await thief.close();
 });
 
 test("una vista pedida por HTTP también se corta tras cerrar la sesión", async () => {
@@ -211,22 +207,21 @@ test("una respuesta de Steam abre una sola sesión y una cookie copiada muere al
   ]);
 });
 
-test("varias altas a la vez del mismo jugador dejan una cuenta y todas las sesiones", async () => {
+test("varias altas a la vez del mismo jugador dejan una cuenta y todas las sesiones valen", async () => {
   const player = newPlayer();
   const cookies = await Promise.all(
     Array.makeBy(4, async () => await cookieOf(player))
   );
-  const lists = await Promise.all(
-    cookies.map(async (cookie) => {
-      const response = await fetch(`${origin}/api/sessions`, {
+  const players = await Promise.all(
+    cookies.map(async (cookie): Promise<unknown> => {
+      const response = await fetch(`${origin}/api/session`, {
         headers: { cookie },
       });
 
-      return Schema.decodeUnknownSync(Schema.Array(Account.OpenSession))(
-        await response.json()
-      );
+      return await response.json();
     })
   );
 
-  expect(lists.map((list) => list.length)).toStrictEqual([4, 4, 4, 4]);
+  expect(new Set(cookies).size).toBe(4);
+  expect(players).toStrictEqual(Array.makeBy(4, () => ({ profileId: player })));
 });

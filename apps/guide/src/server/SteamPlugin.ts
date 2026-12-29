@@ -13,8 +13,6 @@ import type { SteamAnswer } from "./SteamOpenId.ts";
 const STATE_COOKIE = "steam_state";
 const STATE_BYTES = 32;
 const STATE_LIFETIME = Duration.minutes(10);
-/** Enough to tell the device, and nobody can fill the database with it. */
-const USER_AGENT_LIMIT = 512;
 
 /** `lax`, because the browser comes back from Steam's own site. */
 const stateCookie = {
@@ -89,10 +87,7 @@ const ensureUser = Effect.fnUntraced(function* (
 /** Opens a session for a player Steam has already confirmed, once per answer. */
 const openSession = Effect.fnUntraced(function* (
   auth: AuthContext,
-  {
-    answer: { answerId, profileId },
-    userAgent,
-  }: { readonly answer: SteamAnswer; readonly userAgent: string }
+  { answerId, profileId }: SteamAnswer
 ) {
   const now = yield* DateTime.now;
   yield* deleteExpired(auth.adapter, DateTime.toDateUtc(now));
@@ -115,7 +110,8 @@ const openSession = Effect.fnUntraced(function* (
   const session = yield* Effect.tryPromise(
     async () =>
       await auth.internalAdapter.createSession(profileId, false, {
-        userAgent: userAgent.slice(0, USER_AGENT_LIMIT),
+        // Nobody reads it, and Better Auth would keep all the browser sends.
+        userAgent: "",
       })
   );
 
@@ -164,10 +160,7 @@ export const makeSteamPlugin = Effect.gen(function* () {
               }
 
               const confirmed = yield* steam.verify({ answer, state });
-              const opened = yield* openSession(request.context, {
-                answer: confirmed,
-                userAgent: request.getHeader("user-agent") ?? "",
-              });
+              const opened = yield* openSession(request.context, confirmed);
               yield* Effect.tryPromise(async () => {
                 await setSessionCookie(request, opened);
               });

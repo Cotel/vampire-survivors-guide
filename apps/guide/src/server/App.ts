@@ -37,19 +37,6 @@ const AccountHandlers = HttpApiBuilder.group(
           return { profileId };
         })
       )
-      .handle("list", ({ request }) =>
-        Effect.mapError(sessions.list(request.headers), unauthorized)
-      )
-      .handle(
-        "close",
-        Effect.fnUntraced(function* ({ query, request }) {
-          const isClosed = yield* sessions
-            .close({ headers: request.headers, id: query.id })
-            .pipe(Effect.mapError(unauthorized));
-
-          return yield* isClosed ? Effect.void : new HttpApiError.NotFound();
-        })
-      )
       .handle(
         "signOut",
         Effect.fnUntraced(function* ({ request }) {

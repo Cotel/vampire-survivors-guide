@@ -7,9 +7,9 @@ import { CurrentActor, Session, Unauthorized } from "#domain";
 import { Sessions } from "./Sessions.ts";
 
 /**
- * How long a live view may outlive its session. Then it asks again, so a
- * device closed from another one stops seeing changes. Shorter means more
- * reads of the database and more reconnections for everyone.
+ * How long a live view may outlive its session. Then it asks again, so
+ * signing out also cuts the other tabs and whoever copied the cookie. Shorter
+ * means more reads of the database and more reconnections for everyone.
  */
 export const LIVE_AUTHORIZATION = Duration.seconds(30);
 

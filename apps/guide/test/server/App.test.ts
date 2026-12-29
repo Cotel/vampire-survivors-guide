@@ -15,7 +15,6 @@ import {
   Layer,
   Predicate,
   Redacted,
-  Schema,
   Stream,
 } from "effect";
 import { SecureRandom } from "effect/crypto";
@@ -24,13 +23,11 @@ import {
   FetchHttpClient,
   HttpClient,
   HttpClientRequest,
-  HttpClientResponse,
   HttpServer,
 } from "effect/http";
 import { Socket } from "effect/socket";
 import { TestClock } from "effect/testing";
 
-import { Account } from "#account";
 import { AchievementSource, GuideApi, Ids, sessionClient } from "#domain";
 
 import { GuideLive, makeApp } from "../../src/server/App.ts";
@@ -278,16 +275,6 @@ describe("progress over HTTP", () => {
   );
 });
 
-const openSessions = Effect.fn("App.test.openSessions")(function* (
-  cookie: string
-) {
-  const response = yield* get("/api/sessions", cookie);
-
-  return yield* HttpClientResponse.schemaBodyJson(
-    Schema.Array(Account.OpenSession)
-  )(response);
-});
-
 const signInWith = (changes: Readonly<Record<string, string>> = {}) =>
   Effect.flatMap(returnFromSteam({ changes }), ({ address, cookie }) =>
     get(address, cookie)
@@ -501,14 +488,21 @@ describe("signing in with Steam", () => {
         ({ address, cookie }) => get(address, cookie),
         { concurrency: "unbounded" }
       );
-      const [first] = finished;
-      const sessions = yield* openSessions(cookiesOf(first.cookies));
+      const sessions = yield* Effect.forEach(finished, ({ cookies }) =>
+        Effect.flatMap(
+          get("/api/session", cookiesOf(cookies)),
+          ({ json }) => json
+        )
+      );
 
       assert.deepStrictEqual(
         Array.map(finished, ({ headers }) => headers.location),
         ["/", "/"]
       );
-      assert.lengthOf(sessions, 2);
+      assert.deepStrictEqual(sessions, [
+        { profileId: player },
+        { profileId: player },
+      ]);
     }).pipe(Effect.scoped, Effect.provide(Served))
   );
 });
@@ -654,74 +648,28 @@ describe("signing in while the database fails", () => {
   );
 });
 
-const chromeOnWindows =
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
-
-describe("open sessions", () => {
-  it.live("lists the devices of the player and nobody else's", () =>
-    Effect.gen(function* () {
-      const computer = yield* cookieOf(player, chromeOnWindows);
-      yield* cookieOf(player);
-      yield* cookieOf(stranger);
-      const sessions = yield* openSessions(computer);
-      const response = yield* get("/api/sessions", computer);
-      const text = yield* response.text;
-      const token = decodeURIComponent(computer.split("=")[1] ?? "");
-
-      assert.sameDeepMembers(
-        Array.map(sessions, ({ device, isCurrent }) => ({ device, isCurrent })),
-        [
-          { device: "Chrome on Windows", isCurrent: true },
-          { device: "Unknown device", isCurrent: false },
-        ]
-      );
-      assert.notInclude(text, token.split(".")[0] ?? token);
-    }).pipe(Effect.scoped, Effect.provide(Served))
-  );
-
-  it.live("closing another device stops its next request", () =>
+describe("the session", () => {
+  it.live("signing out stops its next request, and no other device's", () =>
     Effect.gen(function* () {
       const computer = yield* cookieOf(player);
       const phone = yield* cookieOf(player);
       const phoneClient = yield* connect(phone);
       yield* phoneClient.Progress.get(player);
-      const sessions = yield* openSessions(phone);
-      const { id } = yield* Effect.fromOption(
-        Array.findFirst(sessions, ({ isCurrent }) => isCurrent)
-      );
-      const closed = yield* remove(`/api/sessions?id=${id}`, computer);
+      const signedOut = yield* remove("/api/session", phone);
       const session = yield* get("/api/session", phone);
-      const list = yield* get("/api/sessions", phone);
       const failures = yield* Effect.all([
         Effect.flip(phoneClient.Progress.get(player)),
         Effect.flip(phoneClient.MarkEntries(markSecret)),
       ]);
       const own = yield* get("/api/session", computer);
 
-      assert.strictEqual(closed.status, 204);
+      assert.strictEqual(signedOut.status, 204);
       assert.strictEqual(session.status, 401);
-      assert.strictEqual(list.status, 401);
       assert.deepStrictEqual(
         Array.map(failures, ({ _tag }) => _tag),
         ["Unauthorized", "Unauthorized"]
       );
       assert.strictEqual(own.status, 200);
-    }).pipe(Effect.scoped, Effect.provide(Served))
-  );
-
-  it.live("nobody closes the session of another player", () =>
-    Effect.gen(function* () {
-      const owner = yield* cookieOf(player);
-      const other = yield* cookieOf(stranger);
-      const [session] = yield* openSessions(owner);
-      const address = `/api/sessions?id=${session?.id}`;
-      const refused = yield* remove(address, other);
-      const anonymous = yield* remove(address, "");
-      const still = yield* get("/api/session", owner);
-
-      assert.strictEqual(refused.status, 404);
-      assert.strictEqual(anonymous.status, 401);
-      assert.strictEqual(still.status, 200);
     }).pipe(Effect.scoped, Effect.provide(Served))
   );
 
@@ -738,7 +686,7 @@ describe("open sessions", () => {
     }).pipe(Effect.scoped, Effect.provide(Served))
   );
 
-  it.live("one failure signs nobody out, and a database down is a 500", () =>
+  it.live("signs out despite one failure, and a database down is a 500", () =>
     Effect.gen(function* () {
       const database = yield* openAccounts;
       const prepare = database.prepare.bind(database);
@@ -761,59 +709,32 @@ describe("open sessions", () => {
       const always = Array.range(1, 50);
 
       yield* Effect.gen(function* () {
-        const cookie = yield* cookieOf(player);
-        const lists = yield* Effect.forEach(
+        const signOuts = yield* Effect.forEach(
           Array.range(1, 3),
           Effect.fnUntraced(function* (failed) {
-            failAt([failed]);
-            const { status } = yield* get("/api/sessions", cookie);
-
-            return { didFail: uses > failed, status };
-          })
-        );
-        const closes = yield* Effect.forEach(
-          Array.range(1, 8),
-          Effect.fnUntraced(function* (failed) {
             failAt([]);
-            yield* cookieOf(player);
-            const sessions = yield* openSessions(cookie);
-            const other = yield* Effect.fromOption(
-              Array.findFirst(sessions, ({ isCurrent }) => !isCurrent)
-            );
+            const cookie = yield* cookieOf(player);
             failAt([failed]);
-            const { status } = yield* remove(
-              `/api/sessions?id=${other.id}`,
-              cookie
-            );
+            const { status } = yield* remove("/api/session", cookie);
+            const didFail = uses > failed;
+            failAt([]);
+            const after = yield* get("/api/session", cookie);
 
-            return { didFail: uses > failed, status };
+            return { after: after.status, didFail, status };
           })
         );
-        const down = yield* Effect.forEach(
-          ["/api/session", "/api/sessions"],
-          Effect.fnUntraced(function* (address) {
-            failAt(always);
-
-            return yield* get(address, cookie);
-          })
-        );
+        const cookie = yield* cookieOf(player);
         failAt(always);
+        const down = yield* get("/api/session", cookie);
         const signedOut = yield* remove("/api/session", cookie);
         failAt([]);
         const still = yield* get("/api/session", cookie);
 
         assert.deepStrictEqual(
-          lists,
-          Array.makeBy(3, () => ({ didFail: true, status: 200 }))
+          signOuts,
+          Array.makeBy(3, () => ({ after: 401, didFail: true, status: 204 }))
         );
-        assert.deepStrictEqual(
-          closes,
-          Array.makeBy(8, () => ({ didFail: true, status: 204 }))
-        );
-        assert.deepStrictEqual(
-          Array.map(down, ({ status }) => status),
-          [500, 500]
-        );
+        assert.strictEqual(down.status, 500);
         assert.strictEqual(signedOut.status, 500);
         assert.isUndefined(signedOut.headers["set-cookie"]);
         assert.strictEqual(still.status, 200);
@@ -855,72 +776,18 @@ describe("open sessions", () => {
     }).pipe(Effect.scoped)
   );
 
-  it.live("a database that fails halfway is a 500, never a sign-out", () =>
-    Effect.gen(function* () {
-      const database = yield* openAccounts;
-      const prepare = database.prepare.bind(database);
-      let uses = 0;
-      let answered = Infinity;
-      database.prepare = (sql) => {
-        if (sql.includes('"session"')) {
-          uses += 1;
-          if (uses > answered) {
-            throw new Error("The database failed");
-          }
-        }
-
-        return prepare(sql);
-      };
-      const answerOnly = (count: number) => {
-        uses = 0;
-        answered = count;
-      };
-
-      yield* Effect.gen(function* () {
-        const cookie = yield* cookieOf(player);
-        const [own] = yield* openSessions(cookie);
-        const statuses = yield* Effect.forEach(
-          Array.range(1, 2),
-          Effect.fnUntraced(function* (count) {
-            answerOnly(count);
-            const listed = yield* get("/api/sessions", cookie);
-            answerOnly(count);
-            const closed = yield* remove(`/api/sessions?id=${own?.id}`, cookie);
-
-            return [listed.status, closed.status];
-          })
-        );
-        answerOnly(Infinity);
-        const still = yield* get("/api/session", cookie);
-
-        assert.deepStrictEqual(statuses, [
-          [500, 500],
-          [500, 500],
-        ]);
-        assert.strictEqual(still.status, 200);
-      }).pipe(Effect.provide(servedOn(accountsIn(database))));
-    }).pipe(Effect.scoped)
-  );
-
   it.live("one that cannot be deleted is never said to be closed", () =>
     Effect.gen(function* () {
       const database = yield* openAccounts;
       const prepare = database.prepare.bind(database);
-      const deletion = /^delete from "session"/u;
 
       yield* Effect.gen(function* () {
         const cookie = yield* cookieOf(player);
-        const [own] = yield* openSessions(cookie);
-        const attempt = Effect.gen(function* () {
-          const closed = yield* remove(`/api/sessions?id=${own?.id}`, cookie);
-          const signedOut = yield* remove("/api/session", cookie);
-
-          return {
-            cookie: signedOut.headers["set-cookie"],
-            statuses: [closed.status, signedOut.status],
-          };
-        });
-        const restore = failOn(database, deletion);
+        const attempt = Effect.map(
+          remove("/api/session", cookie),
+          ({ headers, status }) => ({ cookie: headers["set-cookie"], status })
+        );
+        const restore = failOn(database, /^delete from "session"/u);
         const failed = yield* attempt;
         restore();
         // The database says it went well, and the session stays.
@@ -932,7 +799,7 @@ describe("open sessions", () => {
 
         assert.deepStrictEqual(
           [failed, ignored],
-          Array.makeBy(2, () => ({ cookie: undefined, statuses: [500, 500] }))
+          Array.makeBy(2, () => ({ cookie: undefined, status: 500 }))
         );
         assert.strictEqual(still.status, 200);
       }).pipe(Effect.provide(servedOn(accountsIn(database))));
@@ -953,34 +820,10 @@ describe("open sessions", () => {
 
           return prepare(sql);
         };
-        const { status } = yield* get("/api/sessions", cookie);
+        const { status } = yield* get("/api/session", cookie);
 
         assert.strictEqual(status, 401);
         assert.strictEqual(uses, 1);
-      }).pipe(Effect.provide(servedOn(accountsIn(database))));
-    }).pipe(Effect.scoped)
-  );
-
-  it.live("lists and closes devices weeks after signing in", () =>
-    Effect.gen(function* () {
-      const database = yield* openAccounts;
-
-      yield* Effect.gen(function* () {
-        const cookie = yield* cookieOf(player);
-        const now = yield* DateTime.now;
-        const longAgo = DateTime.formatIso(
-          DateTime.subtractDuration(now, "29 days")
-        );
-        database.prepare("update session set createdAt = ?").run(longAgo);
-        yield* cookieOf(player);
-        const sessions = yield* openSessions(cookie);
-        const other = yield* Effect.fromOption(
-          Array.findFirst(sessions, ({ isCurrent }) => !isCurrent)
-        );
-        const closed = yield* remove(`/api/sessions?id=${other.id}`, cookie);
-
-        assert.lengthOf(sessions, 2);
-        assert.strictEqual(closed.status, 204);
       }).pipe(Effect.provide(servedOn(accountsIn(database))));
     }).pipe(Effect.scoped)
   );
@@ -1004,31 +847,6 @@ describe("open sessions", () => {
         assert.deepStrictEqual(
           [count("session"), count("verification"), count("user")],
           [1, 1, 2]
-        );
-      }).pipe(Effect.provide(servedOn(accountsIn(database))));
-    }).pipe(Effect.scoped)
-  );
-
-  it.live("does not list the expired ones", () =>
-    Effect.gen(function* () {
-      const database = yield* openAccounts;
-
-      yield* Effect.gen(function* () {
-        const phone = yield* cookieOf(player);
-        const computer = yield* cookieOf(player);
-        const { id } = yield* Effect.flatMap(openSessions(phone), (sessions) =>
-          Effect.fromOption(
-            Array.findFirst(sessions, ({ isCurrent }) => isCurrent)
-          )
-        );
-        database
-          .prepare("update session set expiresAt = ? where id = ?")
-          .run("2026-01-01T00:00:00.000Z", id);
-        const sessions = yield* openSessions(computer);
-
-        assert.deepStrictEqual(
-          Array.map(sessions, ({ isCurrent }) => isCurrent),
-          [true]
         );
       }).pipe(Effect.provide(servedOn(accountsIn(database))));
     }).pipe(Effect.scoped)
@@ -1103,17 +921,15 @@ describe("open sessions", () => {
     }).pipe(Effect.scoped)
   );
 
-  it.live("keeps little of what the browser says it is", () =>
+  it.live("keeps nothing of what the browser says it is", () =>
     Effect.gen(function* () {
       const database = yield* openAccounts;
-      yield* cookieOf(player, "x".repeat(5000)).pipe(
+      yield* cookieOf(player, "Any browser").pipe(
         Effect.provide(servedOn(accountsIn(database)))
       );
-      const row = database
-        .prepare("select length(userAgent) as length from session")
-        .get();
+      const row = database.prepare("select userAgent from session").get();
 
-      assert.strictEqual(row?.length, 512);
+      assert.strictEqual(row?.userAgent, "");
     }).pipe(Effect.scoped)
   );
 });

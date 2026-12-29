@@ -41,12 +41,6 @@ Ejecuta el mismo `pnpm dev` y abre el origen HTTPS configurado. Solo el puerto H
 
 La prueba automática `pnpm test:restart` no necesita cuenta ni claves. No la lances a la vez que `pnpm test:cloudflare`.
 
-## Comprobar a mano que se cierra otro dispositivo
-
-1. Con `pnpm dev` en marcha, entra desde dos navegadores distintos y elige tus DLC. En modo práctica los dos usan el mismo perfil.
-2. En uno, abre Profile. En «Open sessions» salen los dos. Pulsa «Close» en el otro.
-3. El otro navegador vuelve a la pantalla de entrada él solo en unos 30 segundos, o al momento si recargas.
-
 ## Comprobar a mano el aviso de los DLC
 
 No necesita cuenta ni claves:

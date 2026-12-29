@@ -16,14 +16,13 @@ const signedInUntil = (expires: number) =>
         find: () =>
           Effect.succeedSome({
             expires,
-            id: "session",
             profileId: Ids.ProfileId.make("76561190000000001"),
           }),
       })
     )
   );
 
-/** What closing a session from another device may take to be noticed. */
+/** What signing out may take to be noticed by a view that is already open. */
 const LIMIT = Duration.seconds(30);
 
 const hasSchemas = (rpc: Rpc.Any): rpc is Rpc.AnyWithProps =>

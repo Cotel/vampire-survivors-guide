@@ -13,31 +13,13 @@ import { Ids } from "#api";
 export const SignedIn = Schema.Struct({ profileId: Ids.ProfileId });
 export type SignedIn = typeof SignedIn.Type;
 
-/** A device where the player is signed in. It never carries the session's token. */
-export const OpenSession = Schema.Struct({
-  device: Schema.String,
-  id: Schema.String,
-  isCurrent: Schema.Boolean,
-  openedAt: Schema.String,
-});
-export type OpenSession = typeof OpenSession.Type;
-
-/** The player's sessions. Signing in is not here: the browser goes to Steam. */
+/** The player's session. Signing in is not here: the browser goes to Steam. */
 const Sessions = HttpApiGroup.make("sessions").add(
   HttpApiEndpoint.get("current", "/api/session", {
     error: HttpApiError.UnauthorizedNoContent,
     success: SignedIn,
   }),
   HttpApiEndpoint.delete("signOut", "/api/session", {
-    success: HttpApiSchema.NoContent,
-  }),
-  HttpApiEndpoint.get("list", "/api/sessions", {
-    error: HttpApiError.UnauthorizedNoContent,
-    success: Schema.Array(OpenSession),
-  }),
-  HttpApiEndpoint.delete("close", "/api/sessions", {
-    error: [HttpApiError.NotFoundNoContent, HttpApiError.UnauthorizedNoContent],
-    query: { id: Schema.String },
     success: HttpApiSchema.NoContent,
   })
 );
