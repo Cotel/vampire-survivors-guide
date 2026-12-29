@@ -28,6 +28,11 @@ export interface CurrentSession {
 
 class StillSignedIn extends Data.TaggedError("StillSignedIn") {}
 
+/** Better Auth could not even start: the database failed. */
+class Unanswered extends Data.TaggedError("Unanswered")<{
+  readonly cause: unknown;
+}> {}
+
 /**
  * Who is signed in. The database is asked every time, so signing out stops the
  * very next request with that cookie.
@@ -61,6 +66,7 @@ const persist = <Success, Failure>(
 ) =>
   asking.pipe(
     Effect.provide(RuntimeContext.phantom),
+    Effect.catchDefect((cause) => Effect.fail(new Unanswered({ cause }))),
     Effect.retry({ schedule: Schedule.exponential("50 millis"), times: 2 }),
     Effect.orDie
   );

@@ -776,6 +776,50 @@ describe("the session", () => {
     }).pipe(Effect.scoped)
   );
 
+  it.live("a database that fails while Better Auth starts is asked again", () =>
+    Effect.gen(function* () {
+      const database = yield* openAccounts;
+      const prepare = database.prepare.bind(database);
+
+      yield* Effect.gen(function* () {
+        const cookie = yield* cookieOf(player);
+        let uses = 0;
+        database.prepare = (sql) => {
+          uses += 1;
+          if (uses <= 2) {
+            throw new Error("The database failed");
+          }
+
+          return prepare(sql);
+        };
+        const { status } = yield* get("/api/session", cookie);
+
+        assert.strictEqual(status, 200);
+        assert.isAbove(uses, 2);
+      }).pipe(Effect.provide(servedOn(accountsIn(database))));
+    }).pipe(Effect.scoped)
+  );
+
+  it.live("one saved by an earlier version is still good", () =>
+    Effect.gen(function* () {
+      const database = yield* openAccounts;
+      database.exec(`
+        insert into user (id, name, email, emailVerified, createdAt, updatedAt)
+        values ('${player}', '', '${player}@steam.invalid', 0, '2026-01-01', '2026-01-01');
+        insert into session (id, userId, token, expiresAt, createdAt, updatedAt)
+        values ('saved', '${player}', 'saved-token', '9999-01-01T00:00:00.000Z', '2026-01-01', '2026-01-01');
+      `);
+      // Signed with the secret of these tests.
+      const cookie =
+        "__Secure-better-auth.session_token=saved-token.CIeqUr%2F2OxiV1FsNQqTsuO4huts96JfQCQXz8rSjuP0%3D";
+      const session = yield* get("/api/session", cookie).pipe(
+        Effect.provide(servedOn(accountsIn(database)))
+      );
+
+      assert.strictEqual(session.status, 200);
+    }).pipe(Effect.scoped)
+  );
+
   it.live("one that cannot be deleted is never said to be closed", () =>
     Effect.gen(function* () {
       const database = yield* openAccounts;
