@@ -12,7 +12,7 @@ import { Account } from "#account";
 import { Guide, GuideApi, GuideHandlers } from "#domain";
 
 import { AppOrigin } from "./AppOrigin.ts";
-import { SessionLive } from "./Session.ts";
+import { AuthenticationLive } from "./Authentication.ts";
 import * as Sessions from "./Sessions.ts";
 import * as SteamOpenId from "./SteamOpenId.ts";
 import * as SteamWebApi from "./SteamWebApi.ts";
@@ -98,7 +98,7 @@ export const makeApp = Effect.map(HttpRouter.toHttpEffect(Routes), (fetch) => ({
 }));
 
 /** The model and its session check. Still needs a host for its state. */
-export const GuideLive = SessionLive.pipe(
+export const GuideLive = AuthenticationLive.pipe(
   Layer.provideMerge(Guide.layer(GuideHandlers))
 );
 

@@ -13,7 +13,7 @@ import { Sessions } from "./Sessions.ts";
  */
 export const LIVE_AUTHORIZATION = Duration.seconds(30);
 
-export const SessionLive = Layer.effect(
+export const AuthenticationLive = Layer.effect(
   Session,
   Effect.gen(function* () {
     const sessions = yield* Sessions;

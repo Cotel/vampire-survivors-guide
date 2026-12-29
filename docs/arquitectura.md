@@ -26,7 +26,7 @@ Vite empaqueta aparte el worker que arranca `PlannerWorker.layerBrowser`. El cat
 
 ## El paquete de progreso
 
-`packages/progress` declara qué se puede hacer con el progreso, sin saber dónde se guarda ni quién lo muestra. Lo que toca el mundo real está en `apps/guide/src/server`: `Session.ts` comprueba la sesión que declara `Session.middleware.ts`, `SteamWebApi.ts` implementa `AchievementSource` y `Hosted.ts` elige los Durable Objects.
+`packages/progress` declara qué se puede hacer con el progreso, sin saber dónde se guarda ni quién lo muestra. Lo que toca el mundo real está en `apps/guide/src/server`: `Authentication.ts` comprueba la sesión que declara `Session.middleware.ts`, `SteamWebApi.ts` implementa `AchievementSource` y `Hosted.ts` elige los Durable Objects.
 
 Tiene dos entradas. `@guide/progress` (`#domain`) es para el servidor y las pruebas. `@guide/progress/client` (`#api`) lleva solo los tipos, la Api y las funciones de importación, y es la única que el lint deja usar a la interfaz.
 

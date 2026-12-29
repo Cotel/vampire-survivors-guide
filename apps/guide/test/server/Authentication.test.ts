@@ -6,11 +6,11 @@ import { TestClock } from "effect/testing";
 
 import { GuideApi, Ids, Session, Unauthorized } from "#domain";
 
-import { SessionLive } from "../../src/server/Session.ts";
+import { AuthenticationLive } from "../../src/server/Authentication.ts";
 import { Sessions } from "../../src/server/Sessions.ts";
 
 const signedInUntil = (expires: number) =>
-  SessionLive.pipe(
+  AuthenticationLive.pipe(
     Layer.provide(
       Layer.mock(Sessions, {
         find: () =>
