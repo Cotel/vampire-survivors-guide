@@ -1,45 +1,28 @@
-import * as Cloudflare from "@alchemy.run/cloudflare";
-import * as DomainCloudflare from "@alchemy.run/domain/Cloudflare";
-import * as Alchemy from "alchemy";
-import { Config, Effect, Layer } from "effect";
+import { Stack } from "alchemy";
+import { Effect } from "effect";
 
-import { AccountsDatabase, SessionSecret } from "../../src/server/Accounts.ts";
-import SimulatedSteamWorker from "./SimulatedSteamWorker.ts";
+import { Accounts, SessionSecret } from "../../src/server/Accounts.ts";
+import {
+  onlyOnThisComputer,
+  providers,
+  state,
+} from "../../src/server/stack.ts";
+import { Web } from "../../src/server/Web.ts";
+import { SimulatedSteamApi } from "./SimulatedSteamApi.ts";
 
-/**
- * The stack of the app, except for who answers for Steam. For the tests on this
- * computer. Never deploy it: anyone gets in as anyone.
- */
-export default Alchemy.Stack(
+/** The app with a simulated Steam, for the tests: anyone gets in as anyone. */
+export default Stack(
   "VampireSurvivorsGuideTests",
-  {
-    providers: Layer.mergeAll(
-      Cloudflare.providers(),
-      DomainCloudflare.providers()
-    ),
-    state: Alchemy.localState(),
-  },
+  { providers, state },
   Effect.gen(function* () {
-    const dev = yield* Alchemy.ALCHEMY_DEV;
+    yield* onlyOnThisComputer;
 
-    if (!dev) {
-      return yield* Effect.die(new Error("Only for alchemy dev"));
-    }
+    const accounts = yield* Accounts;
+    const sessionSecret = yield* SessionSecret;
 
-    const port = yield* Config.Port("WEB_PORT").pipe(Config.withDefault(8788));
-    yield* AccountsDatabase;
-    yield* SessionSecret;
-    const api = yield* SimulatedSteamWorker;
-    const web = yield* Cloudflare.Website.Vite("Web", {
-      assets: {
-        notFoundHandling: "single-page-application",
-        runWorkerFirst: ["/api/*"],
-      },
-      dev: { port, strictPort: true },
-      env: { API: api },
-      main: "src/server/Gateway.ts",
-    });
+    const api = yield* SimulatedSteamApi({ accounts, sessionSecret });
+    const web = yield* Web({ api });
 
-    return { url: web.url.as<string>() };
+    return { url: web.url };
   })
 );

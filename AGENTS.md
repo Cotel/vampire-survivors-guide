@@ -61,7 +61,7 @@ Nunca uses `--no-verify` ni `LEFTHOOK=0`. Si una regla está equivocada, se camb
 
 - En `packages/` solo hay código de librería, lo más puro posible. Las fronteras con el mundo real (Web Workers, red, disco, navegador, Node) viven en `apps/`, por decisión de Miguel. El lint y `packages/tsconfig.json`, sin tipos de DOM ni de Node, lo hacen cumplir.
 - Criterio de Miguel: un programa bien hecho con Alchemy Domain, Alchemy y Effect. Entre dos soluciones, la idiomática. Los milisegundos de arranque en Cloudflare no importan.
-- `apps/guide/alchemy.run.ts` es el sitio donde se ve cómo se monta la infraestructura: todos los recursos escritos ahí, sin funciones intermedias.
+- `apps/guide/alchemy.run.ts` se lee como un inventario, por decisión de Miguel: una línea por pieza, con sus dependencias a la vista. Los detalles van en el archivo de cada pieza. Describe solo la app real: la práctica (`practice.run.ts`) y las pruebas (`e2e/cloudflare/alchemy.run.ts`) tienen su propio stack, que se niega a desplegarse.
 - Interfaz en React. Ni Foldkit ni Effect UI.
 - Toda la app en inglés, por decisión de Miguel: pantallas, errores, recomendaciones y los textos del catálogo, con los nombres del juego en inglés. Código y comentarios de código, también en inglés. La documentación del repositorio sigue en español.
 - Solo Miguel decide fusionar a `main` y desplegar.

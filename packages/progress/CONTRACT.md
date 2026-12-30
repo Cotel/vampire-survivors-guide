@@ -90,7 +90,7 @@ Las cuentas y las sesiones las lleva [Better Auth](https://www.better-auth.com/)
 
 ## Dónde se guarda
 
-Cada jugador tiene un Durable Object, que guarda su progreso y es el único que lo escribe. `src/server/Worker.ts` lo aloja. Todos los recursos están a la vista en `alchemy.run.ts`.
+Cada jugador tiene un Durable Object, que guarda su progreso y es el único que lo escribe. `src/server/Api.ts` lo aloja. Todos los recursos están a la vista en `alchemy.run.ts`.
 
 La primera escritura de un perfil con `consistency: "strong"` puede tardar varios segundos. Sin esa opción responde en cuanto se guarda, y `watch` trae el cambio después.
 
@@ -99,7 +99,7 @@ La primera escritura de un perfil con `consistency: "strong"` puede tardar vario
 
 ## En local
 
-Solo hay una forma de arrancar: `alchemy dev`. `pnpm dev` la usa con `alchemy.run.ts`. En modo práctica entra siempre el mismo jugador y no se contacta con Steam.
+Solo hay una forma de arrancar: `alchemy dev`. `pnpm dev` la usa con `alchemy.run.ts` si entras con Steam y con `practice.run.ts` en modo práctica. En ese modo entra siempre el mismo jugador y no se contacta con Steam.
 
 `pnpm test:e2e`, `pnpm test:cloudflare` y `pnpm test:restart` usan `e2e/cloudflare/alchemy.run.ts`. Es el Worker real con un Steam fingido que confirma solo las respuestas que firman las pruebas, y se niega a desplegarse. Los logros de un jugador acabado en 8 son privados; con uno acabado en 9, Steam falla.
 

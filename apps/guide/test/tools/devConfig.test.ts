@@ -8,6 +8,8 @@ describe("pnpm dev configuration", () => {
     const steam = devConfig({ GUIDE_MODE: "steam" });
 
     assert.equal(practice.mode, "test");
+    assert.equal(practice.stack, "practice.run.ts");
+    assert.equal(steam.stack, "alchemy.run.ts");
     assert.notEqual(practice.stage, steam.stage);
     assert.throws(() => {
       devConfig({ GUIDE_MODE: "stema" });

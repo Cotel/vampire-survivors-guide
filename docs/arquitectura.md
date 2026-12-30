@@ -56,7 +56,11 @@ No se usan los módulos de workers de Effect 4.2.2. `RpcClient.layerProtocolWork
 
 ## Infraestructura
 
-[`apps/guide/alchemy.run.ts`](../apps/guide/alchemy.run.ts) es el único sitio donde se monta: la base D1 de las cuentas, el secreto de las sesiones, el Worker de la Api y el de la web. Las pruebas usan su propio stack, igual de explícito, en `apps/guide/e2e/cloudflare/alchemy.run.ts`.
+[`apps/guide/alchemy.run.ts`](../apps/guide/alchemy.run.ts) es el único sitio donde se monta: la base D1 de las cuentas, el secreto de las sesiones, el Worker de la Api y el de la web. Se lee como un inventario: una línea por pieza, que recibe las que necesita. Los detalles están en el archivo de cada una, en `src/server`.
+
+La práctica (`apps/guide/practice.run.ts`) y las pruebas (`apps/guide/e2e/cloudflare/alchemy.run.ts`) tienen su propio stack con las mismas piezas y otra Api, que deja entrar a cualquiera. Por eso se niegan a arrancar fuera de `alchemy dev`. `tools/dev.ts` elige el stack según `GUIDE_MODE`.
+
+El archivo de una Api es también lo que ejecuta Cloudflare, donde no hay stack que le pase nada. Por eso exporta dos cosas: la función que usa el stack y, por defecto, esa misma función con la base y el secreto de `Accounts.ts`, que allí se buscan por su nombre. El stack tiene que pasarle esos mismos.
 
 ## Seguir un cambio de perfil
 

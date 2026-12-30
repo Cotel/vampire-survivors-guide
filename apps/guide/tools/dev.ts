@@ -10,7 +10,7 @@ if (existsSync(".env")) {
   loadEnvFile();
 }
 
-const { local, mode, origin, port, stage } = devConfig(process.env);
+const { local, mode, origin, port, stack, stage } = devConfig(process.env);
 const directory = path.resolve(".alchemy", stage);
 const home = path.join(directory, "home");
 mkdirSync(home, { recursive: true, mode: 0o700 });
@@ -23,7 +23,7 @@ const lan =
   origin.protocol === "https:" ? await serveLan(origin, local) : undefined;
 const child = spawn(
   "alchemy",
-  ["dev", "--no-input", "--env-file", "/dev/null", "--stage", stage],
+  ["dev", stack, "--no-input", "--env-file", "/dev/null", "--stage", stage],
   {
     env: {
       PATH: process.env.PATH,

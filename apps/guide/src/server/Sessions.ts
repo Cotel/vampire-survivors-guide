@@ -1,4 +1,5 @@
 import { BetterAuth } from "@alchemy.run/better-auth";
+import type * as Alchemy from "alchemy";
 import type { HttpEffect } from "alchemy/Http";
 import { RuntimeContext } from "alchemy/RuntimeContext";
 import {
@@ -16,7 +17,6 @@ import type { Headers } from "effect/http";
 
 import { Ids } from "#domain";
 
-import { SessionSecret } from "./Accounts.ts";
 import { AppOrigin } from "./AppOrigin.ts";
 import { makeSteamPlugin } from "./SteamPlugin.ts";
 
@@ -157,15 +157,15 @@ export const layer = (settings: Settings) =>
   Layer.effect(Sessions, make(settings));
 
 /** Reads `APP_ORIGIN`, and signs with the secret of the stack. */
-export const layerConfig = Layer.unwrap(
-  Effect.gen(function* () {
-    const origin = yield* AppOrigin;
-    const { text } = yield* SessionSecret;
-    const secret = yield* text;
+export const layerConfig = ({ text }: Alchemy.Random) =>
+  Layer.unwrap(
+    Effect.gen(function* () {
+      const origin = yield* AppOrigin;
+      const secret = yield* text;
 
-    return layer({
-      origin,
-      secret: secret.pipe(Effect.provide(RuntimeContext.phantom)),
-    });
-  })
-);
+      return layer({
+        origin,
+        secret: secret.pipe(Effect.provide(RuntimeContext.phantom)),
+      });
+    })
+  );

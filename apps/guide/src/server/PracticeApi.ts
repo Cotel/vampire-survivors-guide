@@ -1,7 +1,10 @@
+import * as Cloudflare from "@alchemy.run/cloudflare";
 import { Effect, Layer } from "effect";
 
 import { AchievementSource, Ids } from "#domain";
 
+import { boundResources, makeHostedApp } from "./Hosted.ts";
+import type { Resources } from "./Hosted.ts";
 import { SteamOpenId } from "./SteamOpenId.ts";
 
 const player = Ids.ProfileId.make("76561190000000001");
@@ -16,5 +19,12 @@ const Achievements = Layer.succeed(AchievementSource, {
   read: () => Effect.succeed({ achieved: [], tracked: [] }),
 });
 
-/** Signs anyone in at once as the same player, who has no achievements. */
-export const PracticeSteam = Layer.mergeAll(SignIn, Achievements);
+/** The Api that signs anyone in at once as the same player. Never deploy it. */
+export const PracticeApi = (resources: Resources) =>
+  Cloudflare.Worker(
+    "Practice",
+    { main: import.meta.url },
+    makeHostedApp(resources, Layer.mergeAll(SignIn, Achievements))
+  );
+
+export default Effect.flatMap(boundResources, PracticeApi);

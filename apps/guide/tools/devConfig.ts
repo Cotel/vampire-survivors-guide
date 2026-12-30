@@ -22,6 +22,9 @@ export const devConfig = (env: NodeJS.ProcessEnv) => {
     throw new Error("Choose different ports for HTTPS and WEB_PORT");
   }
 
-  const stage = mode === "test" ? "practice" : "steam";
-  return { local, mode, origin, port, stage };
+  const { stack, stage } =
+    mode === "test"
+      ? { stack: "practice.run.ts", stage: "practice" }
+      : { stack: "alchemy.run.ts", stage: "steam" };
+  return { local, mode, origin, port, stack, stage };
 };

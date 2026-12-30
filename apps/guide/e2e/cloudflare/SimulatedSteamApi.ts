@@ -3,8 +3,9 @@ import { Effect, Layer, Option } from "effect";
 import { HttpClient, HttpClientResponse, UrlParams } from "effect/http";
 import type { HttpClientRequest } from "effect/http";
 
-import { makeApp, SteamLive } from "../../src/server/App.ts";
-import { HostedLive } from "../../src/server/Hosted.ts";
+import { SteamLive } from "../../src/server/App.ts";
+import { boundResources, makeHostedApp } from "../../src/server/Hosted.ts";
+import type { Resources } from "../../src/server/Hosted.ts";
 import { confirmAnswer } from "../../test/server/steam.ts";
 
 const answerOf = (profileId: string) => {
@@ -49,11 +50,14 @@ const SimulatedSteam = Layer.succeed(
 const Steam = SteamLive.pipe(Layer.provide(SimulatedSteam));
 
 /**
- * The deployed Worker in everything but who answers for Steam: anyone gets in
- * as anyone. Only the stack of these tests names it.
+ * The deployed Api in everything but who answers for Steam: anyone gets in as
+ * anyone. Only the stack of these tests names it.
  */
-export default class SimulatedSteamWorker extends Cloudflare.Worker<SimulatedSteamWorker>()(
-  "SimulatedSteam",
-  { main: import.meta.url },
-  makeApp.pipe(Effect.provide(HostedLive.pipe(Layer.provide(Steam))))
-) {}
+export const SimulatedSteamApi = (resources: Resources) =>
+  Cloudflare.Worker(
+    "SimulatedSteam",
+    { main: import.meta.url },
+    makeHostedApp(resources, Steam)
+  );
+
+export default Effect.flatMap(boundResources, SimulatedSteamApi);
