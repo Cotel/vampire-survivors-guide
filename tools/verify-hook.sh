@@ -15,7 +15,9 @@ done
 cd "$sandbox/repo"
 mkdir -p packages/planner/src
 
-hook() { pnpm exec lefthook run pre-commit --no-tty --colors off 2>&1; }
+# oxlint picks its format from who runs it, and GitHub's leaves out the message of
+# each rule. The one for agents has it all in one line, here and in CI.
+hook() { AI_AGENT=1 pnpm exec lefthook run pre-commit --no-tty --colors off 2>&1; }
 
 cat > packages/planner/src/violation.ts <<'TS'
 import { Effect } from "effect";
