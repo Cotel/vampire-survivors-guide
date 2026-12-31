@@ -221,6 +221,8 @@ test("si solo se pierde la respuesta, no dice que los DLC no se guardaron", asyn
   // All the attempts: one and its three resends.
   await expect.poll(() => server.sent.length).toBe(4);
 
+  // The last answer is lost too: only then could the page say that it failed.
+  await page.unrouteAll({ behavior: "wait" });
   await openSection(page, "Run");
 
   await expect(page.getByRole("region", nextRun)).toBeVisible();
